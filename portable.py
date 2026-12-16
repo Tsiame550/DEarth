@@ -4,7 +4,7 @@ with tempfile.TemporaryDirectory() as tmp:
  f=pathlib.Path(tmp)/'districts.html'
  subprocess.run([sys.executable,'standalone.py',str(f)],check=True)
  city=f.read_text().replace('<a href="tower.html#jets">Landmarks ↗</a>','').replace('href="index.html"','href="#" onclick="parent.closeCity();return false"')
-h=(d/'index.html').read_text()
+h=(d/'index.html').read_text().replace('<script src="city.js"></script>','')
 js=(d/'earth.js').read_text().replace("photo.src='earth.jpg'","photo.src='data:image/jpeg;base64,"+base64.b64encode((d/'earth.jpg').read_bytes()).decode()+"'")
 js=js.replace("['Landmarks','tower.html#city']","").replace("'globe.html#place='+places.indexOf(p)","'https://www.openstreetmap.org/#map=15/'+p[3]+'/'+p[2]").replace('a.href=url;',"""a.href=url;if(url==='districts.html')a.onclick=openCity;""")
 js+="""

@@ -2,6 +2,7 @@ import base64,json,pathlib,sys
 p=pathlib.Path('dist')
 h=(p/'districts.html').read_text()
 tiles={f.stem:base64.b64encode(f.read_bytes()).decode() for f in (p/'atlas').glob('*.gz')}
+tiles={k:v for k,v in tiles.items() if len(k)==2}
 assert len(tiles)==15
 h=h.replace('<a href="index.html#jets">Landmarks ↗</a>','').replace('let res=await fetch(\'atlas/\'+id+\'.gz\')','let res=new Response(Uint8Array.from(atob(embedded[id]),s=>s.charCodeAt(0)))').replace('\nstart()','\nconst embedded='+json.dumps(tiles)+'\nstart()')
 assert 'fetch(' not in h

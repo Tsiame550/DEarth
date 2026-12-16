@@ -2,7 +2,9 @@ import gzip,json,pathlib
 root=pathlib.Path('dist')
 for item in ['index.html','tower.html','paris-live.js','quick.html','districts.html']:
  assert (root/item).stat().st_size>0
-for i in range(5):
- for j in range(3):
-  assert json.load(gzip.open(root/f'atlas/{i}{j}.gz'))
-print('Verified 15 tiles and viewer files')
+tiles=list((root/'atlas').glob('*.gz'))
+assert len(tiles)==77
+for tile in tiles:assert json.load(gzip.open(tile))
+assert len(json.load(open(root/'streets.json')))>10000
+assert (root/'city.js').is_file()
+print('Verified 77 map tiles, street index and viewer files')

@@ -7,8 +7,8 @@ frame()
 for(let i=0;i<16;i++){$('#more').onclick();frame()}
 assert.equal(level,19);assert(detail);assert.equal(mx,paris[2]/360+.5)
 $('#home').onclick();frame();assert(!detail)
-pin.onclick();frame();assert.equal(level,15)
-for(let i=0;i<13;i++){$('#less').onclick();frame()}
+pin.onclick();frame(performance.now()+1700);assert.equal(level,18)
+for(let i=0;i<16;i++){$('#less').onclick();frame()}
 assert(!detail)
 canvas.onpointerdown({pointerId:1,clientX:100,clientY:200})
 canvas.onpointerdown({pointerId:2,clientX:200,clientY:200})

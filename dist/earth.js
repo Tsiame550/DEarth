@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),pin=$('#pin'),input=$('input'),list=$('#results')
 const rad=Math.PI/180,paris=places.find(p=>p[0]==='Paris'&&p[1]==='France')
-const models=new Map([['Paris, France',[['Districts','districts.html'],['Landmarks','tower.html#city']]]])
+const models=new Map([['Paris, France',[['Central Paris','districts.html'],['Landmarks','tower.html#city']]]])
 let lon=5,lat=26,zoom=1,current=paris,tex,w,h,cx,cy,r,queued=false,flight=0
 const surface=document.createElement('canvas'),sc=surface.getContext('2d'),photo=new Image()
 photo.onload=()=>{surface.width=2048;surface.height=1024;sc.drawImage(photo,0,0,2048,1024);tex=sc.getImageData(0,0,2048,1024).data;refresh()}
@@ -52,10 +52,24 @@ function choose(p,animate=true){
 }
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const keys=places.map(p=>norm(p[0]+' '+p[4]+' '+p[1]))
+let roads=[]
+if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
+ for(const [name,lng,latitude] of [['Eiffel Tower · Tour Eiffel',2.2945,48.85826],['Notre-Dame',2.3499,48.853],['Louvre',2.3364,48.8606],['Arc de Triomphe',2.295,48.8738],['Sacré-Cœur',2.343,48.8865]]){
+ if(q.length>=2&&norm(name).includes(q)){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
+ }}
+
  for(let i=0;i<keys.length&&found<7;i++)if(keys[i].startsWith(q)||norm(places[i][4]).startsWith(q)){
  let b=document.createElement('button');b.textContent=places[i].slice(0,2).join(', ');b.onclick=()=>choose(places[i]);list.append(b);found++}
+ if(q.length>=3)for(let [name,lng,latitude,key] of roads){
+ if(found>=10)break
+ if(!key.includes(q))continue
+ let b=document.createElement('button');b.textContent=name+' · Paris area'
+ b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,18)}
+ list.append(b);found++
+ }
  if(!found)list.textContent='No match in this place index.'}
 input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='Escape')list.replaceChildren()}
 let detail=false,focused=true,level=4,mx=0,my=0
@@ -69,10 +83,15 @@ function enterMap(lng,latitude,z){
  $('#home').textContent='Earth';pin.hidden=true;refresh()
 }
 function leaveMap(){
- detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
+ if(typeof ParisCity!=='undefined')ParisCity.stop()
+ $('#scene').hidden=true
+ flight++;detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
  document.body.classList.remove('detail');$('#credit').hidden=true;$('#home').textContent='Paris';hint('');refresh()
 }
 function renderMap(){
+ const city=typeof ParisCity!=='undefined'&&ParisCity.render(ctx,w,h,mx,my,level)
+ $('#scene').hidden=!city
+ if(city){hint('');return}
  let z=Math.floor(level),count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
  let visible=0,failed=false
  ctx.fillStyle='#13283c';ctx.fillRect(0,0,w,h)
@@ -114,7 +133,18 @@ function scale(n,px=w/2,py=h/2){
  }}
  refresh()
 }
-pin.onclick=()=>enterMap(current[2],current[3],15)
+function descend(){
+ enterMap(current[2],current[3],15)
+ let id=flight,start=performance.now()
+ function approach(t){
+ if(id!==flight||!detail)return
+ let p=Math.min(1,(t-start)/1600)
+ level=15+3*p*p*(3-2*p);refresh()
+ if(p<1)requestAnimationFrame(approach)
+ }
+ requestAnimationFrame(approach)
+}
+pin.onclick=descend
 $('#more').onclick=()=>scale(detail?2:1.55)
 $('#less').onclick=()=>scale(detail?.5:1/1.55)
 $('#home').onclick=()=>detail?leaveMap():choose(paris)
@@ -136,3 +166,9 @@ canvas.onpointermove=e=>{
 }
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
 onresize=resize;resize();choose(paris,false)
+if(typeof location!=='undefined'){
+ if(location.hash==='#paris')descend()
+ if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)
+}
+
+$('#eiffel').onclick=()=>enterMap(2.2945,48.85826,16.7)
