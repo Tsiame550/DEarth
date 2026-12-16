@@ -99,7 +99,7 @@ function crown(seed,pine){
 }
 return {bay,crown,texture,rng,gradient}
 })()
-function walker(g,u,v,q,seed,time,dx,dz){
+function walker(g,u,v,q,seed,time,dx,dz,stretch=1){
  const shape=[],color=n=>'#'+n.toString(16).padStart(6,'0')
  const project=([x,y,z])=>[x*dz+z*dx,-y,z*dz-x*dx]
  function limb(a,b,r,c){
@@ -123,10 +123,11 @@ function walker(g,u,v,q,seed,time,dx,dz){
  }
  }])
  }
- g.save();g.translate(u,v);g.scale(q,q)
+ g.save();g.translate(u,v);g.scale(q*stretch,q)
  g.fillStyle='#19162152';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
  StreetHuman.human({part,limb},seed,'walk',time,1.25,q>34)
- shape.sort((a,b)=>a[0]-b[0]);for(const [,draw] of shape)draw()
+ // Positive depth points away. Paint the far side first so hair hides a receding face.
+ shape.sort((a,b)=>b[0]-a[0]);for(const [,draw] of shape)draw()
  g.restore()
 }
 

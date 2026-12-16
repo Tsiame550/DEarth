@@ -1,6 +1,121 @@
 // A horizontal perspective camera. Local distances are metres, headings run
 // clockwise from north. Street placement uses the same lines as the overhead view.
 const Eye=(()=>{
+// Build a continuous offset path before sampling distance. Offsetting each
+// straight segment independently would teleport the actor at each corner.
+const lanes=new WeakMap()
+function laneFor(a,offset,M){
+ let entries=lanes.get(a)
+ if(!entries){entries=new Map();lanes.set(a,entries)}
+ if(entries.has(offset))return entries.get(offset)
+ const points=[],segments=[]
+ for(let i=0;i<a.length;i+=2){
+ const prev=points.at(-1),x=a[i],y=a[i+1]
+ if(prev){
+ const u=x-prev.x,v=y-prev.y,len=Math.hypot(u,v)
+ if(len<.01)continue
+ segments.push([u/len,v/len])
+ }
+ points.push({x,y})
+ }
+ if(!segments.length)return null
+ const path=points.map(({x,y},i)=>{
+ const [u,v]=segments[i-1]||segments[0],[U,V]=segments[i]||segments.at(-1)
+ const scale=offset/M/Math.max(.8,1+u*U+v*V)
+ return [x-(v+V)*scale,y+(u+U)*scale]
+ })
+ const samples=[]
+ let length=0
+ function push([x,y]){
+ const p=samples.at(-1)
+ if(p){
+ const d=Math.hypot(x-p.x,y-p.y)
+ if(d<.001)return
+ length+=d
+ }
+ samples.push({x,y,d:length})
+ }
+ function toward(a,b){
+ const t=Math.min(.42,(offset===1.6?4:1)/M/Math.hypot(a[0]-b[0],a[1]-b[1]))
+ return [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]
+ }
+ push(path[0])
+ for(let i=1;i<path.length-1;i++){
+ const P=path[i],A=toward(P,path[i-1]),B=toward(P,path[i+1])
+ for(let j=0;j<=6;j++){
+ const t=j/6,s=1-t
+ push([s*s*A[0]+2*s*t*P[0]+t*t*B[0],s*s*A[1]+2*s*t*P[1]+t*t*B[1]])
+ }
+ }
+ push(path.at(-1))
+ if(!length)return null
+ const lane={samples,length,M};entries.set(offset,lane);return lane
+}
+function pose(lane,d,view){
+ const {samples,length,M}=lane
+ function at(u){
+ u=Math.max(0,Math.min(length,u))
+ let lo=0,hi=samples.length-1
+ while(hi-lo>1){const mid=(lo+hi)>>1;if(samples[mid].d<u)lo=mid;else hi=mid}
+ const a=samples[lo],b=samples[hi],t=(u-a.d)/(b.d-a.d)
+ return view(a.x+t*(b.x-a.x),a.y+t*(b.y-a.y))
+ }
+ const A=at(d-.25/M),B=at(d+.25/M),dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz)||1
+ return {p:at(d),dx:dx/len,dz:dz/len}
+}
+// Vehicle coordinates are right, height, forward. Project every corner
+// using the road tangent and the position of the camera.
+function vehicle(g,pt,poly,p,dx,dz,seed,travel,night){
+ const body=['#e3e6e8','#45647b','#af4537','#b7b2aa','#394049'][seed%5]
+ const glass='#263d4b',dark='#1d242b'
+ const right=p[0]*dz-p[1]*dx,forward=p[0]*dx+p[1]*dz
+ const P=(x,y,z)=>pt([p[0]+x*dz+z*dx,p[1]-x*dx+z*dz],y)
+ function face(col,...points){poly(points.map(a=>P(...a)),col)}
+ face('#16172055',[-1,0,-2.1],[1,0,-2.1],[1.25,0,2.24],[-.9,0,2.24])
+ if(Math.abs(right)>.9){
+ const s=right<0?1:-1,X=s*.9
+ function side(col,...points){face(col,...points.map(([z,y])=>[X,y,z]))}
+ side(body,[-2,.22],[2.14,.22],[2.14,.72],[1.75,.87],[1.06,.93],[.31,1.41],[-.99,1.41],[-1.68,.96],[-2,.9])
+ side('#0002',[-2,.23],[2.14,.23],[2.14,.38],[-2,.38])
+ side(glass,[-1.52,.94],[-.94,1.34],[-.47,1.34],[-.47,.94])
+ side(glass,[-.38,.94],[-.38,1.34],[.25,1.34],[.89,.94])
+ side('#fff5',[-1.65,.89],[1.05,.89],[1.05,.925],[-1.65,.925])
+ for(let z of [-1.25,-.27])side(dark,[z,.76],[z+.17,.76],[z+.17,.79],[z,.79])
+ for(let z of [-1.29,1.33]){
+ function wheel(radius,col){
+ const pts=[]
+ for(let i=0;i<16;i++){
+ const a=i*Math.PI/8
+ pts.push([z+radius*Math.cos(a),.327+radius*Math.sin(a)])
+ }
+ side(col,...pts)
+ }
+ wheel(.33,'#15171b');wheel(.208,'#9aa2a6')
+ for(let k=0;k<5;k++){
+ let a=k*Math.PI*.4-travel/.327
+ side('#42494e',[z,.327],[z+.18*Math.cos(a),.327+.18*Math.sin(a)],[z+.18*Math.cos(a+.68),.327+.18*Math.sin(a+.68)])
+ }
+ }
+ }
+ const front=forward<0,z=front?2.14:-2,base=front?1.06:-1.68,top=front?.31:-.99
+ face(body,[-.9,.85,base],[.9,.85,base],[.9,1.41,top],[-.9,1.41,top])
+ face(glass,[-.83,.96,base],[.83,.96,base],[.78,1.35,top],[-.78,1.35,top])
+ face(body,[-.9,.89,z],[.9,.89,z],[.9,.94,base],[-.9,.94,base])
+ face('#ffffff40',[-.9,1.41,-.99],[.9,1.41,-.99],[.9,1.41,.31],[-.9,1.41,.31])
+ face(body,[-.9,1.413,-.99],[.9,1.413,-.99],[.9,1.413,.31],[-.9,1.413,.31])
+ if(Math.abs(forward)<2.14)return
+ function panel(l,r,b,t,col){face(col,[l,b,z],[r,b,z],[r,t,z],[l,t,z])}
+ panel(-.89,.89,.23,.89,body)
+ panel(-.85,.85,.24,.34,dark)
+ if(front)panel(-.49,.49,.42,.76,dark)
+ for(let s of [-1,1]){
+ panel(s*.51,s*.85,.62,.79,front?(night?'#ffffa6':'#f6ffff'):'#bf171b')
+ panel(s*.56,s*.84,.65,.69,front?'#e4e6e9':'#ff5942')
+ panel(s*.59,s*.86,.02,.23,'#12151a')
+ }
+ panel(-.25,.25,.39,.52,'#f5f1de')
+}
+
 let camera=null,aim=0
 function start(){camera=null;aim=0}
 function drag(dx,dy){
@@ -117,7 +232,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(p[1]<2.2)return
  add(p,()=>{
  let [u,v]=pt(p),q=F/p[1]
- walker(g,u,v,q,seed,time,dx,dz)
+ // Turn the body relative to the ray through its feet, including at the edges.
+ const r=Math.hypot(...p)
+ walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1])
  })
  }
  for(let edge of [true,false])for(let f of roads){
@@ -158,32 +275,25 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const p=mix(A,B,j/len),q=mix(A,B,Math.min(1,(j+3)/len))
  if(Math.min(p[1],q[1])>.5)poly([pt(side(p,-.055)),pt(side(p,.055)),pt(side(q,.055)),pt(side(q,-.055))],'#ece6d3')
  }
+ }
+ if(edge||length<3)continue
  for(let j=0;j<Math.min(24,Math.ceil(length/10));j++){
- let d=(time*1.25+seed+j*10)%length-base
- if(d>=0&&d<len)pedestrian(side(mix(A,B,d/len),f.v<4?0:(j%2?-1:1)*(r+.75)),seed+j,dx/len,dz/len)
+ const offset=f.v<4?0:(j%2?-1:1)*(f.v/2+.75)
+ const lane=laneFor(a,offset,M)
+ if(!lane)continue
+ const n=Math.min(24,Math.ceil(length/10))
+ const d=((time*1.25+seed)/lane.M+j*lane.length/n)%lane.length
+ const {p,dx,dz}=pose(lane,d,view)
+ pedestrian(p,seed+j,dx,dz)
  }
  if(f.v>=6&&length>16){
- let d=(time*6+seed)%length-base
- if(d>=0&&d<len){
- let p=side(mix(A,B,d/len),1.6)
- if(p[1]>2)add(p,()=>{
- const [u,v]=pt(p),q=F/p[1]
- g.save();g.translate(u,v);g.scale(q,q)
- g.fillStyle='#18212766';g.beginPath();g.ellipse(.25,0,1.35,.17,0,0,Math.PI*2);g.fill()
- g.fillStyle='#1d2023';for(let sign of [-1,1])g.fillRect(.69*sign-.12,-.55,.24,.55)
- g.fillStyle=['#dde1df','#344959','#923b32','#b6ac98'][seed%4]
- const paint=g.fillStyle
- g.fillStyle=ParisArt.gradient(g,0,-1.45,0,-.15,'#d5dce1',paint,paint,'#191f23')
- g.beginPath();g.roundRect(-.93,-.96,1.86,.8,.16);g.fill()
- poly([[-.9,-.83],[-.65,-1.42],[.65,-1.42],[.9,-.83]],g.fillStyle)
- g.fillStyle='#343436';g.fillRect(-.79,-.29,1.58,.07)
- poly([[-.75,-.94],[-.6,-1.36],[.6,-1.36],[.75,-.94]],ParisArt.gradient(g,0,-1.36,0,-.94,'#88a6b4','#273c48','#16232f'))
- g.fillStyle='#24292b';g.fillRect(-1,-1.01,.22,.11);g.fillRect(.78,-1.01,.22,.11)
- for(let k of [-1,1]){g.fillStyle='#f65f42';g.fillRect(k*.7-.15,-.76,.3,.14)}
- g.fillStyle='#fdf5da';g.fillRect(-.26,-.56,.52,.15);g.restore()
- })
- }}
- }}
+ const lane=laneFor(a,1.6,M)
+ if(!lane)continue
+ const d=((time*6+seed)/lane.M)%lane.length
+ const {p,dx,dz}=pose(lane,d,view)
+ if(p[1]>2.6)add(p,()=>vehicle(g,pt,poly,p,dx,dz,seed,d*lane.M,night))
+ }
+ }
  for(let tree of groups.tree){
  const p=view(tree.l,tree.t)
  if(p[1]<1.3||p[1]>155||Math.abs(p[0])*F>w*p[1]/2+F*9)continue
