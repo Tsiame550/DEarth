@@ -1,0 +1,57 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Paris · Trocadéro</title>
+<style>*{margin:0}body{background:#afd6ec;color:#183241;font:14px system-ui}canvas{touch-action:none;display:block}header,footer{position:fixed;left:5%;top:5%}header{pointer-events:none}h1{font:32px Georgia;margin:6px 0}footer{top:auto;bottom:4%;display:flex;gap:6px}button,a{background:#122e3fee;border:none;color:white;border-radius:26px;padding:12px 16px;font:16px system-ui;text-decoration:none}</style>
+<canvas></canvas><header>P A R I S　 /　 01<h1>Trocadéro</h1><span>Drag to orbit · Tap + to zoom</span><noscript>Open in Chrome with JavaScript enabled.</noscript></header>
+<footer><button id=minus>−</button><button id=plus>+</button><button id=reset>Reset</button><a href="districts.html">Districts ↗</a></footer>
+<script>
+const cv=document.querySelector('canvas'),c=cv.getContext('2d')
+let W,H,F,a=.07,zoom=1,tilt=0,C,S
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();onresize=size
+function p(x,y,z){z-=300;let d=620+S*x+C*z;return [W/2+F*(C*x-S*z)/d,H*(.58+tilt)+F*(39-y)/d,F/d]}
+function line(b,e,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(...b);c.lineTo(...e);c.stroke()}
+function dot(b,r,col){c.fillStyle=col;c.beginPath();c.arc(b[0],b[1],r,0,7);c.fill()}
+function slab(x,z,w,l,y,col){c.fillStyle=col;c.beginPath();for(let i of [-1,1])for(let j of [-1,1])c.lineTo(...p(x+i*w,y,z+i*j*l));c.closePath();c.fill()}
+function draw(t){
+ C=Math.cos(a);S=Math.sin(a);F=Math.min(H*1.23,W*2.3)*zoom
+ let g=c.createLinearGradient(0,0,0,H*.65);g.addColorStop(0,'#83bde4');g.addColorStop(1,'#fff5df');c.fillStyle=g;c.fillRect(0,0,W,H)
+ c.fillStyle='#9da66a';c.fillRect(0,H*(.58+tilt),W,H)
+ for(let i=-60;i<=60;i++){
+ let b=p(i*16,0,640),h=(20+8*Math.sin(i*73))*b[2],w=17*b[2]
+ c.fillStyle=i%2?'#ddcbb5':'#eee1c9';c.fillRect(b[0],b[1]-h,w,h);c.fillStyle='#657383';c.fillRect(b[0],b[1]-h,w,-4*b[2])
+ for(let j=4;j<h/b[2];j+=4)for(let k=2;k<16;k+=4)c.fillRect(b[0]+k*b[2],b[1]-j*b[2],1.6*b[2],2*b[2])
+ }
+ slab(0,290,68,310,0,'#e1d2b7');slab(0,260,310,42,0,'#659ca6');slab(0,260,25,44,1,'#cabda8')
+ const iron='#60493e',levels=[[0,62],[57,36],[115,19],[160,12],[220,7],[275,4],[300,4]]
+ for(let i=1;i<levels.length;i++){
+ let [y,r]=levels[i-1],[v,s]=levels[i]
+ for(let x of [-1,1])for(let z of [-1,1]){
+ let pt=(u,k)=>p(x*((r+(s-r)*u)*(1+k)),y+(v-y)*u,540+z*(r+(s-r)*u))
+ for(let k of [-.14,.14])line(pt(0,k),pt(1,k),iron,1.7)
+ for(let j=0;j<7;j++)for(let k of [-.14,.14])line(pt(j/7,k),pt((j+1)/7,-k),iron,.85)
+ }
+ if([57,115,275].includes(v))for(let h=0;h<5;h++)slab(0,540,s+6,s+6,v+h,iron)
+ }
+ for(let z of [492,588])for(let j=-42;j<42;j++){let arc=x=>p(x,10+37*Math.sqrt(1-(x/42)**2),z);line(arc(j),arc(j+1),iron,3)}
+ line(p(0,300,540),p(0,330,540),iron,2)
+ for(let i=32;i>=0;i--)for(let s of [-1,1]){
+ let x=s*(52+6*Math.cos(i)),z=24+i*15,b=p(x,12,z)
+ line(p(x,0,z),b,'#69533a',3*b[2])
+ for(let j=0;j<20;j++)dot(p(x+6*Math.sin(j*43+i),13+5*Math.cos(j*21+i),z+4*Math.sin(j)),b[2]*(3+j%3),['#365537','#486b39','#668345','#8e9e54'][j%4])
+ }
+ slab(0,102,23,84,0,'#faf0dc');slab(0,102,21,82,.1,'#34969e')
+ for(let z=170;z>=35;z-=15)for(let s of [-1,1]){
+ for(let j=0;j<40;j++){
+ let u=(t/1450+j/40+z)%1,b=p(s*(16-16*u)+.3*Math.sin(j),44*u*(1-u),z+u*4)
+ dot(b,.36*b[2],'#f3ffffdc')
+ }
+ let b=p(0,.4,z+4);c.strokeStyle='#ddffff';c.beginPath();c.ellipse(b[0],b[1],b[2]*(1+t/500%2),.6*b[2],0,0,7);c.stroke()
+ }
+ requestAnimationFrame(draw)
+}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;cv.onpointermove=m=>{a=Math.max(-.55,Math.min(.55,a+(m.clientX-x)/W));tilt=Math.max(-.2,Math.min(.2,tilt+(m.clientY-y)/H));x=m.clientX;y=m.clientY}}
+cv.onlostpointercapture=()=>cv.onpointermove=null
+document.querySelector('#plus').onclick=()=>zoom=Math.min(3,zoom*1.2)
+document.querySelector('#minus').onclick=()=>zoom=Math.max(.55,zoom/1.2)
+document.querySelector('#reset').onclick=()=>{zoom=1;a=.07;tilt=0}
+draw(0)
+</script>

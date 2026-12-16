@@ -1,0 +1,51 @@
+Eiffel Tower gardens, Paris
+OpenStreetMap contributors via OpenFreeMap · https://www.openstreetmap.org/copyright
+These data are available under the ODbL 1.0 · https://opendatacommons.org/licenses/odbl/1-0/
+The local coordinate origin is 48.85826 N, 2.2945 E. X points northeast, Z southeast, Y up, in metres.
+Water, paths, plinths, pavilions and nearby buildings use selected vector tile outlines.
+The number of pavilion parts is not a count of individual buildings.
+
+Tree locations, heights, circumferences and genera in trees.js
+Ville de Paris · Les arbres · https://opendata.paris.fr/explore/dataset/les-arbres/ · ODbL 1.0
+Within the tower area 576 of 577 tree records are displayed. One conflicting position inside the southwest pond was omitted. A height of 8 m is used when the registry lists zero, and unknown trunk diameters are estimated. Crowns and branches are procedural. Farther planting is illustrative.
+
+This is a study of the grounds, with estimated paving, markings, crossing widths, lighting, elevation, tower details and finishes. Some areas outside this site are simplified. The gallery overview is a separate offline render of the same model with simplified shading and foliage. Other gallery images show earlier studies of the neighborhood.
+
+Place du Trocadéro et du 11 Novembre and Avenue Kléber
+The plaza's central island, lawn, traffic ring, cycle paths, pedestrian refuges, Métro entrance points and Foch monument location come from OpenStreetMap via OpenFreeMap. The first 188 metres of Avenue Kléber use the mapped centre line. Survey details, step heights, signals, lane widths and individual markings have not been verified. The six Métro access markers are illustrative and do not lead to underground spaces.
+
+The plaza and avenue have 25 more detailed building footprints, including refinements of existing blocks, with 10 mapped courtyard openings. Finishes, balcony and roof shapes, shopfronts, furniture, lamps, and the equestrian monument are approximate models. The 151 surrounding outlines extend the background only. The ground elevation is simplified, especially at the terrace.
+
+274 tree positions and dimensions for this area are from Ville de Paris, Les arbres, ODbL 1.0. See the attribution above. The mobile gallery's square and avenue views were rendered offline with different lighting, simplified materials and foliage.
+
+Arc de Triomphe, Place Charles de Gaulle and Avenue Kléber
+The monument location, avenue geometry, pavement outlines, crossings between streets and building outlines were derived from OpenStreetMap contributors via OpenFreeMap. The 12 spokes use individual mapped directions. The roundabout surface, street widths, lighting, stripes and bollards are approximations. The monument is a procedural architectural study with simplified reliefs, roof details, memorial slab and flame. Camera positions and the slider use local planar distances, not walking instructions. The avenue slider ends where the road meets the traffic circle.
+
+This extension includes 677 additional tree locations from Ville de Paris, Les arbres. The offline Arc and Étoile gallery renders use separate lighting, simplified materials and foliage. The map coverage ends outside the modeled neighborhood. The street and building datasets are distributed in etoile-data.js under ODbL 1.0.
+
+Street life
+The people, activities, traffic, vehicles and birds are original procedural animations. The movement is simulated, with approximate paths, spacing and timing. The Street life gallery clip is an offline render using the same animated models, with separate lighting and materials.
+
+Paris city animation
+The map and 3D district views use the same animated street models. Walking paths and road curves use OpenStreetMap geometry. Pedestrian groups, crossings, signals, vehicle numbers and their timing are illustrative. The Eiffel Tower video uses the model with offline lighting and simplified vegetation.
+
+Upper Champs-Élysées
+The slider measures 550 local metres from the roundabout road toward Rue de Berri, passing the junction with Avenue George V. The avenue, adjoining street segments, subway entrances and 120 additional building footprints come from OpenStreetMap contributors via OpenFreeMap. The extension uses 202 additional tree records from Ville de Paris, Les arbres. Data in champs-data.js is licensed under ODbL 1.0. Street widths, lane markings, crossing placement, façade detailing, flags and movement are illustrative. Gallery lighting, trees and surface materials differ from interactive 3D.
+
+Arc de Triomphe to the Louvre
+The Grand tour follows an approximate 3,316 m axis from the Arc to the pyramid. Its flying camera stops short of the glass to show the whole structure. Data in axis-data.js comes from OpenStreetMap contributors via OpenFreeMap, ODbL 1.0. It includes 595 surrounding building polygons, the palace footprint, water, gardens and transport geometry. The 1,212 additional trees are illustrative placements guided by lawns and road alignment. Landmark elevations, glazing, palace façades, traffic, planting and street furniture are interpretations. The model covers a corridor and some adjacent streets. Gallery images are offline renders with simplified materials and vegetation.
+
+Fountain water
+The jets at Trocadéro and both Concorde fountains use simulated droplets, variable pressure, impact spray and expanding rings. Timing is illustrative. The Fountains gallery clip uses the same simulated trajectories with offline scenery.
+
+Paris districts · OpenStreetMap contributors via OpenFreeMap, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Source tiles https://tiles.openfreemap.org/planet/20261122_124456_pt/14/{x}/{y}.pbf
+x 8295–8299, y 5635–5637. Derived data in atlas/*.gz (gzip JSON)
+available under ODbL 1.0. Records contain type, value and flat xy rings
+or polyline in 4096 units per tile, origin northwest. b building, w water,
+l landcover, s surface way, j bridge, r rail, n name. See extract.py.
+Tile clipping may split buildings and roads. Vector tile detail varies.
+Heights use render_height including defaults, widths use road class estimates.
+Facades, roofs, colours and shading are illustrative. Underground routes excluded.

@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paris · Eiffel Tower</title>
+<style>body{margin:0;background:#9cc4df;font:15px system-ui;color:white}canvas{display:block}header,footer{position:absolute;left:4vw;right:4vw;display:flex;justify-content:space-between;align-items:center;pointer-events:none}header{top:4vh;color:#152b3b}footer{bottom:4vh}a,button,span{pointer-events:auto;text-decoration:none;background:#102331eb;border:0;border-radius:24px;padding:12px 17px;color:white;font:inherit;cursor:pointer}h1{margin:4px 0;font:clamp(23px,4vw,46px) Georgia}small{letter-spacing:2px}@media(max-width:600px){span{display:none}body{font-size:12px}}footer{flex-wrap:wrap;gap:4px}#credit{position:absolute;bottom:0;right:0;font-size:11px;padding:3px 8px}</style>
+<style>
+body{background:#102331}main{position:fixed;inset:0 0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}main img{display:none;min-height:0;max-height:65vh;width:100%;object-fit:contain;border-radius:12px}main input{position:absolute;opacity:0}main input:checked+img{display:block}main input:focus-visible+img{outline:2px solid white}nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}label{padding:10px;background:#294157;border-radius:22px;cursor:pointer}main p{margin:0;text-align:center;font-size:14px}body:not(.live) :is(header,footer,canvas),body.live main{display:none}body.live canvas{position:fixed;inset:0;z-index:0}header,footer,#credit{z-index:1}header div{background:#f9f7eddf;border-radius:12px;padding:9px 13px}footer{justify-content:center;bottom:max(30px,4vh)}@media(max-width:600px){footer>*{padding:11px}header{top:12px}header small{display:none}h1{font-size:20px}}
+</style><body class="starting"><section id="boot"><small>PARIS</small><h2 id="loadmessage">Opening the interactive city…</h2><p id="guide">Drag to look around. Pinch to zoom.</p><button id="lite">Use lighter 3D</button> <a href="districts.html">Explore districts</a> <a href="quick.html">Quick view</a><noscript>Open this page in a browser with JavaScript enabled.</noscript></section><main><small>PARIS · 01</small><input type="radio" name="view" id="v9"><img src="views/arc.jpg" alt="Arc de Triomphe"><input type="radio" name="view" id="v10"><img src="views/star.jpg" alt="Place Charles de Gaulle from above"><style>#v9:checked~nav [for=v9],#v10:checked~nav [for=v10]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v8"><img src="views/kleber.jpg" alt="Avenue Kléber looking toward Place du Trocadéro"><style>#v8:checked~nav [for=v8]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v7"><img src="views/square.jpg" alt="Trocadéro square"><style>#v7:checked~nav [for=v7]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v6"><img src="views/grounds.jpg" alt="Eiffel Tower gardens from above, with two ponds and four tower bases"><style>#v6:checked~nav [for=v6]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v0"><img src="views/reset.jpg" alt="Tower"><style>#v0:checked~nav [for=v0]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v1" ><img src="views/walk.jpg" alt="Trees"><style>#v1:checked~nav [for=v1]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v2" ><img src="views/plaza.jpg" alt="Trocadéro"><style>#v2:checked~nav [for=v2]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v3" ><video controls playsinline muted poster="views/jets.jpg" loop preload="none" aria-label="Moving water at the Fontaine de Varsovie" src="views/spray.mp4"></video><style>#v3:checked~nav [for=v3]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v4" ><img src="views/river.jpg" alt="Seine"><style>#v4:checked~nav [for=v4]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v5" ><img src="views/park.jpg" alt="Gardens"><style>#v5:checked~nav [for=v5]{background:#abeed6;color:#102331}</style><input type="radio" name="view" id="v11"><video controls playsinline muted poster="views/life.jpg" loop preload="none" aria-label="Visitors, pigeons and traffic beside the Arc de Triomphe" src="views/life.mp4"></video><input type="radio" name="view" id="v12" checked><video controls playsinline muted poster="views/city.jpg" loop preload="none" aria-label="People and traffic on the quay at the Eiffel Tower" src="views/city.mp4"></video><input type="radio" name="view" id="v13"><img src="views/champs.jpg" alt="The Champs-Élysées facing the Arc de Triomphe"><input type="radio" name="view" id="v16"><img src="views/tuileries.jpg" alt="Tuileries"><input type="radio" name="view" id="v15"><img src="views/concorde.jpg" alt="Concorde"><input type="radio" name="view" id="v14"><img src="views/louvre.jpg" alt="Louvre"><nav><label for="v14">Louvre</label><label for="v15">Concorde</label><label for="v16">Tuileries</label><label for="v13">Champs-Élysées</label><label for="v12">Eiffel Tower</label><label for="v11">Street life</label><label for="v9">Arc</label><label for="v10">Étoile</label><label for="v7">Square</label><label for="v8">Kléber</label><label for="v6">Grounds</label><label for="v0">Tower</label><label for="v1">Trees</label><label for="v2">Trocadéro</label><label for="v3">Fountains</label><label for="v4">Seine</label><label for="v5">Gardens</label></nav><button id="resume" hidden>Back to 3D</button><p id="state">Gallery · Open in a WebGL browser for 3D</p></main><script>const galleryStart={jets:3,louvre:14,concorde:15,tuileries:16,tour:15,champs:13,life:11,arc:9,star:10,square:7,grounds:6,approach:8,kleber:8,reset:0,river:4}
+document.querySelector('#v'+(galleryStart[location.hash.slice(1)]??12)).checked=true
+document.querySelector('main').addEventListener('change',()=>document.querySelectorAll('main video').forEach(v=>v.pause()))
+function galleryOnly(view){
+ if(!location.search.includes('lite=1')){
+  const url=new URL(location.href)
+  url.searchParams.set('lite','1')
+  if(typeof view==='string')url.hash=view
+  location.replace(url.href)
+  return
+ }
+ document.body.classList.remove('live')
+ document.body.classList.add('starting')
+ document.querySelector('#loadmessage').textContent='The city could not start'
+ document.querySelector('#guide').textContent='Check your connection and open this page in Chrome or Safari.'
+ document.querySelector('#lite').textContent='Retry'
+ document.querySelector('#lite').onclick=()=>location.reload()
+}
+document.querySelector('#lite').onclick=()=>galleryOnly()
+if(location.search.includes('lite=1')){
+ document.querySelector('#lite').textContent='Retry'
+ document.querySelector('#lite').onclick=()=>location.reload()
+}
+window.addEventListener('error',e=>{
+ if(e.target?.tagName==='SCRIPT'||(e.target===window&&document.body.classList.contains('starting')))galleryOnly()
+},true)
+</script><style>
+#boot{display:none;text-align:center;padding:25px}
+.starting #boot{display:block;position:fixed;inset:25% 0 auto}
+.starting main{display:none}
+#boot h2{font:32px Georgia;margin:12px auto}
+#boot button{color:#102331;background:#daefbc;margin-top:10px}
+main video{display:none;width:100%;min-height:0;max-height:54dvh}#v3:checked+video,#v12:checked+video,#v11:checked+video{display:block} #v16:checked~nav [for=v16],#v15:checked~nav [for=v15],#v14:checked~nav [for=v14],#v13:checked~nav [for=v13],#v12:checked~nav [for=v12],#v11:checked~nav [for=v11]{background:#abeed6;color:#102331}
+main img{max-height:54dvh}main{overflow:auto}#resume{background:#daefbc;color:#102331}header{top:max(16px,env(safe-area-inset-top));left:16px;right:16px;align-items:start}
+header div{background:#faf8f1f5;color:#142d31;padding:12px 16px;box-shadow:0 2px 16px #1112}
+header small{display:block;font:600 10px system-ui;letter-spacing:1.7px;color:#51685f}
+h1{font:clamp(22px,3.5vw,34px) Georgia;margin:4px 0 0}
+footer{bottom:max(36px,env(safe-area-inset-bottom));left:8px;right:8px;gap:6px}
+button,header a,summary,details a{background:#0d242bf5;font:500 15px system-ui;padding:12px 17px;border-radius:24px;color:white;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px #101e2322}
+button[aria-pressed=true],summary:hover,button:hover{background:#daefbc;color:#0d242b}
+details{position:relative;pointer-events:auto}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+details div{max-height:56vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:5px;position:absolute;right:0;bottom:54px;width:min(292px,82vw);padding:9px;background:#f8f8f2;border-radius:18px;box-shadow:0 4px 16px #0003}
+details a{text-align:center}
+#credit{width:100%;text-align:center;border-radius:0;font:11px system-ui;padding:4px 0;background:#102331ef}
+#credit a{background:transparent;box-shadow:none;padding:0 2px;color:#f3f4ed}
+aside{position:fixed;z-index:2;right:14px;bottom:110px;display:grid;gap:4px}
+aside button{width:42px;height:42px;font-size:22px;padding:0}
+body:not(.live) aside{display:none}
+@media(max-width:600px){
+ header{left:10px;right:10px;top:12px}
+ header div{padding:9px 11px}
+ header a,footer button,summary,details a{font-size:14px;padding:12px 11px}
+ footer{gap:3px}footer button,summary{padding:12px 8px} h1{font-size:21px}header small{font-size:9px}
+}
+footer details{padding:0} #travel b{font-weight:500}
+@media(max-width:400px){footer button,summary{padding:12px 6px;font-size:13px}}
+@media(max-width:366px){footer button,summary{padding:11px 4px;font-size:12px}}
+#travel{position:fixed;bottom:max(93px,10vh);left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 115px));padding:10px 16px 6px;border-radius:17px;color:#fff;background:#0d242bf2;z-index:1}
+#travel div{display:flex;justify-content:space-between;gap:4px;align-items:center;font-size:13px}
+#glide{font:600 13px system-ui;color:#102331;background:#daefbc;padding:6px 12px}#travel output{color:#daefbc;font-variant-numeric:tabular-nums}
+#distance{accent-color:#daefbc;width:100%;height:28px;margin:0;cursor:ew-resize}
+body:not(.live) #travel,body:has(details[open]) #travel{display:none}
+@media(max-width:370px){#travel div{font-size:11px}}
+</style>
+<section id="travel" hidden><div><b id="from">Trocadéro</b><output id="metres" for="distance"></output><button hidden id="glide" aria-label="Fly toward the Louvre">Fly</button><b id="to">Arc</b></div><input type="range" min="0" step="1" id="distance" value="1020" aria-label="Metres along Avenue Kléber from Trocadéro"></section>
+<header><div><small id="mode">PARIS</small><h1>Eiffel Tower</h1></div><a id="map" href="globe.html#paris">Paris map</a></header>
+<aside><button id="motion" aria-label="Pause city animation">Ⅱ</button><button data-zoom="1.4" aria-label="Zoom in">+</button><button data-zoom=".7142857" aria-label="Zoom out">−</button></aside>
+<footer>
+<button id="city" data-view="city">Tower</button>
+<button id="tour" data-view="tour">Grand tour</button>
+<button id="concorde" data-view="concorde">Concorde</button>
+<button id="louvre" data-view="louvre">Louvre</button>
+<details><summary>More</summary><div><a href="districts.html">Paris districts</a>
+<button id="tuileries" data-view="tuileries">Tuileries</button>
+<button id="champs" data-view="champs">Champs-Élysées</button>
+<button id="approach" data-view="approach">Kléber</button>
+<button id="arc" data-view="arc">Arc</button>
+<button id="square" data-view="square">Trocadéro</button>
+<button id="reset" data-view="reset">Skyline</button>
+<button id="life" data-view="life">Street life</button>
+<button id="star" data-view="star">Étoile</button>
+<button id="arches" data-view="arches">Archways</button>
+<button id="boissiere" data-view="boissiere">Boissière</button>
+<button id="kleber" data-view="kleber">Kléber</button>
+<button id="grounds" data-view="grounds">Grounds</button>
+<button id="monument" data-view="monument">Foch</button>
+<button id="west" data-view="west">SW pond</button>
+<button id="east" data-view="east">NE pond</button>
+<button id="park" data-view="park">Gardens</button><button id="walk" data-view="walk">Trees</button>
+<button id="plaza" data-view="plaza">Palace</button><button id="jets" data-view="jets">Fountains</button><button id="river" data-view="river">Seine</button>
+<button id="gallery">Gallery</button><a id="satellite" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=48.85826%2C2.2945&amp;zoom=18&amp;basemap=satellite" target="_blank" rel="noopener">Google Maps</a>
+</div></details></footer>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://opendata.paris.fr/explore/dataset/les-arbres/">Ville de Paris</a> · <a href="sources.txt">Details</a></div>
+<script defer src="paris-live.js"></script></html>
