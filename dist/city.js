@@ -125,7 +125,7 @@ function render(ctx,w,h,mx,my,level){
  active=true
  M=.597164/Math.cosh(Math.PI*(1-2*my))
  const x=(mx*16384-8295)*T,y=(my*16384-5635)*T,z=2**(level-18),pitch=tilt?Math.max(.62,1-(level-15)*.12):1
- const rx=w/2/z+15,ry=h/2/z/pitch+290,tiles=[],missing=[]
+ const rx=eyeMode?Math.min(1400,310/M):w/2/z+15,ry=eyeMode?rx:h/2/z/pitch+290,tiles=[],missing=[]
  if(level<15||(typeof autoFlight!=='undefined'&&autoFlight===flight&&level<17))return false
  for(let i=Math.floor((x-rx)/T);i<=Math.floor((x+rx)/T);i++)
  for(let j=Math.floor((y-ry)/T);j<=Math.floor((y+ry)/T);j++){
@@ -145,6 +145,7 @@ function render(ctx,w,h,mx,my,level){
  const c=1,s=0
  const groups={l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  for(let tile of tiles)for(let f of tile)if(f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry)groups[f.k].push(f)
+ if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
  let g=ctx
  g.fillStyle='#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
  function path(f,u=0,v=0){g.beginPath();for(let a of f.rings){g.moveTo(a[0]+u,a[1]+v);for(let q=2;q<a.length;q+=2)g.lineTo(a[q]+u,a[q+1]+v)}}

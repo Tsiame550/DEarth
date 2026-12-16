@@ -72,17 +72,37 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  }
  if(!found)list.textContent='No match in this place index.'}
 input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='Escape')list.replaceChildren()}
+let eyeMode=false,eyeNotice=0,gesture=null
+function setEye(on){
+ if(on&&(!detail||level<16))return
+ eyeMode=on;flight++
+ if(on){Eye.start();eyeNotice=performance.now()+4400}
+ const btn=$('#angle')
+ btn.textContent=on?'▧':'◉'
+ btn.title=on?'Overhead view':'Street view'
+ btn.setAttribute?.('aria-label',btn.title)
+ refresh()
+}
+function travel(meters){
+ const pos=Eye.move(meters)
+ if(pos){mx=wrap((8295+pos[0]/4096)/16384);my=limit((5635+pos[1]/4096)/16384)}
+ refresh()
+}
+$('#angle').onclick=()=>setEye(!eyeMode)
 let autoFlight=-1,detail=false,focused=true,level=4,mx=0,my=0
 const tiles=new Map(),points=new Map()
 const wrap=u=>u-Math.floor(u),limit=v=>Math.max(0,Math.min(1,v))
 const merc=degrees=>limit(.5-Math.asinh(Math.tan(Math.min(85.0511,Math.max(-85.0511,degrees))*rad))/(2*Math.PI))
 function hint(text){$('#hint').textContent=text;$('#hint').hidden=!text}
 function enterMap(lng,latitude,z){
+ if(eyeMode)setEye(false)
  flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
  document.body.classList.add('detail');$('#credit').hidden=false
  pin.hidden=true;refresh()
 }
 function leaveMap(){
+ if(eyeMode)setEye(false)
+ $('#angle').hidden=true
  if(typeof LivingCity!=='undefined')LivingCity.stop()
 
  flight++;detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
@@ -91,7 +111,8 @@ function leaveMap(){
 function renderMap(){
  const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
 
- if(city){hint('');return}
+ $('#angle').hidden=!(eyeMode||city&&level>=16)
+ if(city){hint(eyeMode&&performance.now()<eyeNotice?'Drag to look · + to walk · Swipe down with two fingers for overhead':'');return}
  const flying=autoFlight===flight
  const z=flying?(level<10?4:level<15?10:16):Math.min(19,Math.floor(level))
  let count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
@@ -124,6 +145,8 @@ function scale(n,px=w/2,py=h/2){
  if(!Number.isFinite(n)||n<=0)return
  flight++
  if(detail){
+ if(eyeMode){if(n<1)setEye(false);else travel(Math.log2(n)*4);return}
+ if(level>=20&&n>1&&typeof Eye!=='undefined'&&!$('#angle').hidden){setEye(true);return}
  let next=Math.min(20,level+Math.log2(n))
  if(next<3)return leaveMap()
  let delta=(2**(-level)-2**(-next))/256
@@ -169,19 +192,37 @@ document.onkeydown=e=>{
  if(e.target===input)return
  if(e.key==='+'||e.key==='=')scale(2)
  if(e.key==='-')scale(.5)
- if(e.key==='Escape'&&detail)leaveMap()
+ if(e.key==='Escape'&&detail)eyeMode?setEye(false):leaveMap()
+ if(e.key==='v')setEye(!eyeMode)
+ if(eyeMode){
+ if(e.key==='ArrowUp'||e.key==='w')travel(2)
+ if(e.key==='ArrowDown'||e.key==='s')travel(-2)
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')Eye.drag(e.key==='ArrowLeft'?45:-45,0)
+ refresh()
+ }
 }
-canvas.onpointerdown=e=>{flight++;list.replaceChildren();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
-canvas.onlostpointercapture=e=>{points.delete(e.pointerId);refresh()}
+canvas.onpointerdown=e=>{flight++;list.replaceChildren();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)
+ if(points.size===2){
+ const [a,b]=points.values();gesture={y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),lock:false}
+ }}
+canvas.onlostpointercapture=e=>{points.delete(e.pointerId);gesture=null;refresh()}
 canvas.onpointermove=e=>{
  let o=points.get(e.pointerId);if(!o)return
  let other=[...points.values()].find(v=>v!==o)
  if(other){
  let dist=v=>Math.hypot(v.clientX-other.clientX,v.clientY-other.clientY)
+ if(gesture&&detail&&level>=16){
+ let dy=(e.clientY+other.clientY)/2-gesture.y
+ if(!gesture.lock&&Math.abs(dy)>36&&Math.abs(dist(e)-gesture.d)<30&&((dy<0&&!eyeMode)||(dy>0&&eyeMode))){
+ gesture.lock=true;setEye(dy<0)
+ }
+ if(gesture.lock||Math.abs(dist(e)-gesture.d)<20){points.set(e.pointerId,e);return}
+ }
  scale(dist(e)/Math.max(1,dist(o)),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2)
  }else{
  let dx=e.clientX-o.clientX,dy=e.clientY-o.clientY
- if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size);input.placeholder='Search Earth'}
+ if(eyeMode)Eye.drag(dx,dy)
+ else if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size);input.placeholder='Search Earth'}
  else{if(dx||dy)focused=false;lon-=dx/r/rad;lat=Math.max(-90,Math.min(90,lat+dy/r/rad))}
  refresh()
  }
@@ -190,6 +231,7 @@ canvas.onpointermove=e=>{
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
+ if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris')descend()
  if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)
 }

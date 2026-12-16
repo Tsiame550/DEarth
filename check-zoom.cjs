@@ -15,3 +15,16 @@ canvas.onpointerdown({pointerId:2,clientX:200,clientY:200})
 canvas.onpointermove({pointerId:2,clientX:310,clientY:200});frame()
 assert(detail);assert(tiles.size<=100);console.log('Zoom, city marker, Earth return and pinch passed')
 `)
+eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/eye.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
+enterMap(paris[2],paris[3],18)
+const finger=(pointerId,clientY)=>({pointerId,clientY,clientX:pointerId*100})
+for(const delta of [-62,62]){
+ for(let i of [1,2])canvas.onpointerdown(finger(i,300))
+ for(let step=1;step<=6;step++)for(let i of [1,2])canvas.onpointermove(finger(i,300+step*delta/6))
+ assert.equal(eyeMode,delta<0)
+ for(let i of [1,2])canvas.onlostpointercapture(finger(i,300))
+}
+$('#angle').onclick();assert(eyeMode)
+$('#less').onclick();assert(!eyeMode)
+console.log('Eye-level gesture, toggle and zoom return passed')
+`)
