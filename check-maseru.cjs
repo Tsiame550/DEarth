@@ -33,7 +33,7 @@ list.replaceChildren=()=>options.length=0
 input.value='Maseru';input.oninput();options[0].onclick();land()
 near(mx,tx);near(my,ty)
 maseruNames=require('./dist/maseru/names.json').map(a=>[...a,norm(a[1])])
-for(const name of ['Kingsway','Basotho Hat','Maseru Bridge','Setsoto Stadium','Our Lady of Victories Cathedral']){
+for(const name of ['Pioneer Mall','Maseru Mall','Kingsway','Basotho Hat','Maseru Bridge','Setsoto Stadium','Our Lady of Victories Cathedral']){
  input.value=name;input.oninput();options[0].onclick()
  assert(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)
 }

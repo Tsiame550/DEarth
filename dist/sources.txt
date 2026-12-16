@@ -102,3 +102,6 @@ https://commons.wikimedia.org/wiki/File:Roman_Catholic_Archdiocese_of_Maseru.jpg
 https://commons.wikimedia.org/wiki/File:Setsoto-Stadium_Lesotho.jpg
 https://commons.wikimedia.org/wiki/File:BasothoHatShop.jpg
 Heights, architectural details, plantings, stand profiles, track and field dimensions are estimated. The models may differ from current conditions.
+
+Pioneer Mall and Maseru Mall
+Building geometry uses the OpenStreetMap-derived rings in OpenFreeMap tiles 14/9442/9588 and 14/9442/9589 respectively. Google Maps satellite mode was consulted visually for overall roof appearance. No Google imagery is bundled. Skylights, roof accents, façade materials, entrances, signs and heights are illustrative.

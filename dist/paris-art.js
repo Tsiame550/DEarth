@@ -325,9 +325,77 @@ function basothoHat(site,ring,M){
  roof(0,0,12.4,9.5,true)
  return faces
 }
+// The source ring stays in the atlas. Convert to metres in the approach frame.
+function mallModel(site,ring,M){
+ const pioneer=site.id==='pioneer-mall',faces=[],outline=[]
+ for(let i=0;i<ring.length;i+=2){
+ const u=(ring[i]-site.x)*M,v=(ring[i+1]-site.y)*M
+ outline.push([u*site.c+v*site.s,-u*site.s+v*site.c])
+ }
+ const H=pioneer?9:7.6,stone=pioneer?'#c2b5a3':'#e0c59e',trim=pioneer?'#565e68':'#97563d'
+ const face=(c,...p)=>faces.push([c,p])
+ for(let i=1;i<outline.length;i++){
+ const [x,z]=outline[i-1],[X,Z]=outline[i],dx=X-x,dz=Z-z,L=Math.hypot(dx,dz)
+ if(!L)continue
+ const P=(t,y,d=0)=>[x+t*dx+d*dz/L,y,z+t*dz-d*dx/L]
+ const wall=(a,b,y,h,c,d=0)=>face(c,P(a,y,d),P(b,y,d),P(b,h,d),P(a,h,d))
+ const front=dx<-.65*L&&z>-10,gate=front&&(pioneer?z>58&&L<9:Math.abs(x)<10&&L>15)
+ const n=Math.ceil(L/(front?4.6:15))
+ for(let j=0;j<n;j++){
+ const a=j/n,b=(j+1)/n,l=a+.07/n,r=b-.07/n
+ if(!front){
+ wall(a,b,0,H-.48,j%2?stone:pioneer?'#b6aea4':'#d5bb98')
+ }else{
+ wall(a,l,0,4.7,stone);wall(r,b,0,4.7,stone)
+ wall(l,r,0,.27,gate?'#807a70':'#635e5a')
+ wall(l,r,.27,3.6,j%2?'#384955':'#33414a')
+ wall(l,r,3.6,4.7,'#79939d')
+ wall(l,r,3.47,3.61,'#26383e',.05)
+ wall((a+b)/2-.016/n,(a+b)/2+.016/n,.25,4.7,'#acb8b3',.06)
+ wall(a,b,4.7,H-.48,gate?'#557688':stone)
+ const e=gate?4:2.3
+ face('#877f73',P(a,4.72),P(b,4.72),P(b,4.72,e),P(a,4.72,e))
+ wall(a,b,4.64,5,trim,e)
+ wall(a,a+.075/n,0,4.68,'#797571',e-.15)
+ if(gate){
+ if(!site.signs)site.signs=[]
+ if(j===0)site.signs.push([P(1,H-.2,.36),P(0,H-.2,.36),P(1,H+1.06,.36)])
+ wall(a,b,5.12,H+.95,'#476371',.15)
+ wall(l,r,5.12,H+.85,'#7897a3',.21)
+ wall(a,b,H+.85,H+1.28,trim,.28)
+ }
+ }
+ wall(a,b,H-.48,H,trim)
+ }
+ }
+ // Separate the roof from the street faces so the entire concave outline
+ // covers its inner walls in plan view, regardless of the painter's sort.
+ site.roofStart=faces.length
+ face(pioneer?'#bfc3c6':'#dfd6c1',...outline.map(([x,z])=>[x,H,z]))
+ const band=(x,z,X,Z,w,c,h=.15)=>{
+ const d=Math.hypot(X-x,Z-z),u=(Z-z)*w/(2*d),v=(x-X)*w/(2*d)
+ face(c,[x+u,H+h,z+v],[X+u,H+h,Z+v],[X-u,H+h,Z-v],[x-u,H+h,z-v])
+ }
+ if(pioneer){
+ for(let [a,b,z] of [[-56,114,5],[-38,35,-29],[-18,15,29],[48,78,29]]){
+ band(a,z,b,z,4.5,'#747a80')
+ for(let x=a;x<b-3;x+=4.3)band(x,z,x+3.6,z,3.25,z<0?'#4d535a':'#e7e7dd',.32)
+ }
+ for(let x of [-46,-34,10,40,82])band(x,38,x,45,5,'#e3dfd5',.4)
+ }else{
+ for(const k of [-1,1]){
+ for(let j=-2;j<=2;j++)band(k*16,-31+j*10,k*158,19+j*10,1.15,'#d4cab5')
+ band(k*32,-18,k*129,16,2.4,'#afa898',.3)
+ }
+ band(-2,-85,-2,8,15,'#ece3cf',.38)
+ }
+ return faces
+}
 // Local coordinates in metres. Positive z faces the main approach.
 const ParisSites=(()=>{
  const sites=[
+ ['pioneer-mall',27.4781102,-29.3170168,-.7,94,165,40,'Pioneer Mall'],
+ ['maseru-mall',27.4836946,-29.3358976,Math.PI,47,270,-4,'Maseru Mall'],
  ['maseru-cathedral',27.494927645,-29.316979415,1.97,60,25,-9,'Our Lady of Victories Cathedral'],
  ['setsoto',27.501338124,-29.311048342,0,0,115,-18,'Setsoto Stadium'],
  ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4,'Basotho Hat'],
@@ -343,13 +411,21 @@ const ParisSites=(()=>{
  groups.sites=[]
  for(const site of sites){
  ;[site.x,site.y]=project(site.lon,site.lat)
- if(Math.abs(x-site.x)>rx+150/M||Math.abs(y-site.y)>ry+160/M)continue
+ if(Math.abs(x-site.x)>rx+Math.max(150,site.r)/M||Math.abs(y-site.y)>ry+160/M)continue
  if(site.id==='maseru-cathedral'||site.id==='setsoto'){
  // Replace only the mapped church or the four stand outlines. Match tile bounds in source units.
  const bounds=site.id==='setsoto'?[[2404,960,2656,1040],[2388,1094,2424,1252],[2624,1110,2668,1238],[2411,1299,2654,1384]]:[[1287,2411,1375,2481]]
  const X=(9443-8295)*4096,Y=(9588-5635)*4096
  groups.b=groups.b.filter(f=>!bounds.some(([l,t,r,b])=>f.l===X+l&&f.r===X+r&&f.t===Y+t&&f.b===Y+b))
  groups.sites.push(site)
+ continue
+ }
+ if(site.id.endsWith('-mall')){
+ const pioneer=site.id==='pioneer-mall',X=(9442-8295)*4096,Y=((pioneer?9588:9589)-5635)*4096
+ const building=groups.b.find(f=>f.l-X===(pioneer?2088:2838)&&f.t-Y===(pioneer?2228:2267)&&f.r-X===(pioneer?2559:3751)&&f.b-Y===(pioneer?2598:2594))
+ if(!building)continue
+ site.mesh??=mallModel(site,building.rings[0],M)
+ groups.sites.push(site);groups.b=groups.b.filter(f=>f!==building)
  continue
  }
  if(site.id==='basotho-hat'){
@@ -586,7 +662,10 @@ const ParisSites=(()=>{
  }
  function draw(g,site,M,project,scale,depth){
  const faces=site.mesh??=build(site.id),list=[]
- for(let [color,points] of faces){
+ for(let i=0;i<faces.length;i++){
+ let [color,points]=faces[i]
+ const roof=i>=site.roofStart
+ if(roof&&depth)continue
  const ground=site.id==='setsoto'&&points.every(p=>p[1]<.2)
  if(ground&&depth){
  // Clip field markings and turf at the near plane when walking inside the stadium.
@@ -603,13 +682,25 @@ const ParisSites=(()=>{
  }
  const verts=points.map(([x,h,z])=>project(...local(site,x,z,M),h))
  if(verts.some(v=>!v))continue
- list.push([ground?10000-points[0][1]:verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
+ list.push([roof?-1e9-i:ground?10000-points[0][1]:verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
  }
  list.sort((a,b)=>b[0]-a[0])
  for(let [,pts,color] of list){
  g.beginPath();for(let [u,v] of pts)g.lineTo(u,v)
  g.closePath();g.fillStyle=color;g.fill()
  g.strokeStyle=site.id==='louvre'?'#2e505c':'#64564235';g.lineWidth=scale*(site.id==='louvre'?.72:.48);g.stroke()
+ }
+ if(depth&&site.signs)for(const sign of site.signs){
+ const [a,b,c]=sign.map(([x,y,z])=>project(...local(site,x,z,M),y))
+ if(!a||!b||!c||b[0]-a[0]<22)continue
+ const w=b[0]-a[0],h=a[1]-c[1]
+ if(h<=0)continue
+ g.save()
+ g.transform(w/160,(b[1]-a[1])/160,0,h/21,a[0],c[1])
+ g.fillStyle='#253d48';g.fillRect(0,0,160,21)
+ g.fillStyle='#fff9e7';g.font='bold 16px sans-serif';g.textAlign='center'
+ g.fillText(site.maseruName.toUpperCase(),80,16,148)
+ g.restore()
  }
  }
  return {sites,prepare,draw,local}

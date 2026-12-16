@@ -875,8 +875,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
- if(site.id==='arc'||site.maseruName)continue
- const z=site.id==='louvre'?35:site.id==='montmartre'?51:88
+ const mall=site.id.endsWith('-mall')
+ if(site.id==='arc'||site.maseruName&&!mall)continue
+ const z=mall?(site.id==='pioneer-mall'?67:16):site.id==='louvre'?35:site.id==='montmartre'?51:88
  const visitor=(u,v,id,speed,action,dx,dz)=>{
  const p=view(...ParisSites.local(site,u,v,M))
  pedestrian(p,id,...normal({dx:dx*site.c-dz*site.s,dz:dx*site.s+dz*site.c}),speed,action)
@@ -884,9 +885,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let j=0;j<(night?3:groups.hour<9?10:22);j++){
  const dir=j%2?1:-1,speed=1.06+j%5*.09
  const u=dir*((j*11.7+time*speed)%48-24)
- visitor(u,z+(j*7)%16,134+j,speed,'walk',dir,0)
+ visitor(u+(site.id==='pioneer-mall'?23:0),z+(j*7)%(mall?10:16),134+j,speed,'walk',dir,0)
  }
- if(night)continue
+ if(mall||night)continue
  visitor(6,z+13,71,0,'photo',0,-1)
  visitor(-8,z+6,76,0,'chat',1,0)
  visitor(-6.8,z+6,80,0,'wave',-1,0)
@@ -1079,7 +1080,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
- queue.push([center[1]-site.r*.6,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
+ const front=site.id==='pioneer-mall'?[27,61]:site.id==='maseru-mall'?[-2,10]:null
+ const depth=front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
+ queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
  return p[1]>.5?[...pt(p,h),p[1]]:null
  },1,(x,y)=>view(x,y)[1])])
