@@ -69,12 +69,36 @@ function bay(seed,floors,night){
  rect(0,y+29,W,12,seed%2?'#80352c':'#3e5249')
  for(let j=0;j<W;j+=12)rect(j,y+29,5,12,'#f6e7c74d')
  rect(0,y+41,W,14,gradient(g,0,y+41,0,y+55,'#101010aa','#0000'))
- rect(0,0,W,H,night?'#15203273':gradient(g,0,0,0,H,'#fff0','#a4784611','#14213640'))
+ if(seed%4===3){
+ rect(0,y,W,128,stone)
+ for(let j=0;j<128;j+=16)rect(0,y+j,W,1,'#58452c66')
+ g.beginPath();g.arc(72,y+50,43,Math.PI,2*Math.PI);g.fillStyle=night?'#ffce86':'#304049';g.fill()
+ g.strokeStyle='#74624e';g.lineWidth=5;g.stroke()
+ for(let i=1;i<8;i++){
+ g.beginPath();g.moveTo(72,y+50);g.lineTo(72+42*Math.cos(i*Math.PI/8),y+50-42*Math.sin(i*Math.PI/8));g.lineWidth=2;g.stroke()
+ }
+ rect(26,y+48,92,80,'#181916')
+ for(let x of [29,73]){
+ rect(x,y+51,42,76,shop)
+ for(let j of [54,92]){
+ rect(x+4,y+j,34,31,'#151419');rect(x+6,y+j+2,31,28,'#fff2');rect(x+8,y+j+4,27,24,shop)
+ }
+ }
+ for(let x of [65,76])rect(x,y+84,4,5,'#eac16c')
+ rect(3,y+55,21,14,'#173865');g.font='bold 10px Georgia';g.fillStyle='white';g.fillText(String(7+seed*2),13,y+66)
+ trim(y-3)
+ }
+ rect(0,0,W,H,night?'#15203291':gradient(g,0,0,0,H,'#fff0','#a4784611','#14213640'))
+ if(night)for(let i=1;i<floors;i++){
+ if((i*7+seed*3)%5>1)continue
+ const top=H-128*(i+1)
+ for(let x of [46,74])for(let y of [39,53,82])rect(x,top+y,23,y===53?24:y===82?15:9,'#ffd688b8')
+ }
  })
 }
-function crown(seed,pine){
+function crown(seed,pine,night){
  seed%=6
- return texture('tree'+seed+pine,360,480,(g)=>{
+ return texture('tree'+seed+pine+night,360,480,(g)=>{
  const rnd=rng(seed*31),leaf=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
  function limb(x,y,u,v,d){
  g.lineCap='round';g.lineWidth=d;g.strokeStyle='#51483b';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
@@ -95,11 +119,15 @@ function crown(seed,pine){
  let t=rnd()*6.28,r=Math.sqrt(rnd()),x=r*Math.cos(t),y=r*Math.sin(t)
  leaf(u+x*41,v+y*38,1+rnd()*6,colors[Math.max(0,Math.min(4,Math.floor(2.9-y-x*.78-v/190+rnd()*1.6)))])
  }}
+ if(night){
+ g.globalCompositeOperation='source-atop'
+ g.fillStyle='#071732a0';g.fillRect(0,0,360,480)
+ }
  })
 }
 return {bay,crown,texture,rng,gradient}
 })()
-function walker(g,u,v,q,seed,time,dx,dz,stretch=1){
+function walker(g,u,v,q,seed,time,dx,dz,stretch=1,speed=1.25,action="walk"){
  const shape=[],color=n=>'#'+n.toString(16).padStart(6,'0')
  const project=([x,y,z])=>[x*dz+z*dx,-y,z*dz-x*dx]
  function limb(a,b,r,c){
@@ -123,16 +151,17 @@ function walker(g,u,v,q,seed,time,dx,dz,stretch=1){
  }
  }])
  }
- g.save();g.translate(u,v);g.scale(q*stretch,q)
+ g.save();g.translate(u,v);const stature=action==='sit'?1:seed%13===0?.79:.94+.025*(seed%5)
+ g.scale(q*stretch*stature,q*stature)
  g.fillStyle='#19162152';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
- StreetHuman.human({part,limb},seed,'walk',time,1.25,q>34)
+ StreetHuman.human({part,limb},seed,action,time,speed,q>34)
  // Positive depth points away. Paint the far side first so hair hides a receding face.
  shape.sort((a,b)=>b[0]-a[0]);for(const [,draw] of shape)draw()
  g.restore()
 }
 
 // Project the landmark's four faces, cross braces, arches and decks into the street camera.
-function ironwork(g,view,pt,line,poly,ex,ey,M,F,night){
+function ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time=0){
  const tau=[-1,1],metal=night?'#daa050':'#685044',deep=night?'#b67d39':'#412d26'
  function point(x,y,z){
  const v=view(ex+(.68*x+.733*z)/M,ey+(-.733*x+.68*z)/M)
@@ -173,6 +202,10 @@ function ironwork(g,view,pt,line,poly,ex,ey,M,F,night){
  const p=(u,v)=>swap?point(u,y+v,s*r):point(s*r,y+v,u)
  const face=[p(-r,-4),p(r,-4),p(r,2),p(-r,2)]
  if(face.every(v=>v[2]>1))poly(face,night?'#d79b48':'#493933')
+ for(let u=-r;u<r-2;u+=3){
+ beam(p(u,-3.6),p(u+2.9,-.4),.3,deep);beam(p(u,-.4),p(u+2.9,-3.6),.3,deep)
+ if(night&&Math.sin(time*3+u*17+y)>.83)beam(p(u,-1),p(u,-.55),1,'#fff8cb')
+ }
  for(let h of [-3.6,-.4,2])beam(p(-r,h),p(r,h),.56,'#b89069')
  for(let u=-r+1;u<r;u+=2)beam(p(u,0),p(u,1.6),.8,night?'#fff1b8':'#8c9189')
  }}

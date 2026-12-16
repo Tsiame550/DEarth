@@ -52,7 +52,7 @@ let roads=[]
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
- if(detail&&typeof LivingCity!=='undefined'&&['night','day','rain','clear','pause','play'].includes(q)){
+ if(detail&&typeof LivingCity!=='undefined'&&['night','day','sunset','auto','rain','clear','pause','play'].includes(q)){
  let b=document.createElement('button');b.textContent='Scene · '+q
  b.onclick=()=>{LivingCity.settings(q);list.replaceChildren();input.value='';input.blur()};list.append(b);found++
  }

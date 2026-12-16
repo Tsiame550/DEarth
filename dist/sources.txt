@@ -76,3 +76,5 @@ circumference (0 for unknown), and a conifer flag for selected genera.
 Crowns, shop signs, balconies, rooflines, lamps and other finishes are generated.
 They are not a survey of individual addresses. The Eiffel lattice follows the
 profile of the project's landmark model. Street walkers use pedestrians.js.
+
+Signals, traffic, pedestrians, lighting, water reflections, street furniture, shop signs, doorway numbers and façade details are generated illustrations. They do not establish actual addresses, businesses, signal locations or live conditions.

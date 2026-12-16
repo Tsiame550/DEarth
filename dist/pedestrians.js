@@ -9,13 +9,14 @@ const gesture=(t,a,b)=>smooth((t-a)*1.5)*smooth((b-t)*1.7)
 const mix=(p,q,f)=>p.map((a,i)=>a+(q[i]-a)*f)
 export function human({part,limb},id,action,t,speed,detail){
  const skin=tones[id%tones.length],shirt=coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
+ const seated=action==='sit'
  const running=action==='run',moving=speed>0
  const duration=running?.72:1.09
  const phase=(t/duration+id*.137)%1
  const p=TAU*phase
  const breath=Math.sin(t*2.1+id)*.006
  const stride=speed*duration
- const hips=moving?(running?.896:.924)-Math.cos(2*p)*.026:.973
+ const hips=seated?.56:moving?(running?.896:.924)-Math.cos(2*p)*.026:.973
  const sway=moving?Math.sin(p)*.029:Math.sin(t*1.3+id)*.012
  const lean=running?.12:moving?.048:0
  const clothesWidth=.91+(id%4)*.054
@@ -24,7 +25,7 @@ export function human({part,limb},id,action,t,speed,detail){
  const photo=action==='photo'?gesture(clock,.4,5.6):0
  const call=action==='call'?gesture(clock,.2,7.85):0
  const look=action==='point'?gesture(clock,1.2,5.8):0
- const chat=action==='chat'?gesture(clock,.1,3.5)+gesture(clock,4.2,6.6):0
+ const chat=seated||action==='chat'?gesture(clock,.1,3.5)+gesture(clock,4.2,6.6):0
  const wave=action==='wave'?gesture(clock,.5,4.9):0
  const drink=action==='drink'?gesture(clock,2.3,5.1):0
  const shoulder=hips+.414+breath
@@ -39,7 +40,7 @@ export function human({part,limb},id,action,t,speed,detail){
  for(const side of [-1,1]){
   const step=(phase+(side===1?.5:0))%1
   const stance=running?.36:.57, u=Math.max(0,(step-stance)/(1-stance))
-  let fwd=side*.063,lift=0
+  let fwd=seated?.42:side*.063,lift=0
   if(moving){
    const swing=u-Math.sin(TAU*u)/TAU
    fwd=stride*(stance*.5-step+swing)
@@ -49,7 +50,7 @@ export function human({part,limb},id,action,t,speed,detail){
   const hip=[sway+side*.094,hips,0]
   const dy=hip[1]-ankle[1],len=Math.hypot(dy,fwd)
   const bend=Math.sqrt(Math.max(.0001,.445**2-len**2/4))
-  const knee=[(hip[0]+ankle[0])/2,(hip[1]+ankle[1])/2+bend*fwd/len,fwd*.5+bend*dy/len]
+  const knee=seated?[side*.11,.53,.43]:[(hip[0]+ankle[0])/2,(hip[1]+ankle[1])/2+bend*fwd/len,fwd*.5+bend*dy/len]
   limb(hip,knee,.096,pant)
   limb(knee,ankle,.072,pant)
   part('oval',pant,...knee,.075,.078,.079)

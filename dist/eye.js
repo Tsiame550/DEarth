@@ -65,7 +65,7 @@ function pose(lane,d,view){
 }
 // Vehicle coordinates are right, height, forward. Project every corner
 // using the road tangent and the position of the camera.
-function vehicle(g,pt,poly,p,dx,dz,seed,travel,night){
+function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false){
  const body=['#e3e6e8','#45647b','#af4537','#b7b2aa','#394049'][seed%5]
  const glass='#263d4b',dark='#1d242b'
  const right=p[0]*dz-p[1]*dx,forward=p[0]*dx+p[1]*dz
@@ -109,7 +109,7 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night){
  panel(-.85,.85,.24,.34,dark)
  if(front)panel(-.49,.49,.42,.76,dark)
  for(let s of [-1,1]){
- panel(s*.51,s*.85,.62,.79,front?(night?'#ffffa6':'#f6ffff'):'#bf171b')
+ panel(s*.51,s*.85,.62,.79,front?(night?'#ffffa6':'#f6ffff'):braking?'#ff3025':'#bf171b')
  panel(s*.56,s*.84,.65,.69,front?'#e4e6e9':'#ff5942')
  panel(s*.59,s*.86,.02,.23,'#12151a')
  }
@@ -117,6 +117,151 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night){
 }
 
 let camera=null,aim=0
+// Identify junctions from shared surface-road vertices, excluding bridges.
+// A crossing is set back from the junction so a stopped vehicle clears the stripes.
+function indexRoads(tile){
+ const joints=new Map()
+ for(const f of tile){
+ if(f.k!=='s'||f.v<6||f.rings.length!==1)continue
+ const a=f.rings[0]
+ for(let i=0;i<a.length;i+=2){
+ const id=a[i]+','+a[i+1]
+ if(!joints.has(id))joints.set(id,[])
+ joints.get(id).push({f,i})
+ }
+ }
+ for(const list of joints.values()){
+ if(list.length<2)continue
+ let ways=0
+ for(let {f,i} of list)ways+=i&&i<f.rings[0].length-2?2:1
+ if(ways<3)continue
+ const width=Math.max(...list.map(o=>o.f.v))
+ for(let {f,i} of list)if(i)(f.junctions??=[]).push([i,width])
+ }
+}
+const identity=(x,y)=>[x,y]
+function phase(t,axis){
+ const clock=t%44
+ const u=clock-axis*15
+ return {go:u>=0&&u<10,amber:u>=10&&u<12,walk:clock>=30&&clock<42,progress:Math.max(0,Math.min(1,(clock-30)/12))}
+}
+function plan(f,M){
+ const a=f.rings[0],seed=Math.abs(Math.round(f.l*7+f.t*13)),lane=laneFor(a,1.6,M)
+ if(!lane||lane.length*M<18)return null
+ const length=lane.length*M,stops=[]
+ let cumulative=0,prev=0
+ for(let [i,width] of (f.junctions||[]).slice().sort((a,b)=>a[0]-b[0])){
+ for(let j=prev+2;j<=i;j+=2)cumulative+=Math.hypot(a[j]-a[j-2],a[j+1]-a[j-1])*M
+ prev=i
+ const d=Math.min(cumulative,length)-width/2-2
+ if(d<7||d-(stops.at(-1)?.d??-100)<20)continue
+ const axis=+(Math.abs(a[i]-a[i-2])<Math.abs(a[i+1]-a[i-1]))
+ stops.push({d,axis,stamp:Math.abs(Math.round(a[i]*5+a[i+1]*11))%44})
+ }
+ const n=Math.min(7,Math.ceil(length/65))
+ const cars=Array.from({length:n},(_,i)=>({d:((seed%31)/31+i)*length/n,v:0,id:seed+i}))
+ return {cars,stops,lane,length,seed,last:null}
+}
+function advance(route,time,obstacles){
+ const {cars,stops,lane,length}=route
+ const dt=route.last===null?0:Math.max(0,Math.min(.3,time-route.last))
+ route.last=time
+ cars.sort((a,b)=>b.d-a.d)
+ for(let i=0;i<cars.length;i++){
+ const car=cars[i]
+ let room=cars.length===1?Infinity:(i?cars[i-1].d:cars.at(-1).d+length)-car.d-6
+ for(const stop of stops){
+ const gap=stop.d-4-car.d
+ const light=phase(time+stop.stamp,stop.axis)
+ if(gap>=-.001&&!light.go)room=Math.min(room,Math.max(0,gap))
+ }
+ const {p,dx,dz}=pose(lane,car.d/lane.M,identity)
+ const bx=Math.floor(p[0]*lane.M/12),by=Math.floor(p[1]*lane.M/12)
+ for(let b=bx-1;b<=bx+1;b++)for(let c=by-1;c<=by+1;c++){
+ const others=obstacles.get(b+','+c)
+ if(!others)continue
+ for(let other of others){
+ if(other.car===car)continue
+ const u=(other.p[0]-p[0])*lane.M,v=(other.p[1]-p[1])*lane.M
+ const ahead=u*dx+v*dz,side=Math.abs(u*dz-v*dx)
+ if(ahead>0&&ahead<12&&side<(other.car?1.95:1.25))room=Math.min(room,ahead-(other.car?5.5:3.6))
+ }}
+ const speed=Math.min(6.5+car.id%3,Math.sqrt(6*Math.max(0,room)))
+ car.v=Math.min(speed,car.v+2.3*dt)
+ car.d+=Math.min(Math.max(room,0),car.v*dt)
+ }
+ for(let car of cars)car.d%=length
+}
+function flow(groups,M,time){
+ const result={cars:[],people:[],signals:[],furniture:[]},cells=new Map(),routes=[]
+ function register(person){
+ const key=Math.floor(person.p[0]*M/12)+','+Math.floor(person.p[1]*M/12)
+ if(!cells.has(key))cells.set(key,[])
+ cells.get(key).push(person)
+ }
+ function person(p,dx,dz,id,speed,action='walk'){
+ const actor={p,dx,dz,id,speed,action}
+ result.people.push(actor);register(actor)
+ }
+ for(let f of [...groups.s,...groups.j]){
+ if(f.rings.length!==1||f.v>10&&f.k!=='j')continue
+ const a=f.rings[0],seed=Math.abs(Math.round(f.l+f.t)),r=f.v/2
+ const mid=laneFor(a,0,M)
+ if(!mid||mid.length*M<4)continue
+ const L=mid.length*M
+ if(f.v>=6){
+ if(!('plan' in f))f.plan=plan(f,M)
+ const route=f.plan
+ if(route){
+ routes.push(route)
+ for(let car of route.cars)register({car,p:pose(route.lane,car.d/route.lane.M,identity).p})
+ for(let stop of route.stops){
+ const {p,dx,dz}=pose(mid,stop.d/mid.M,identity),state=phase(time+stop.stamp,stop.axis)
+ result.signals.push({p,dx,dz,r,state})
+ for(let j=0;j<2;j++){
+ let dir=(j?1:-1)*(Math.floor((time+stop.stamp)/44)%2?-1:1),progress=state.progress
+ let u=(progress*2-1)*(r+.7)*dir
+ let pos=[p[0]-(dz*u+dx*j*.9)/M,p[1]+(dx*u-dz*j*.9)/M]
+ person(pos,-dz*dir,dx*dir,seed+j,state.walk?(r+.7)/6:0,state.walk?'walk':'idle')
+ }
+ }
+ }}
+ const n=Math.min(20,Math.max(1,Math.floor(L/14)))
+ for(let j=0;j<n;j++){
+ const id=seed+j,dir=j%2?-1:1,offset=f.v<4?.36*dir:dir*(r+.8)
+ const lane=laneFor(a,offset,M)
+ if(!lane)continue
+ const speed=id%9===0?2.35:1.03+(seed%5)*.11
+ const d=(time*speed/lane.M+seed+j*lane.length/n)%lane.length
+ const {p,dx,dz}=pose(lane,dir>0?d:lane.length-d,identity)
+ person(p,dx*dir,dz*dir,id,speed,id%9===0?'run':id%7===0?'call':'walk')
+ }
+ if(f.v>=6&&L>38&&f.k==='s'){
+ for(let d=16;d<L-10;d+=48){
+ if(f.plan?.stops.some(o=>Math.abs(o.d-d)<10))continue
+ const lane=laneFor(a,r+1.18,M)
+ if(!lane)continue
+ const {p,dx,dz}=pose(lane,d/L*lane.length,identity)
+ const id=seed+Math.floor(d/48),cafe=id%3===0
+ result.furniture.push({p,dx,dz,cafe})
+ const shift=t=>[p[0]+t*dx/M,p[1]+t*dz/M]
+ if(cafe){
+ person(shift(-.85),dx,dz,id,0,'sit')
+ person(shift(.85),-dx,-dz,id+1,0,'sit')
+ }else{
+ person(p,dz,-dx,id,0,'sit')
+ person(shift(1.75),dz,-dx,id+1,0,'photo')
+ }
+ }
+ }
+ }
+ for(let route of routes){
+ advance(route,time,cells)
+ for(let car of route.cars)result.cars.push({...pose(route.lane,car.d/route.lane.M,identity),...car})
+ }
+ return result
+}
+
 function start(){camera=null;aim=0}
 function drag(dx,dy){
  if(!camera)return
@@ -181,10 +326,19 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()
  }
  function disc(u,v,r,col){g.fillStyle=col;g.beginPath();g.arc(u,v,r,0,Math.PI*2);g.fill()}
+ const {dark,warm,sx,sy,altitude,angle}=groups.sun
+ const tone=(day,dusk,n)=>'rgb('+day.map((v,i)=>Math.round((v+(dusk[i]-v)*warm)*(1-dark)+n[i]*dark)).join(',')+')'
  const sky=g.createLinearGradient(0,0,0,H)
- sky.addColorStop(0,night?'#0c162b':'#6198c6');sky.addColorStop(1,night?'#40516a':'#ffefd3')
+ sky.addColorStop(0,tone([97,152,198],[104,106,162],[12,22,43]));sky.addColorStop(1,tone([255,239,211],[255,159,85],[64,81,106]))
  g.fillStyle=sky;g.fillRect(0,0,w,h);g.fillStyle=night?'#26323b':'#c8bfac';g.fillRect(0,H,w,h-H)
  if(!night){
+ const bearing=angle+Math.PI*.5-camera.a
+ if(Math.cos(bearing)>.22&&altitude>0){
+ const u=w/2+F*Math.tan(bearing),v=H-F*altitude/Math.cos(bearing)
+ const glow=g.createRadialGradient(u,v,2,u,v,F*.48)
+ glow.addColorStop(0,'#fff9c8ef');glow.addColorStop(1,'#ffc07100')
+ g.fillStyle=glow;g.fillRect(0,0,w,H);disc(u,v,8,'#fffcd7')
+ }
  const clouds=ParisArt.texture('sky',1200,380,(cg)=>{
  const rand=ParisArt.rng(936)
  for(let i=0;i<23;i++){
@@ -198,7 +352,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  })
  const ww=H*3.15,shift=((-camera.a*F+time*.55)%ww+ww)%ww
+ g.globalAlpha=(1-warm*.55)*(1-dark)
  for(let a=shift-ww;a<w;a+=ww)g.drawImage(clouds,a,0,ww,H)
+ g.globalAlpha=1
  }
  if(paris)for(let f of groups.b){
  const p=view((f.l+f.r)/2,(f.t+f.b)/2)
@@ -222,19 +378,30 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let k of ['l','w'])for(let f of groups[k]){
  let a=f.rings[0],ring=[]
  for(let i=0;i<a.length;i+=2)ring.push(view(a[i],a[i+1]))
- poly(clip(ring).map(p=>pt(p)),k==='l'?'#819752':'#5798ae')
+ const water=clip(ring).map(p=>pt(p))
+ if(water.length<3)continue
+ poly(water,k==='l'?'#819752':ParisArt.gradient(g,0,H,0,h,night?'#445267':warm>.5?'#d9906b':'#86b3c3','#305b67','#173d48'))
+ if(k==='w'){
+ g.save();g.clip()
+ for(let i=0;i<240;i++){
+ const v=(i*47.7)%(h-H),u=(i*71.9+time*(3+v*.04))%(w+35)-35
+ g.fillStyle=i%3?'#f7f7db45':'#162c454d'
+ g.fillRect(u,H+v,3+(1+Math.sin(time*2+i))*v*.06,.6+v*.004)
+ }
+ g.restore()
+ }
  }
  const queue=[]
  function add(p,paint){
  if(p[1]>.6&&p[1]<260&&Math.abs(p[0])*F<w*p[1]*.55+F*5)queue.push([p[1],paint])
  }
- function pedestrian(p,seed,dx,dz){
+ function pedestrian(p,seed,dx,dz,speed,action){
  if(p[1]<2.2)return
  add(p,()=>{
  let [u,v]=pt(p),q=F/p[1]
  // Turn the body relative to the ray through its feet, including at the edges.
  const r=Math.hypot(...p)
- walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1])
+ walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
  }
  for(let edge of [true,false])for(let f of roads){
@@ -255,12 +422,31 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let sign of [-1,1]){
  let rim=clip([side(A,sign*r),side(B,sign*r),side(B,sign*(r+.18)),side(A,sign*(r+.18))])
  poly(rim.map(p=>pt(p)),'#49423d90')
+ if(Math.min(A[1],B[1])<45)for(let j=(2-base%2)%2;j<len;j+=2){
+ const P=mix(A,B,j/len)
+ if(P[1]<1||P[1]>45||Math.abs(P[0])>P[1]*w/F+r+2)continue
+ const slab=(u,v,d,L,color)=>{
+ const Q=mix(A,B,(j+d)/len),R=mix(A,B,(j+d+L)/len)
+ poly(clip([side(Q,sign*(r+u)),side(Q,sign*(r+v)),side(R,sign*(r+v)),side(R,sign*(r+u))]).map(point=>pt(point)),color)
+ }
+ slab(.18,1.65,0,.018,'#493c304d')
+ slab(.16,.19,0,Math.min(2,len-j),'#fff9e4a6')
+ if(Math.round(base+j)%18===0&&j+.65<len){
+ slab(-.38,-.02,0,.64,'#373b3b')
+ for(let k=1;k<=7;k++)slab(-.36,-.04,.08*k,.032,'#89918c')
+ }
+ }
  for(let j=(22-base%22)%22;j<len;j+=22){
  const post=side(mix(A,B,j/len),sign*(r+.47))
  if(post[1]<3||post[1]>85||Math.abs(post[0])<1.8||base+j<4||base+j>length-4)continue
  add(post,()=>{
  let [u,v]=pt(post),q=F/post[1]
  g.save();g.translate(u,v);g.scale(q,q)
+ if(night){
+ const glow=g.createRadialGradient(0,-4.9,0,0,-4.9,1.8)
+ glow.addColorStop(0,'#ffd887cb');glow.addColorStop(1,'#ffd88700')
+ g.fillStyle=glow;g.fillRect(-1.8,-6.7,3.6,3.6)
+ }
  g.fillStyle='#202a27';g.fillRect(-.055,-4.65,.11,4.65);g.fillRect(-.13,-.71,.26,.71)
  for(let y of [-.72,-4.1,-4.5])g.fillRect(-.13,y,.26,.075)
  poly([[-.15,-4.6],[.15,-4.6],[.26,-5.2],[-.26,-5.2]],'#26332f')
@@ -276,33 +462,74 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(Math.min(p[1],q[1])>.5)poly([pt(side(p,-.055)),pt(side(p,.055)),pt(side(q,.055)),pt(side(q,-.055))],'#ece6d3')
  }
  }
- if(edge||length<3)continue
- for(let j=0;j<Math.min(24,Math.ceil(length/10));j++){
- const offset=f.v<4?0:(j%2?-1:1)*(f.v/2+.75)
- const lane=laneFor(a,offset,M)
- if(!lane)continue
- const n=Math.min(24,Math.ceil(length/10))
- const d=((time*1.25+seed)/lane.M+j*lane.length/n)%lane.length
- const {p,dx,dz}=pose(lane,d,view)
- pedestrian(p,seed+j,dx,dz)
  }
- if(f.v>=6&&length>16){
- const lane=laneFor(a,1.6,M)
- if(!lane)continue
- const d=((time*6+seed)/lane.M)%lane.length
- const {p,dx,dz}=pose(lane,d,view)
- if(p[1]>2.6)add(p,()=>vehicle(g,pt,poly,p,dx,dz,seed,d*lane.M,night))
+ // Render vehicles, crossing pedestrians and roadside furniture in one depth queue.
+ const normal=({dx,dz})=>[dx*c+dz*s,dx*s-dz*c]
+ for(const actor of groups.life.people){
+ const p=view(...actor.p)
+ if(p[1]<2||p[1]>110)continue
+ pedestrian(p,actor.id,...normal(actor),actor.speed,actor.action)
  }
+ for(const car of groups.life.cars){
+ const p=view(...car.p)
+ if(p[1]>2.6)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2))
+ }
+ for(const light of groups.life.signals){
+ const p=view(...light.p),[dx,dz]=normal(light),r=light.r
+ const at=(u,v)=>[p[0]+dx*u+dz*v,p[1]+dz*u-dx*v]
+ if(p[1]<-10||p[1]>120)continue
+ for(let v=-r+.28;v<r-.44;v+=.85){
+ const stripe=clip([at(-1.35,v),at(1.35,v),at(1.35,v+.46),at(-1.35,v+.46)])
+ poly(stripe.map(a=>pt(a)),night?'#959da4':'#eee8d8')
+ }
+ const pole=at(-1.65,r+.45)
+ if(pole[1]<1)continue
+ add(pole,()=>{
+ const [u,v]=pt(pole),q=F/pole[1]
+ g.save();g.translate(u,v);g.scale(q,q);g.fillStyle='#262a2c'
+ g.fillRect(-.042,-2.9,.084,2.9);g.fillRect(-.18,-3.25,.36,.92)
+ const {go,amber,walk}=light.state
+ for(let i=0;i<3;i++)disc(0,-3.07+i*.28,.106,[(go||amber)?'#501d24':'#ff3425',amber?'#ffa613':'#524329',go?'#2cff91':'#143e32'][i])
+ g.fillRect(-.32,-1.7,.32,.4);disc(-.16,-1.5,.1,walk?'#74ffab':'#ed4d38')
+ g.restore()
+ })
+ }
+ for(const item of groups.life.furniture){
+ const p=view(...item.p),[dx,dz]=normal(item)
+ if(p[1]<3||p[1]>75)continue
+ const P=(a,b,y)=>pt([p[0]+dx*a+dz*b,p[1]+dz*a-dx*b],y)
+ const plank=(a,b,y,r,d,col)=>poly([P(a-r,b-d,y),P(a+r,b-d,y),P(a+r,b+d,y),P(a-r,b+d,y)],col)
+ const post=(a,b,y,col,r=.05)=>line(P(a,b,0),P(a,b,y),col,Math.max(.5,r*F/p[1]))
+ queue.push([p[1]+.1,()=>{
+ if(item.cafe){
+ for(const a of [-.85,.85]){
+ plank(a,0,.45,.24,.24,'#884b30')
+ for(let k of [-.18,.18])post(a+k,0,.45,'#343739')
+ }
+ post(0,0,2.48,'#504636')
+ plank(0,0,.76,.4,.4,'#fcf0d6')
+ for(let j=0;j<12;j++){
+ const rim=k=>P(1.44*Math.cos(k*Math.PI/6),1.44*Math.sin(k*Math.PI/6),2.13)
+ poly([rim(j),rim(j+1),P(0,0,2.55)],j%2?'#a53b32':'#fff3cb')
+ }
+ }else{
+ for(let k of [-.75,.75]){post(k,0,.48,'#24281e',.09);post(k,.23,.92,'#24281e')}
+ plank(0,0,.46,1,.25,'#864d2c')
+ for(let y of [.66,.83])line(P(-1,.23,y),P(1,.23,y),'#835134',.14*F/p[1])
+ }
+ }])
  }
  for(let tree of groups.tree){
  const p=view(tree.l,tree.t)
  if(p[1]<1.3||p[1]>155||Math.abs(p[0])*F>w*p[1]/2+F*9)continue
  const width=Math.min(tree.height*.85,Math.max(3,tree.height*.52+(tree.circ||60)/90))
  const [u,v]=pt(p),q=F/p[1]
- g.fillStyle='#17292035';g.beginPath();g.ellipse(u+q,v,q*width*.58,q*width*.5*eye/p[1],0,0,6.29);g.fill()
+ g.fillStyle='#17292035';g.beginPath();g.ellipse(u+(sx*c+sy*s)*q*width*.69,v,q*width*.58,q*width*.5*eye/p[1],0,0,6.29);g.fill()
  queue.push([p[1],()=>{
- let cv=ParisArt.crown(tree.l%6,tree.pine)
- g.drawImage(cv,u-width*q/2,v-tree.height*q,width*q,tree.height*q)
+ let cv=ParisArt.crown(tree.l%6,tree.pine,night)
+ const wind=(rain?.032:.013)*Math.sin(time*1.55+tree.l*.14)+.005*Math.sin(time*3+tree.t)
+ g.save();g.translate(u,v);g.transform(1,0,wind,1,0,0)
+ g.drawImage(cv,-width*q/2,-tree.height*q,width*q,tree.height*q);g.restore()
  }])
  }
  for(let f of groups.b){
@@ -350,7 +577,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }
  if((a[i]-a[i-2])*.55+(a[i+1]-a[i-1])*.83<0)panel(0,1,0,height,'#18284442')
- if(p[1]>42)panel(0,1,0,height,'rgba(207,214,217,'+Math.min(.68,(p[1]-42)/157)+')')
+ if(p[1]>42)panel(0,1,0,height,(night?'rgba(45,56,74,':'rgba(207,214,217,')+Math.min(.68,(p[1]-42)/157)+')')
  if(floors>3&&j%3===0){
  panel(.4,.75,height,height+1.18,'#8f8173');panel(.36,.8,height+1.18,height+1.4,'#5b4b40')
  }
@@ -371,7 +598,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }}
  const tower=view(ex,ey)
- if(tower[1]>65&&tower[1]<550)queue.push([tower[1],()=>ironwork(g,view,pt,line,poly,ex,ey,M,F,night)])
+ if(tower[1]>65&&tower[1]<550)queue.push([tower[1],()=>ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time)])
  const grain=ParisArt.texture('asphalt',160,160,cg=>{
  const rand=ParisArt.rng(81)
  for(let j=0;j<13500;j++){
@@ -392,7 +619,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  haze.addColorStop(0,'#ffefd435');haze.addColorStop(1,'#fff0da00')
  g.fillStyle=haze;g.fillRect(0,0,w,h)
  }
+ g.fillStyle='rgba(251,124,49,'+warm*.14+')';g.fillRect(0,0,w,h)
+ g.fillStyle='rgba(5,17,46,'+dark*.38+')';g.fillRect(0,H,w,h-H)
  if(rain){g.strokeStyle='#fff8';for(let i=0;i<180;i++){let u=(i*131+time*50)%w,v=(i*245+time*320)%h;line([u,v],[u+2,v+11],'#eee9',1)}}
 }
-return {start,drag,move,render}
+return {start,drag,move,render,flow,indexRoads}
 })()

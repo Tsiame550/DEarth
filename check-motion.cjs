@@ -1,7 +1,7 @@
 // Exercise the same lane and drawing functions used by the street camera.
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const src=['walk','paris-art','eye'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n;')
-const {laneFor,pose,vehicle,walk}=eval(src.replace('return {start,drag,move,render}','return {laneFor,pose,vehicle,walk:walker}')+';Eye')
+const {laneFor,pose,vehicle,walk}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {laneFor,pose,vehicle,walk:walker}')+';Eye')
 for(const path of [[0,0,0,25,25,25,25,50],[0,0,10,0,10,0,20,3,35,15],[0,25,0,0,-25,0]]){
  for(const offset of [0,1.6,-4.2])for(const angle of [0,Math.PI/2,Math.PI,1.13]){
  const lane=laneFor(path,offset,1),s=Math.sin(angle),c=Math.cos(angle)
