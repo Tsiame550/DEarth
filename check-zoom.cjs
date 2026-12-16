@@ -28,3 +28,27 @@ $('#angle').onclick();assert(eyeMode)
 $('#less').onclick();assert(!eyeMode)
 console.log('Eye-level gesture, toggle and zoom return passed')
 `)
+eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
+neighborhoods=require('./dist/neighborhoods.json').map(a=>[...a,norm(a[1])])
+const options=[]
+list.append=b=>options.push(b)
+list.replaceChildren=()=>options.length=0
+for(let i=1;i<=20;i++){
+ input.value='Paris '+i
+ input.oninput()
+ assert.equal(parseInt(options[0].textContent),i)
+ options[0].onclick()
+ assert(detail&&level===16.6)
+}
+const Eye={start(){},move(d){distance+=d;return [5000,5000]}}
+let distance=0
+setEye(true)
+more.onpointerdown({pointerId:3})
+frame(performance.now()+460)
+assert(distance>0)
+more.onpointerup()
+const old=distance
+more.onclick()
+assert.equal(distance,old)
+console.log('All district searches and hold-to-walk passed')
+`)

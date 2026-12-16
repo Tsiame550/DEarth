@@ -5,6 +5,39 @@ const T=4096,A=0,cache=new Map(),pending=new Set(),errors=new Map()
 let fixedSun=null,scheduled,night=false,rain=false,motion=true,tilt=true,active=false
 const project=(lon,lat)=>[((lon+180)/360*16384-8295)*T,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T]
 function key(i,j){return i>=0&&i<5&&j>=0&&j<3?''+i+j:(i+8295)+'_'+(j+5635)}
+let corridors
+function supplement(tile,features){
+ tile.push(...features)
+ tile.grid=null
+ if(active)refresh()
+}
+// Query 128-unit cells for the camera rectangle instead of scanning the city each frame.
+function collect(tile,g,x,y,rx,ry){
+ if(!tile.grid){
+ const cells=new Map(),large=[]
+ for(const f of tile){
+ const l=f.l>>7,r=f.r>>7,t=f.t>>7,b=f.b>>7
+ if((r-l+1)*(b-t+1)>30){large.push(f);continue}
+ for(let i=l;i<=r;i++)for(let j=t;j<=b;j++){
+ const k=i*1048576+j
+ if(!cells.has(k))cells.set(k,[])
+ cells.get(k).push(f)
+ }
+ }
+ tile.grid={cells,large}
+ }
+ const seen=new Set()
+ function add(f){
+ if(!seen.has(f)&&f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry){
+ seen.add(f);g[f.k].push(f)
+ }
+ }
+ for(const f of tile.grid.large)add(f)
+ for(let i=(x-rx)>>7;i<=(x+rx)>>7;i++)for(let j=(y-ry)>>7;j<=(y+ry)>>7;j++){
+ const list=tile.grid.cells.get(i*1048576+j)
+ if(list)for(const f of list)add(f)
+ }
+}
 async function load(id){
  if(cache.has(id)||pending.has(id)||pending.size>=4||Date.now()-(errors.get(id)||0)<15000)return
  pending.add(id)
@@ -22,11 +55,24 @@ async function load(id){
  for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
  tile.push({k,v,rings,l,r,t,b})}
  if(i>=-2&&i<=8&&j>=-2&&j<=4&&typeof location!=='undefined'&&location.protocol!=='file:'){
+ if(!corridors){
+ corridors=[]
+ fetch('corridors.json').then(r=>r.json()).then(data=>{
+ corridors=data.map((a,index)=>{
+ const X=[],Y=[]
+ for(let i=0;i<a[1].length;i+=2){X.push(a[1][i]);Y.push(a[1][i+1])}
+ return Object.assign(a,{index,l:Math.min(...X),r:Math.max(...X),t:Math.min(...Y),b:Math.max(...Y)})
+ })
+ if(active)refresh()
+ }).catch(()=>{corridors=null})
+ }
+ fetch('local/'+id+'.json').then(r=>r.json()).then(rows=>supplement(tile,rows.map(([type,name,l,t])=>({k:'poi',type,name,l,r:l,t,b:t})))).catch(()=>{})
  fetch('canopy/'+id+'.json').then(r=>r.json()).then(data=>{
  for(let [a,b,height,circ,pine] of data){
  let l=a+i*T,t=b+j*T
  tile.push({k:'tree',l,r:l,t,b:t,height:Math.min(32,height||8),circ,pine})
  }
+ tile.grid=null
  if(active)refresh()
  }).catch(()=>{})
  }
@@ -61,6 +107,11 @@ function street(g,life){
  }
  for(let car of life.cars){
  g.save();g.translate(...car.p);g.rotate(Math.atan2(car.dz,car.dx));g.scale(1/M,1/M)
+ if(car.kind==='train'){
+ g.fillStyle='#285277';g.fillRect(-5.92,-1.42,11.84,2.84);g.fillStyle='#d7e3e9';g.fillRect(-5.63,-1.1,11.26,2.2)
+ for(let j=-4;j<=4;j+=4){g.fillStyle='#657682';g.fillRect(j-.66,-.64,1.32,1.28)}
+ g.restore();continue
+ }
  if(car.kind==='bus'){
  g.fillStyle='#237b76';g.fillRect(-4.3,-1.2,8.6,2.4)
  g.fillStyle='#eee';g.fillRect(-4,-1,7.2,2);g.fillStyle='#254357';g.fillRect(3.2,-1,.8,2)
@@ -148,20 +199,32 @@ function render(ctx,w,h,mx,my,level){
  if(missing.length+tiles.length>18)return false
  if(missing.length){
  if(level<16&&missing.length>6)return false
- missing.forEach(load);return false
+ const center=key(Math.floor(x/T),Math.floor(y/T))
+ if(missing.includes(center))load(center)
+ missing.forEach(load)
+ if(!cache.has(center))return false
  }
  if(!tiles.some(t=>t.length))return false
+ if(level>=17&&!pending.size&&x>=-8192&&x<36864&&y>=-8192&&y<20480){
+ const i=Math.floor(x/T),j=Math.floor(y/T)
+ const dx=x-i*T,dy=y-j*T
+ for(const [u,v] of [[dx<700?-1:dx>T-700?1:0,0],[0,dy<700?-1:dy>T-700?1:0]]){
+ if((u||v)&&i+u>=-2&&i+u<=8&&j+v>=-2&&j+v<=4)load(key(i+u,j+v))
+ }
+ }
  const time=motion?performance.now()/1000-paused:stopped
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
- const groups={tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
+ const groups={x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  const angle=(fixedSun??(.15+time/480))*2*Math.PI
  const altitude=Math.sin(angle),sx=-Math.cos(angle),sy=.35+.4*altitude
  const dark=Math.min(1,Math.max(0,(.13-altitude)*2.7))
  const warm=Math.max(0,1-Math.abs(altitude-.09)*3.2)
  night=dark>.52
  groups.sun={angle,dark,warm,sx,sy,altitude}
- for(let tile of tiles)for(let f of tile)if(f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry)groups[f.k].push(f)
+ groups.hour=(6+angle*12/Math.PI)%24
+ groups.lines=(corridors||[]).filter(f=>f.l<x+rx&&f.r>x-rx&&f.t<y+ry&&f.b>y-ry)
+ for(let tile of tiles)collect(tile,groups,x,y,rx,ry)
  groups.ships=groups.w.length?fleet(time):[]
  ParisSites.prepare(project,groups,x,y,M,rx,ry)
  if(!eyeMode&&z>=.25)groups.life=Eye.flow(groups,M,time)
@@ -237,6 +300,26 @@ function render(ctx,w,h,mx,my,level){
  g.fillStyle='rgba(7,18,66,'+dark*.58+')';g.fillRect(0,0,w,h)
  let occupied=[]
  g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fffdf6';g.fillStyle='#203a3b'
+ const rank={district:0,station:1,hospital:2,park:3,area:4,school:5,library:6,metro:7,bus:8,cafe:9,shop:10,grocery:11,restaurant:12}
+ const labels=groups.poi.filter(f=>rank[f.type]<=(level<16?4:level<17?6:level<18?8:12))
+ labels.sort((a,b)=>rank[a.type]-rank[b.type]||Math.abs(a.l-x)+Math.abs(a.t-y)-Math.abs(b.l-x)-Math.abs(b.t-y))
+ for(const f of labels){
+ const u=(f.l-x)*z+w/2,v=(f.t-y)*z*pitch+h/2
+ if(u<36||u>w-36||v<90||v>h-70||occupied.some(([a,b])=>Math.abs(u-a)<155&&Math.abs(v-b)<54))continue
+ const district=f.type==='district',station=f.type==='station'||f.type==='metro'
+ g.save();g.translate(u,v)
+ if(!district){
+ dot(g,0,0,8,'#fff')
+ dot(g,0,0,7,station?'#235986':f.type==='hospital'?'#ad3841':f.type==='park'?'#38764a':'#2c5858')
+ g.fillStyle='white';g.font='bold 10px system-ui'
+ g.fillText(station?'M':f.type==='bus'?'B':f.type==='hospital'?'H':f.type==='school'?'E':'•',0,3.5)
+ }
+ g.font=district?'bold 16px system-ui':'bold 11px system-ui'
+ g.strokeStyle=night?'#15253a':'#fffaf0';g.fillStyle=night?'#ffe7be':'#213d46'
+ const title=f.name||'Métro'
+ g.strokeText(title,0,district?0:-12,148);g.fillText(title,0,district?0:-12,148)
+ occupied.push([u,v]);g.restore()
+ }
  for(let f of groups.n){
  let a=f.rings[0],q=2*Math.floor(a.length/4),X=a[q]-x,Y=a[q+1]-y,U=(X*c-Y*s)*z+w/2,V=(X*s+Y*c)*z*pitch+h/2
  if(U<35||V<35||U>w-35||V>h-35||occupied.some(([p,r])=>Math.abs(U-p)<166&&Math.abs(V-r)<73))continue
@@ -259,7 +342,7 @@ function render(ctx,w,h,mx,my,level){
 }
 let paused=0,stopped=0
 return {render,prepare(lon,lat){const [x,y]=project(lon,lat);load(key(Math.floor(x/T),Math.floor(y/T)))},stop(){active=false;clearTimeout(scheduled)},settings(mode){
- if(['day','night','sunset','auto'].includes(mode))fixedSun=({day:.23,night:.75,sunset:.485})[mode]??null
+ if(['morning','day','evening','night','sunset','auto'].includes(mode))fixedSun=({morning:.09,day:.23,evening:.46,night:.75,sunset:.485})[mode]??null
  if(mode==='rain'||mode==='clear')rain=mode==='rain'
  if(mode==='pause'&&motion){stopped=performance.now()/1000-paused;motion=false}
  if(mode==='play'&&!motion){paused=performance.now()/1000-stopped;motion=true}

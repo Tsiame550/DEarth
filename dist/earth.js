@@ -48,11 +48,28 @@ function choose(p,animate=true){
 }
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[-–]/g,' ')
 const keys=places.map(p=>norm(p[0]+' '+p[4]+' '+p[1]))
-let roads=[]
+let roads=[],neighborhoods=[]
+const cityPoint=(x,y)=>[((8295+x/4096)/16384-.5)*360,Math.atan(Math.sinh(Math.PI*(1-2*(5635+y/4096)/16384)))/rad]
+function openLocal([type,name,x,y],walk=false){
+ choose(paris,false)
+ input.placeholder=name+' · Paris'
+ enterMap(...cityPoint(x,y),type==='district'&&!walk?16.6:18.5)
+ if(walk)setEye(true)
+}
+if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('neighborhoods.json').then(r=>r.json()).then(data=>{
+ neighborhoods=data.map(a=>[...a,norm(a[1])])
+ if(input.value)input.oninput()
+ if(/^#paris-\d+$/.test(location.hash))openDistrict()
+}).catch(()=>{})
+function openDistrict(){
+ const n=Number(location.hash.slice(7))
+ const district=neighborhoods.find(a=>a[0]==='district'&&parseInt(a[1])===n)
+ if(district)openLocal(district)
+}
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
- if(detail&&typeof LivingCity!=='undefined'&&['night','day','sunset','auto','rain','clear','pause','play'].includes(q)){
+ if(detail&&typeof LivingCity!=='undefined'&&['morning','evening','night','day','sunset','auto','rain','clear','pause','play'].includes(q)){
  let b=document.createElement('button');b.textContent='Scene · '+q
  b.onclick=()=>{LivingCity.settings(q);list.replaceChildren();input.value='';input.blur()};list.append(b);found++
  }
@@ -61,6 +78,21 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
  }}
 
+ const district=q.match(/^(?:paris |district |arrondissement )?(\d{1,2})(?:e|er|th|st|nd|rd)?(?: arrondissement)?$/)
+ if(district||q.length>=3&&q!=='paris'){
+ const matches=[]
+ for(const row of neighborhoods){
+ const [type,name,x,y,key]=row
+ if(district?type!=='district'||parseInt(name)!==+district[1]:!key.includes(q))continue
+ matches.push(row)
+ }
+ matches.sort((a,b)=>a[4].indexOf(q)-b[4].indexOf(q)||a[4].length-b[4].length)
+ for(const row of matches.slice(0,5)){
+ const b=document.createElement('button')
+ b.textContent=row[1]+' · Paris'+(row[0]==='district'?'':' · '+row[0])
+ b.onclick=()=>openLocal(row);list.append(b);found++
+ }
+ }
  for(let i=0;i<keys.length&&found<7;i++)if(keys[i].startsWith(q)||norm(places[i][4]).startsWith(q)){
  let b=document.createElement('button');b.textContent=places[i].slice(0,2).join(', ');b.onclick=()=>choose(places[i]);list.append(b);found++}
  if(q.length>=3)for(let [name,lng,latitude,key] of roads){
@@ -72,9 +104,27 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  }
  if(!found)list.textContent='No match in this place index.'}
 input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='Escape')list.replaceChildren()}
-let eyeMode=false,eyeNotice=0,gesture=null
+let eyeMode=false,eyeNotice=0,gesture=null,transition=null,renderedCity=false
+function snapshot(){
+ if(!renderedCity||!canvas.width||w*h>3000000)return
+ const old=document.createElement('canvas')
+ old.width=w;old.height=h;old.getContext('2d').drawImage(canvas,0,0)
+ transition={old,start:null}
+}
+function blend(){
+ if(!transition)return
+ const now=performance.now()
+ transition.start??=now
+ const t=Math.min(1,(now-transition.start)/350)
+ if(t>=1){transition=null;return}
+ const zoom=1+(eyeMode?.14:-.08)*t
+ ctx.save();ctx.globalAlpha=1-t*t*(3-2*t)
+ ctx.drawImage(transition.old,w*(1-zoom)/2,h*(1-zoom)/2,w*zoom,h*zoom)
+ ctx.restore();refresh()
+}
 function setEye(on){
  if(on&&(!detail||level<16))return
+ if(eyeMode!==on)snapshot()
  eyeMode=on;flight++
  if(on){Eye.start();eyeNotice=performance.now()+4400}
  const btn=$('#angle')
@@ -96,7 +146,7 @@ const merc=degrees=>limit(.5-Math.asinh(Math.tan(Math.min(85.0511,Math.max(-85.0
 function hint(text){$('#hint').textContent=text;$('#hint').hidden=!text}
 function enterMap(lng,latitude,z){
  if(eyeMode)setEye(false)
- flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
+ transition=null;renderedCity=false;flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
  document.body.classList.add('detail');$('#credit').hidden=false
  pin.hidden=true;refresh()
 }
@@ -105,14 +155,15 @@ function leaveMap(){
  $('#angle').hidden=true
  if(typeof LivingCity!=='undefined')LivingCity.stop()
 
- flight++;detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
+ transition=null;renderedCity=false;flight++;detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
  document.body.classList.remove('detail');$('#credit').hidden=true;input.placeholder='Search Earth';hint('');refresh()
 }
 function renderMap(){
  const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
 
  $('#angle').hidden=!(eyeMode||city&&level>=16)
- if(city){hint(eyeMode&&performance.now()<eyeNotice?'Drag to look · + to walk · Swipe down with two fingers for overhead':'');return}
+ if(city){renderedCity=true;blend();hint(eyeMode&&performance.now()<eyeNotice?'Drag to look · Hold + to walk · − for overhead':'');return}
+ renderedCity=false
  const flying=autoFlight===flight
  const z=flying?(level<10?4:level<15?10:16):Math.min(19,Math.floor(level))
  let count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
@@ -185,7 +236,24 @@ function descend(){
  requestAnimationFrame(approach)
 }
 pin.onclick=descend
-$('#more').onclick=()=>scale(detail?2:1.55)
+let held=null,walked=false
+const more=$('#more')
+more.onpointerdown=e=>{
+ walked=false
+ if(!eyeMode)return
+ more.setPointerCapture?.(e.pointerId)
+ const start=performance.now()
+ held=e.pointerId
+ let prev=start+240
+ function stride(now){
+ if(!eyeMode||held!==e.pointerId)return
+ if(now>prev){travel(Math.min(.5,(now-prev)*.0027));prev=now;walked=true}
+ requestAnimationFrame(stride)
+ }
+ requestAnimationFrame(stride)
+}
+more.onlostpointercapture=more.onpointerup=more.onpointercancel=()=>{held=null}
+more.onclick=()=>{if(!walked)scale(detail?2:1.55);walked=false}
 $('#less').onclick=()=>scale(detail?.5:1/1.55)
 canvas.ondblclick=e=>scale(2,e.clientX,e.clientY)
 document.onkeydown=e=>{
@@ -232,6 +300,7 @@ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
+ if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
  if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){enterMap(site.lon,site.lat,18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}

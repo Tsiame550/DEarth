@@ -107,6 +107,17 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car"){
  }
  g.restore();return
  }
+ if(kind==='train'){
+ const X=right<0?1.38:-1.38,Z=forward<0?5.94:-5.94
+ const band=(l,r,y,h,col)=>face(col,[X,y,l],[X,y,r],[X,y+h,r],[X,y+h,l])
+ band(-5.9,5.9,.28,3.35,'#d8e5ed');band(-5.9,5.9,.49,.59,'#30668b')
+ for(let i=-5.7;i<5;i+=1.45)band(i,i+1.31,1.51,1.57,night?'#edc67c':glass)
+ if(Math.abs(forward)>6){
+ face('#345171',[-1.36,.28,Z],[1.36,.28,Z],[1.36,3.62,Z],[-1.36,3.62,Z])
+ face('#15293c',[-1.23,1.47,Z],[1.23,1.47,Z],[1.23,3.29,Z],[-1.23,3.29,Z])
+ }
+ return
+ }
  if(kind==='bus'){
  const X=right<0?1.19:-1.19,Z=forward<0?4.3:-4.3
  const strip=(a,b,y,h,col)=>face(col,[X,y,a],[X,y,b],[X,y+h,b],[X,y+h,a])
@@ -176,9 +187,36 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car"){
 }
 
 let camera=null,aim=0
+let wallFrame='',wallPixels=0,visibleWalls=new WeakMap()
+const panels=new Map()
 // Identify junctions from shared surface-road vertices, excluding bridges.
 // A crossing is set back from the junction so a stopped vehicle clears the stripes.
 function indexRoads(tile){
+ // The Arc's one-way ring is split at its radial streets. Follow exact
+ // endpoints and only replace segments when the chain closes.
+ const ring=tile.filter(f=>{
+ if(f.k!=='s'||f.v!==10||f.rings.length!==1)return false
+ const a=f.rings[0]
+ for(let i=0;i<a.length;i+=2){
+ const r=Math.hypot(a[i]-5936.6,a[i+1]-1526.93)
+ if(r<166||r>185)return false
+ }
+ return a.length>=4
+ })
+ if(ring.length>2){
+ const first=ring[0],a=first.rings[0].slice(),rest=new Set(ring.slice(1))
+ while(rest.size){
+ const next=[...rest].find(f=>f.rings[0][0]===a.at(-2)&&f.rings[0][1]===a.at(-1))
+ if(!next)break
+ a.push(...next.rings[0].slice(2));rest.delete(next)
+ }
+ if(!rest.size&&a[0]===a.at(-2)&&a[1]===a.at(-1)){
+ first.rings=[a];first.circle=true
+ first.l=Math.min(...ring.map(f=>f.l));first.r=Math.max(...ring.map(f=>f.r))
+ first.t=Math.min(...ring.map(f=>f.t));first.b=Math.max(...ring.map(f=>f.b))
+ for(const f of ring.slice(1))tile.splice(tile.indexOf(f),1)
+ }
+ }
  const joints=new Map()
  for(const f of tile){
  if(f.k!=='s'||f.v<6||f.rings.length!==1)continue
@@ -197,11 +235,11 @@ function indexRoads(tile){
  // Join compatible outgoing lines, excluding U-turns and duplicate segments.
  for(const {f,i} of list){
  const a=f.rings[0]
- if(i!==a.length-2)continue
+ if(f.circle||i!==a.length-2)continue
  const dx=a[i]-a[i-2],dy=a[i+1]-a[i-1]
  let score=Infinity
  for(const {f:g,i:j} of list){
- if(f===g||j!==0)continue
+ if(g.circle||f===g||j!==0)continue
  const b=g.rings[0],u=b[2]-b[0],v=b[3]-b[1]
  const cos=(u*dx+v*dy)/(Math.hypot(dx,dy)*Math.hypot(u,v))
  if(cos<-.5||!Number.isFinite(cos))continue
@@ -211,7 +249,7 @@ function indexRoads(tile){
  }
  if(ways<3)continue
  const width=Math.max(...list.map(o=>o.f.v))
- for(let {f,i} of list)if(i)(f.junctions??=[]).push([i,width])
+ for(let {f,i} of list)if(i&&!f.circle)(f.junctions??=[]).push([i,width])
  }
 }
 const identity=(x,y)=>[x,y]
@@ -241,7 +279,7 @@ function plan(f,M){
  const axis=+(Math.abs(a[i]-a[i-2])<Math.abs(a[i+1]-a[i-1]))
  stops.push({d,axis,stamp:Math.abs(Math.round(a[i]*5+a[i+1]*11))%44})
  }
- const n=Math.min(7,Math.ceil(length/(connected?110:65)))
+ const n=f.circle?15:Math.min(7,Math.ceil(length/(connected?110:65)))
  const cars=Array.from({length:n},(_,i)=>({d:((seed%31)/31+i)*length/n,v:0,id:seed+i,kind:vehicleType(seed+i,f.v,length)}))
  const merge=stops.map(stop=>stop.d)
  // Offset curves can fold inward on a tight turn. Merge before the bend.
@@ -250,7 +288,7 @@ function plan(f,M){
  const cosine=((b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y))/((b.d-a.d)*(c.d-b.d))
  if(cosine<.999)merge.push(b.d*M)
  }
- return {cars,stops,lane,length,seed,merge,last:null,mid:laneFor(a,0,M),wide:f.v>=10&&(!connected||f.next.v>=10)}
+ return {cars,stops,lane,length,seed,merge,last:null,mid:laneFor(a,0,M),wide:!f.circle&&f.v>=10&&(!connected||f.next.v>=10)}
 }
 function vehicleType(id,width,length){
  if(width>=8&&length>70&&id%9===2)return 'bus'
@@ -259,7 +297,7 @@ function vehicleType(id,width,length){
  if(id%5===1)return 'taxi'
  return 'car'
 }
-function half(car){return car.kind==='bus'?4.3:car.kind==='bike'||car.kind==='motorcycle'?1:2}
+function half(car){return car.kind==='train'?6:car.kind==='bus'?4.3:car.kind==='bike'||car.kind==='motorcycle'?1:2}
 function position(route,car){
  const {lane,length}=route
  const sample=d=>{
@@ -311,12 +349,117 @@ function advance(route,time,obstacles){
  }
  for(let car of cars)car.d%=length
 }
+// Through services run on a common clock so they continue beyond the visible tiles.
+function through(groups,M,time){
+ const out=[]
+ for(const route of groups.lines||[]){
+ const [kind,path,wait]=route,rail=kind==='train'
+ if(!route.track){
+ const lane=laneFor(path,0,.393)
+ if(!lane)continue
+ const speed=(rail?12:7)/.393
+ const stops=wait.map((d,i)=>({d,t:d/speed+i*7}))
+ route.track={lane,speed,stops,duration:lane.length/speed+stops.length*7+4}
+ }
+ const {lane,speed,stops,duration}=route.track
+ const count=rail?1:Math.ceil(duration/65)
+ for(let i=0;i<count;i++){
+ let t=(time+duration*2*i/count+route.index*29)%(duration*2)
+ const sign=t>=duration?-1:1
+ if(sign<0)t=2*duration-t
+ let d=t*speed,v=speed*.393
+ for(let j=0;j<stops.length;j++){
+ const stop=stops[j]
+ if(t<=stop.t)break
+ if(t<=stop.t+7){d=stop.d;v=0;break}
+ d-=7*speed
+ }
+ if(d>=lane.length||d<=0)continue
+ for(let j=0;j<(rail?4:1);j++){
+ const u=d-sign*j*12/.393
+ if(u<0||u>lane.length)continue
+ const at=pose(lane,u,identity),dx=sign*at.dx,dz=sign*at.dz
+ const p=[at.p[0]-dz*(rail?0:1.55/M),at.p[1]+dx*(rail?0:1.55/M)]
+ if(Math.abs(p[0]-groups.x)>groups.rx+32||Math.abs(p[1]-groups.y)>groups.ry+32)continue
+ out.push({p,dx,dz,v,kind,id:route.index*100+i,d:u*.393})
+ }
+ }
+ }
+ return out
+}
+function routine(hour,id,kind){
+ const commute=hour>=7&&hour<9.5||hour>=16.5&&hour<19
+ const lunch=hour>=11.5&&hour<14
+ const late=hour<6||hour>=22
+ const amount=late?.14:commute?1:lunch?.9:.67
+ if((id*137%101)/101>amount)return 'home'
+ if(commute&&id%3===0)return 'commute'
+ if(kind==='park'&&hour<11&&id%4===0||id%9===0&&!late)return 'run'
+ if(lunch&&id%3===1)return 'shop'
+ if(hour>=9.5&&hour<17&&id%5===0)return 'work'
+ if(id%7===0)return 'call'
+ return 'walk'
+}
+// Match a nearby destination to a pavement, keeping people off the roadway.
+const destinations=new WeakMap()
+function visit(lane,place,M){
+ let best=Infinity,d=0,facing=1
+ const a=lane.samples
+ for(let i=1;i<a.length;i++){
+ const b=a[i-1],c=a[i],u=c.x-b.x,v=c.y-b.y
+ const t=Math.max(0,Math.min(1,((place.l-b.x)*u+(place.t-b.y)*v)/(u*u+v*v)))
+ const dx=place.l-b.x-t*u,dy=place.t-b.y-t*v
+ const r=dx*dx+dy*dy
+ if(r<best){best=r;d=b.d+t*(c.d-b.d);facing=Math.sign(u*dy-v*dx)||1}
+ }
+ return {d,facing,distance:Math.sqrt(best)*M}
+}
+function localVisits(groups,M,time,hour,person){
+ if(hour<6||hour>=22)return
+ const types={shop:'shop',grocery:'shop',office:'work',cafe:'coffee',bus:'commute',metro:'commute'}
+ for(const place of groups.poi||[]){
+ const action=types[place.type],id=Math.abs(place.l+place.t*13)
+ if(!action||id%4!==0&&action!=='commute')continue
+ if(action==='work'&&(hour<8||hour>18)||action==='shop'&&(hour<9||hour>20))continue
+ if(action==='commute'&&!(hour<10||hour>=16&&hour<20))continue
+ let dest=destinations.get(place)
+ if(!dest){
+ let min=18
+ for(const road of groups.s){
+ const r=road.v/2+.85
+ if(road.v<4||road.v>10||road.rings.length!==1||place.l<road.l-(r+min)/M||place.l>road.r+(r+min)/M||place.t<road.t-(r+min)/M||place.t>road.b+(r+min)/M)continue
+ for(const sign of [-1,1]){
+ const lane=laneFor(road.rings[0],sign*r,M)
+ if(!lane||lane.length*M<18)continue
+ const candidate=visit(lane,place,M)
+ if(candidate.distance>=min)continue
+ dest={...candidate,lane};min=candidate.distance
+ }
+ }
+ if(!dest)continue
+ destinations.set(place,dest)
+ }
+ const {lane,d,facing}=dest,dir=id%2?1:-1
+ const speed=1.14/lane.M,walkTime=lane.length/speed,stay=action==='work'?15:7
+ const t=(time+id*.71)%(walkTime+stay),arrive=(dir===1?d:lane.length-d)/speed
+ const waiting=t>=arrive&&t<arrive+stay
+ const offset=waiting?d:(dir===1?0:lane.length)+dir*speed*(t-(t>arrive?stay:0))
+ const {p,dx,dz}=pose(lane,offset,identity)
+ const gesture=action==='coffee'?'drink':action==='work'?'call':action==='commute'?'idle':'shop'
+ person(p,waiting?-dz*facing:dx*dir,waiting?dx*facing:dz*dir,id,waiting?0:1.14,waiting?gesture:action==='coffee'?'walk':action)
+ }
+}
 function flow(groups,M,time){
+ const hour=groups.hour??12,late=hour<6||hour>=22
  const result={cars:[],people:[],signals:[],furniture:[]},cells=new Map(),routes=[],seenStops=new Set()
  function register(person){
  const key=Math.floor(person.p[0]*M/12)+','+Math.floor(person.p[1]*M/12)
  if(!cells.has(key))cells.set(key,[])
  cells.get(key).push(person)
+ }
+ for(const car of through(groups,M,time)){
+ result.cars.push(car)
+ if(car.kind==='bus')register({car,p:car.p})
  }
  function person(p,dx,dz,id,speed,action='walk'){
  const actor={p,dx,dz,id,speed,action}
@@ -353,11 +496,14 @@ function flow(groups,M,time){
  const id=seed+j,dir=j%2?-1:1,offset=f.v<4?.36*dir:dir*(r+.8)
  const lane=laneFor(a,offset,M)
  if(!lane)continue
- const speed=id%9===0?2.35:1.03+(seed%5)*.11
+ const action=routine(hour,id,f.v<=2?'park':'street')
+ if(action==='home')continue
+ const speed=action==='run'?2.35:1.03+(seed%5)*.11
  const d=(time*speed/lane.M+seed+j*lane.length/n)%lane.length
  const {p,dx,dz}=pose(lane,dir>0?d:lane.length-d,identity)
- person(p,dx*dir,dz*dir,id,speed,id%9===0?'run':id%7===0?'call':'walk')
+ person(p,dx*dir,dz*dir,id,speed,action)
  }
+ if(f.circle)continue
  if(f.v>=9&&L>32&&f.k==='s'){
  const curb=laneFor(a,-r+1.1,M)
  if(curb)for(let d=14;d<L-12;d+=32){
@@ -375,6 +521,7 @@ function flow(groups,M,time){
  const id=seed+Math.floor(d/48),cafe=id%3===0
  result.furniture.push({p,dx,dz,cafe})
  const shift=t=>[p[0]+t*dx/M,p[1]+t*dz/M]
+ if(late||cafe&&hour<8)continue
  if(cafe){
  person(shift(-.85),dx,dz,id,0,'sit')
  person(shift(.85),-dx,-dz,id+1,0,'coffee')
@@ -388,6 +535,12 @@ function flow(groups,M,time){
  }
  }
  }
+ }
+ localVisits(groups,M,time,hour,person)
+ for(const f of groups.poi||[]){
+ if(late||!['bus','metro'].includes(f.type))continue
+ const n=hour>=7&&hour<9.5||hour>=16.5&&hour<19?4:1
+ for(let i=0;i<n;i++)person([f.l+(i-.5*n)*.85/M,f.t+1/M],0,-1,Math.abs(f.l+i),0,i%2?'call':'idle')
  }
  for(let route of routes){
  advance(route,time,cells)
@@ -464,7 +617,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  return p[1]+radius>0&&p[1]-radius<range&&Math.abs(p[0])<radius+(p[1]+radius)*w/(2*F)
  }
  roads=roads.filter(f=>visible(f,260,10))
- groups.life=flow({s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
+ groups.life=flow({x,y,rx:groups.rx,ry:groups.ry,lines:groups.lines,poi:groups.poi.filter(f=>visible(f,90,10)),hour:groups.hour,s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
  groups.b=groups.b.filter(f=>visible(f,460,6))
  function pt(p,z=0){return [w*.5+F*p[0]/p[1],H+F*(eye-z)/p[1]]}
  function poly(points,color){
@@ -530,6 +683,18 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const water=clip(ring).map(p=>pt(p))
  if(water.length<3)continue
  poly(water,k==='l'?'#819752':ParisArt.gradient(g,0,H,0,h,night?'#445267':warm>.5?'#d9906b':'#86b3c3','#305b67','#173d48'))
+ if(k==='l'){
+ g.save();g.clip()
+ const lawn=ParisArt.texture('lawn',160,160,cg=>{
+ const rand=ParisArt.rng(313)
+ for(let i=0;i<4800;i++){
+ cg.fillStyle=rand()<.5?'#30473246':'#dce88654'
+ cg.fillRect(rand()*160,rand()*160,rand()*2,rand()*3)
+ }
+ })
+ g.fillStyle=g.createPattern(lawn,'repeat');g.fillRect(0,H,w,h-H)
+ g.restore()
+ }
  if(k==='w'){
  g.save();g.clip()
  for(let i=0;i<240;i++){
@@ -576,7 +741,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(A[0]*B[0]>0&&Math.min(Math.abs(A[0]),Math.abs(B[0]))>Math.max(A[1],B[1])*w/(2*F)+8)continue
  const side=(p,r)=>[p[0]+r*dz/len,p[1]-r*dx/len],r=f.v/2+(edge?1.65:0)
  poly(clip([side(A,r),side(B,r),side(B,-r),side(A,-r)]).map(p=>pt(p)),edge?'#d5cbbb':f.v<4?'#e0ceac':rain?(night?'#1a2736':'#536374'):night?'#283040':'#777775')
- if(edge)continue
+ if(edge||Math.min(A[1],B[1])>100)continue
  if(rain&&f.v>=6&&Math.min(A[1],B[1])<36){
  for(let j=(7-base%7)%7;j<len;j+=7){
  const p=side(mix(A,B,j/len),(r-.85)*(Math.floor((base+j)/7)%2?-1:1))
@@ -644,6 +809,48 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  // Render vehicles, crossing pedestrians and roadside furniture in one depth queue.
  const normal=({dx,dz})=>[dx*c+dz*s,dx*s-dz*c]
+ for(const f of groups.r){
+ if(!visible(f,170,4))continue
+ for(const a of f.rings)for(let i=2;i<a.length;i+=2){
+ const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1])
+ const l=Math.hypot(A[0]-B[0],A[1]-B[1])
+ if(l<.1||Math.max(A[1],B[1])<1)continue
+ const at=(a,d)=>[a[0]+(B[1]-A[1])*d/l,a[1]-(B[0]-A[0])*d/l]
+ for(let u of [-.72,.72]){
+ const pts=clip([at(A,u-.065),at(A,u+.065),at(B,u+.065),at(B,u-.065)])
+ poly(pts.map(p=>pt(p,.05)),'#544f47')
+ }
+ }
+ }
+ for(const f of groups.poi){
+ const metro=f.type==='metro',bus=f.type==='bus'
+ if(!metro&&!bus)continue
+ const p=view(f.l,f.t)
+ if(p[1]<1.8||p[1]>100)continue
+ add(p,()=>{
+ const [u,v]=pt(p),q=F/p[1]
+ g.save();g.translate(u,v);g.scale(q,q)
+ g.fillStyle=metro?'#235343':'#394856';g.fillRect(-.047,-3.27,.094,3.27)
+ if(metro){
+ for(const side of [-1,1]){
+ g.fillRect(side*1.1-.04,-1,.08,1)
+ g.fillRect(side*1.1-.32,-.99,.64,.06)
+ }
+ disc(0,-3.19,.39,'#1a3734');disc(0,-3.19,.345,'#ffd149')
+ g.fillStyle='#16323d';g.textAlign='center';g.font='bold 0.48px sans-serif';g.fillText('M',0,-3.02)
+ }else{
+ g.fillStyle='#e9f1ed';g.fillRect(-.43,-2.57,.86,1.03)
+ g.fillStyle='#186260';g.fillRect(-.43,-2.57,.86,.27)
+ for(let i=0;i<5;i++)g.fillRect(-.34,-2.12+i*.105,.6,.026)
+ disc(0,-3,.36,'#23568b');g.fillStyle='white';g.textAlign='center';g.font='bold 0.24px sans-serif';g.fillText('BUS',0,-2.92)
+ }
+ if(p[1]<23&&f.name){
+ g.fillStyle='#143b3c';g.fillRect(-1.15,-2.72,2.3,.29)
+ g.fillStyle='white';g.font='bold 0.19px sans-serif';g.textAlign='center';g.fillText(f.name,0,-2.51,2.14)
+ }
+ g.restore()
+ })
+ }
  for(const ship of groups.ships){
  const p=view(...ship.p),[dx,dz]=normal(ship)
  if(p[1]<15||p[1]>300||Math.abs(p[0])*F>w*p[1]/2+F*13)continue
@@ -666,11 +873,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const p=view(...ParisSites.local(site,u,v,M))
  pedestrian(p,id,...normal({dx:dx*site.c-dz*site.s,dz:dx*site.s+dz*site.c}),speed,action)
  }
- for(let j=0;j<22;j++){
+ for(let j=0;j<(night?3:groups.hour<9?10:22);j++){
  const dir=j%2?1:-1,speed=1.06+j%5*.09
  const u=dir*((j*11.7+time*speed)%48-24)
  visitor(u,z+(j*7)%16,134+j,speed,'walk',dir,0)
  }
+ if(night)continue
  visitor(6,z+13,71,0,'photo',0,-1)
  visitor(-8,z+6,76,0,'chat',1,0)
  visitor(-6.8,z+6,80,0,'wave',-1,0)
@@ -742,12 +950,19 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.drawImage(cv,-width*q/2,-tree.height*q,width*q,tree.height*q);g.restore()
  }])
  }
- const cover=new Float32Array(Math.ceil(w/3)).fill(Infinity)
+ // Reuse projected façades only while stationary. Preserve depth order with people and cars.
+ const frame=[camera.x,camera.y,camera.a,aim,w,h,night,M,groups.b.length].join('/')
+ const stationary=frame===wallFrame
+ if(!stationary){wallFrame=frame;panels.clear();wallPixels=0;visibleWalls=new WeakMap()}
+ const cover=new Float32Array(Math.ceil(w)).fill(Infinity)
  for(let f of groups.b){
  if(f.v>=58&&f.l>ex-215&&f.r<ex+215&&f.t>ey-215&&f.b<ey+215)continue
  const height=Math.max(2,f.v),seed=Math.abs(Math.floor(f.l+f.t))
  const face=['#e9d6b9','#d3bfa7','#dfd7c7','#bba990','#d5c8b8'][seed%5]
  for(let a of f.rings)for(let i=2;i<a.length;i+=2){
+ const known=visibleWalls.get(a)
+ if(stationary&&known&&!known.has(i))continue
+ if(!known)visibleWalls.set(a,new Set())
  let A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1])
  if(Math.max(A[1],B[1])<.4||Math.min(A[1],B[1])>260)continue
  if(A[0]*B[0]>0&&Math.min(Math.abs(A[0]),Math.abs(B[0]))>Math.max(A[1],B[1])*w/(2*F)+8)continue
@@ -760,14 +975,17 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  let p=mix(L,R,.5)
  const x1=pt(L)[0],x2=pt(R)[0]
  if(Math.min(x1,x2)>=w||Math.max(x1,x2)<=0)continue
- const wall={lo:Math.max(0,Math.floor(Math.min(x1,x2)/3)),hi:Math.min(cover.length-1,Math.floor(Math.max(x1,x2)/3)),top:Math.min(pt(L,height)[1],pt(R,height)[1]),edge:Math.max(pt(L,height)[1],pt(R,height)[1])}
+ const wall={a,i,lo:Math.max(0,Math.floor(Math.min(x1,x2))),hi:Math.min(cover.length-1,Math.floor(Math.max(x1,x2))),top:Math.min(pt(L,height)[1],pt(R,height)[1]),edge:Math.max(pt(L,height)[1],pt(R,height)[1])}
  const variant=(seed%4)*3+j%3
+ if(variant%4===3&&p[1]<42)visibleWalls.get(a).add(i)
+ wall.variant=variant
+ wall.bottom=Math.max(pt(L)[1],pt(R)[1]);wall.roof=Math.min(pt(L,height+1.6)[1],pt(R,height+1.6)[1])
  // Coordinate the door opening and a short approach from the pavement.
  let door=0
  if(paris&&variant%4===3&&height>=5&&p[1]>3&&p[1]<42&&Math.abs(p[0])<p[1]*w/F){
  const dx=R[0]-L[0],dz=R[1]-L[1],len=Math.hypot(dx,dz)
  if(len>2.2){
- const k=(time+(seed+i*3+j*7)%24)%24
+ const k=night?23:(time+(seed+i*3+j*7)%24)%24
  door=Math.max(0,Math.min(1,2-Math.min(Math.abs(k-2),Math.abs(k-13))))
  if(k<2||k>=13&&k<15){
  const out=k>=13?1:-1,d=.15+Math.abs(k-(out>0?13:2))*.92
@@ -776,6 +994,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }
  }
+ wall.dynamic=door>0
  add(p,()=>{
  function panel(u,v,lo,hi,col){
  let l=mix(L,R,u),r=mix(L,R,v)
@@ -820,7 +1039,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  panel(-.006,1.006,0,height,night?'#414854':face)
  panel(0,1,height-.7,height+.25,'#52606b')
  panel(0,1,0,.55,'#928a7f')
- if(p[1]<130)for(let floor=0;floor<Math.min(24,Math.floor(height/3));floor++){
+ if(p[1]<95)for(let floor=0;floor<Math.min(24,Math.floor(height/3));floor++){
  let y=floor*3
  panel(0,1,y+2.88,y+3,'#ac9e88')
  panel(.21,.79,y+.49,y+2.6,'#f8f0db')
@@ -862,9 +1081,25 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  let visible=false
  for(let k=wall.lo;k<=wall.hi;k++)if(cover[k]>wall.top){visible=true;break}
  if(!visible){queue[i][1]=null;continue}
+ visibleWalls.get(wall.a).add(wall.i)
  for(let k=wall.lo+1;k<wall.hi;k++)cover[k]=Math.min(cover[k],wall.edge)
  }
- for(let [,paint] of queue)if(paint)paint()
+ for(let [,paint,wall] of queue){
+ if(!paint)continue
+ if(!stationary||!wall||wall.dynamic){paint();continue}
+ const key=[wall.lo,wall.hi,wall.top,wall.bottom,wall.variant].join('/')
+ const entry=panels.get(key)
+ if(entry){g.drawImage(entry.cv,entry.x,entry.y);continue}
+ const x=Math.max(0,wall.lo-3),y=Math.max(0,Math.floor(wall.roof)-3)
+ const width=Math.min(w,wall.hi+5)-x,height=Math.min(h,Math.ceil(wall.bottom)+3)-y
+ if(width<5||height<3||wallPixels+width*height>1600000||panels.size>=300){paint();continue}
+ const cv=document.createElement('canvas');cv.width=width;cv.height=height
+ const screen=g
+ g=cv.getContext('2d');g.translate(-x,-y)
+ paint()
+ g=screen;g.drawImage(cv,x,y)
+ panels.set(key,{cv,x,y});wallPixels+=width*height
+ }
  if(!night){
  const haze=g.createRadialGradient(w*.52,H,0,w*.52,H,w*.4)
  haze.addColorStop(0,'#ffefd435');haze.addColorStop(1,'#fff0da00')

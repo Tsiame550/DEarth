@@ -11,3 +11,17 @@ print('Verified 77 map tiles, street index and viewer files')
 
 assert sum(len(json.load(open(root/'canopy'/(p.stem+'.json')))) for p in tiles)==207461
 print('Verified matching Paris tree data')
+local=list((root/'local').glob('*.json'))
+assert {p.stem for p in local}=={p.stem for p in tiles}
+total=0
+for file in local:
+    key=file.stem
+    i,j=map(int,key.split('_') if '_' in key else key)
+    if '_' in key:i-=8295;j-=5635
+    for k,name,x,y in json.load(file.open()):
+        assert x//4096==i and y//4096==j
+        total+=1
+routes=json.load((root/'corridors.json').open())
+assert len(json.load((root/'neighborhoods.json').open()))>5000
+assert sum(line[0]=='bus' for line in routes)==7
+print('Verified',total,'local records and',len(routes),'surface corridors')

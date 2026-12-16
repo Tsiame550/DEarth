@@ -8,17 +8,17 @@ const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 const gesture=(t,a,b)=>smooth((t-a)*1.5)*smooth((b-t)*1.7)
 const mix=(p,q,f)=>p.map((a,i)=>a+(q[i]-a)*f)
 export function human({part,limb},id,action,t,speed,detail){
- const skin=tones[id%tones.length],shirt=coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
+ const skin=tones[id%tones.length],shirt=action==='work'?0x29526a:action==='commute'?0x303e51:coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
  const seated=action==='sit'||action==='coffee'
  const running=action==='run',moving=speed>0
- const duration=running?.72:1.09
+ const duration=(running?.72:1.09)+.024*(id%5-2)
  const phase=(t/duration+id*.137)%1
  const p=TAU*phase
  const breath=Math.sin(t*2.1+id)*.006
  const stride=speed*duration
  const hips=seated?.56:moving?(running?.896:.924)-Math.cos(2*p)*.026:.973
- const sway=moving?Math.sin(p)*.029:Math.sin(t*1.3+id)*.012
- const lean=running?.12:moving?.048:0
+ const sway=moving?Math.sin(p)*.021:Math.sin(t*1.3+id)*.012
+ const lean=(running?.12:moving?.048:0)+(moving?.009*Math.sin(p*2):0)
  const clothesWidth=.91+(id%4)*.054
  const shoe=id%3?dark:0xdfd8cc
  const clock=(t+id*.56)%8
@@ -123,6 +123,17 @@ export function human({part,limb},id,action,t,speed,detail){
   limb(start,elbow,.076,shirt)
   part('oval',shirt,...elbow,.067,.066,.067)
   limb(elbow,mix(elbow,hand,.895),.061,shirt)
+  if(s===1&&(action==='shop'||action==='commute')){
+   const bag=action==='shop'?0xbc8643:0x4a3020
+   const [x,y,z]=hand
+   for(let i of [-1,1])limb(hand,[x+.04,y-.108,z+i*.084],.008,bag)
+   part('block',bag,x+.04,y-.235,z,.14,.269,.316)
+   part('block',action==='shop'?0xeadbae:0x8f6442,x+.112,y-.203,z,.006,.035,.25)
+  }
+  if(s===1&&action==='work'&&detail){
+   part('block',white,sway+.088,shoulder-.09,.132+lean*.37,.085,.062,.012)
+   part('block',0x346583,sway+.088,shoulder-.083,.145+lean*.37,.066,.013,.009)
+  }
   part('oval',skin,...hand,.044,.072,.045)
  }
 }

@@ -43,8 +43,16 @@ function bay(seed,floors,night){
  rect(a,y+17,16,90,seed%3?'#878b7d':'#b2ac9f')
  for(let l=0;l<89;l+=4)rect(a,y+17+l,16,1,'#434c49a0')
  }}
+ rect(35,y+21,74,92,gradient(g,35,y+21,107,y+115,'#61503d','#dbc9ac','#ffefd6'))
  rect(40,y+25,64,83,'#464035')
  gloss(43,y+29,58,78)
+ if(!night){
+ g.fillStyle='#d7ebf327'
+ g.beginPath();g.moveTo(43,y+29);g.lineTo(98,y+29);g.lineTo(43,y+71);g.fill()
+ for(let u=45;u<99;u+=8)rect(u,y+69+rnd()*9,7,19,'#112b385c')
+ }
+ rect(38,y+106,68,3,'#f7e4c2')
+ rect(27,y+109,89,6,gradient(g,0,y+109,0,y+115,'#4c382ab0','#41342500'))
  for(let j of [43,71,99])rect(j,y+29,2,78,'#e8e2ce')
  for(let j of [49,79,104])rect(43,y+j,58,2,'#ded3b8')
  rect(44,y+29,55,8,'#10171c77')
@@ -53,6 +61,13 @@ function bay(seed,floors,night){
  rect(base,y+86,ww,3,'#252522');rect(base,y+110,ww,2,'#252522')
  for(let j=base;j<base+ww;j+=7){rect(j,y+87,1.8,24,'#2e302b');rect(j-1,y+99,4,3,'#373a33')}
  if(rnd()>.55)for(let j=40;j<99;j+=3)rect(j,y+91-rnd()*6,5,6,rnd()>.8?'#b14140':'#49613f')
+ if(continuous){
+ rect(0,y+84,W,2,'#ede0c3')
+ for(let u=3;u<W;u+=14){
+ g.strokeStyle='#232421';g.lineWidth=1.1
+ g.beginPath();g.ellipse(u,y+98,4,9,0,0,Math.PI*2);g.stroke()
+ }
+ }
  trim(y+112)
  }
  let y=H-128
@@ -145,6 +160,10 @@ function walker(g,u,v,q,seed,time,dx,dz,stretch=1,speed=1.25,action="walk"){
  shape.push([(A[2]+B[2])/2,()=>{
  g.lineCap='round';g.strokeStyle=color(c);g.lineWidth=r*1.75
  g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()
+ if(q>36&&r>.04){
+ g.strokeStyle='#ffffff21';g.lineWidth=r*.55
+ g.beginPath();g.moveTo(A[0]-r*.37,A[1]);g.lineTo(B[0]-r*.37,B[1]);g.stroke()
+ }
  }])
  }
  function part(type,c,x,y,z,a,b,d){
@@ -174,7 +193,8 @@ function walker(g,u,v,q,seed,time,dx,dz,stretch=1,speed=1.25,action="walk"){
  }
  g.save();g.translate(u,v);const stature=action==='sit'||action==='coffee'?1:seed%13===0?.79:.94+.025*(seed%5)
  g.scale(q*stretch*stature,q*stature)
- g.fillStyle='#19162152';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
+ g.fillStyle='#19162135';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
+ g.fillStyle='#15152145';g.beginPath();g.ellipse(0,0,.22,.04,0,0,Math.PI*2);g.fill()
  StreetHuman.human({part,limb},seed,action,time,speed,q>34)
  // Positive depth points away. Paint the far side first so hair hides a receding face.
  shape.sort((a,b)=>b[0]-a[0]);for(const [,draw] of shape)draw()

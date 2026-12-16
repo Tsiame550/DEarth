@@ -79,3 +79,9 @@ profile of the project's landmark model. Street walkers use pedestrians.js.
 
 Signals, traffic, pedestrians, lighting, water reflections, street furniture, shop signs, doorway numbers and façade details are generated illustrations. They do not establish actual addresses, businesses, signal locations or live conditions.
 The Louvre pyramid, Arc de Triomphe, Notre-Dame and Sacré-Cœur use approximate custom geometry at map coordinates. Nearby structures can be simplified or omitted where the models replace overlapping atlas geometry. The road connections, lane changes, entrances, boat paths and varied vehicle types are simulated.
+
+Local places, district centers, transit stops and surface transport geometry
+© OpenStreetMap contributors via OpenFreeMap, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The local JSON records and neighborhood index are derived from the same zoom-14 source tiles as the atlas. Corridors are generated from that geometry and are available under ODbL 1.0. Routes, train movements, waits, pedestrian activities and business visits are illustrative. Counts include surrounding communities.

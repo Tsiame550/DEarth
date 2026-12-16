@@ -19,3 +19,15 @@ Run node check-traffic.cjs for a synthetic junction test. Traffic uses local roa
 Street shortcuts are /#arc, /#louvre, /#notre-dame, /#montmartre and /#tower-walk. Search for the same landmarks to start overhead. The viewpoint button switches to the main approach when close to the landmark. Existing Paris atlas coverage is unchanged.
 
 The street simulation joins compatible road endpoints within a tile and blends lane offsets along wide streets. Vehicle classes, curb parking and the short entrance animations are decorative. Traffic still loops at route ends. OSM street shapes do not supply complete lane permissions, parking rules or transit schedules. Street scenes are illustrative and interiors are not modelled.
+
+## Paris districts and everyday activity
+
+Search "Paris 1" through "Paris 20" or use #paris-1 through #paris-20. Search also covers selected named stations, parks, hospitals, schools, libraries and neighbourhoods. At street level, hold + to walk, tap + for one step, or tap − for overhead. Enter morning, day, evening, sunset, night or auto in search while in a city. A fixed time changes lighting and simulated crowd activity. The automatic clock runs through 24 hours in eight minutes.
+
+The 77 local data tiles cover Paris and some neighbouring areas. Each loads separately from the main atlas. The place index contains 49,455 selected records, including 1,213 Métro entrances and 4,918 bus stop points. These are counts of records in the whole tile area, not counts of unique Paris stations. The smaller search index contains 5,545 records. Coverage varies by source and tile. Use the hosted site for these layers. The portable globe retains its central atlas subset.
+
+To regenerate, install @mapbox/vector-tile 2 and pbf 4 and run node neighborhoods.mjs PATH_TO_PBF_CACHE using the raw tiles from extract.py. Then run python3 corridors.py. The seven bus paths follow a shortest-path graph of mapped streets between selected waypoints. The 64 train paths use sections of the mapped surface rail graph. Direction restrictions, crossings at different elevations, ticketing, signals and published transit service are not fully represented. The simulated through services do not obey all local traffic lights and other agents can overlap. The Arc de Triomphe ring uses the connected source segments. Other local traffic can still loop.
+
+The population uses time-dependent activities and short visits to nearby sidewalk locations. There are no persistent identities, building interiors or full individual day plans. The graphics are procedural illustrations. The globe, map and street views use different projections. The camera blends between the latter two.
+
+Run node check-neighborhoods.cjs, node check-motion.cjs, node check-traffic.cjs, node check-sites.cjs, node check-zoom.cjs and python3 verify.py to test the atlas and simulation.
