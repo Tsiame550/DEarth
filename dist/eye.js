@@ -518,6 +518,7 @@ function flow(groups,M,time){
  const lane=laneFor(a,r+1.18,M)
  if(!lane)continue
  const {p,dx,dz}=pose(lane,d/L*lane.length,identity)
+ if(groups.stalls?.some(f=>(f.x-p[0])**2+(f.y-p[1])**2<(6/M)**2))continue
  const id=seed+Math.floor(d/48),cafe=id%3===0
  result.furniture.push({p,dx,dz,cafe})
  const shift=t=>[p[0]+t*dx/M,p[1]+t*dz/M]
@@ -605,6 +606,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  camera={x:X,y:Y,a:Math.atan2(tx-X,Y-ty),M}
  aim=site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
  }
+ if(groups.stalls)for(const t of StreetMarkets.places){
+ if(Math.hypot(x-t.x,y-t.y)*M>5)continue
+ const U=t.x+(-t.a*5+t.nx*2.65)/M,V=t.y+(-t.b*5+t.ny*2.65)/M
+ camera={x:U,y:V,a:Math.atan2(t.x-U+t.a*1.8/M,V-t.y-t.b*1.8/M),M}
+ aim=-.018
+ }
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
  }
@@ -618,7 +625,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  return p[1]+radius>0&&p[1]-radius<range&&Math.abs(p[0])<radius+(p[1]+radius)*w/(2*F)
  }
  roads=roads.filter(f=>visible(f,260,10))
- groups.life=flow({x,y,rx:groups.rx,ry:groups.ry,lines:groups.lines,poi:groups.poi.filter(f=>visible(f,90,10)),hour:groups.hour,s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
+ groups.life=flow({x,y,stalls:groups.stalls,rx:groups.rx,ry:groups.ry,lines:groups.lines,poi:groups.poi.filter(f=>visible(f,90,10)),hour:groups.hour,s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
  groups.b=groups.b.filter(f=>visible(f,460,6))
  function pt(p,z=0){return [w*.5+F*p[0]/p[1],H+F*(eye-z)/p[1]]}
  function poly(points,color){
@@ -818,6 +825,63 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  // Render vehicles, crossing pedestrians and roadside furniture in one depth queue.
  const normal=({dx,dz})=>[dx*c+dz*s,dx*s-dz*c]
+ // Cull before queuing geometry. Only nearby stalls get produce and shoppers.
+ for(const f of groups.stalls||[]){
+ const p=view(f.x,f.y),D=p[1]
+ if(D<1.4||D>64||Math.abs(p[0])*F>w*D*.5+F*1.8)continue
+ const {seed,color}=f,[ax,az]=normal({dx:f.a,dz:f.b}),[nx,nz]=normal({dx:f.nx,dz:f.ny})
+ const pos=(u,v)=>[p[0]+u*ax+v*nx,D+u*az+v*nz]
+ const P=(u,v,h)=>pt(pos(u,v),h),q=F/D
+ if(!night&&D<38){
+ pedestrian(pos(-.32,-.44),310+seed,nx,nz,0,Math.sin(time*.8+seed)>.48?'chat':'idle')
+ if(D<20&&seed%3===1){
+ const phase=(time+seed*1.7)%12
+ const approach=phase<3?3-phase:phase>9?phase-9:0
+ const facing=phase>9?1:-1
+ pedestrian(pos(.54,1.43+approach*.36),410+seed,nx*facing,nz*facing,approach?.36:0,approach?'walk':'chat')
+ }
+ }
+ const [u,v]=pt(p)
+ g.fillStyle='#31232146';g.beginPath();g.ellipse(u,v,1.32*q,.22*q,0,0,Math.PI*2);g.fill()
+ const counter=pos(0,.43)
+ add(counter,()=>{
+ const a=P(-.93,.78,.82),b=P(.93,.78,.82)
+ poly([a,b,P(.93,.78,.1),P(-.93,.78,.1)],seed%2?'#84523a':'#55674c')
+ poly([a,b,P(.93,.09,.82),P(-.93,.09,.82)],'#c49c69')
+ for(const k of [-.93,.93])poly([P(k,.09,.1),P(k,.09,.82),P(k,.78,.82),P(k,.78,.1)],'#684732')
+ if(D<18){
+ for(const y of [.16,.38,.6,.81]){
+ line(P(-.93,.79,y),P(.93,.79,y),'#34261898',q*.025)
+ for(const k of [-.93,.93])line(P(k,.09,y),P(k,.78,y),'#39251e',.022*q)
+ }
+ for(const k of [-.89,.89])line(P(k,.79,0),P(k,.79,.82),'#a3835b',q*.065)
+ }
+ if(night||D>24)return
+ for(let j=-1;j<=1;j++){
+ const x=j*.59
+ poly([P(x-.28,.74,.78),P(x+.28,.74,.78),P(x+.28,.74,.97),P(x-.28,.74,.97)],'#b38d58')
+ line(P(x-.28,.75,.89),P(x+.28,.75,.89),'#6a4934',q*.029)
+ const col=['#c94624','#8bae42','#e9a330','#598342','#a64d63'][(seed+j+1)%5]
+ for(let i=0;i<8;i++){
+ const point=P(x+(i%4-1.5)*.124,.34+Math.floor(i/4)*.18,.955+.035*Math.sin(i))
+ disc(...point,.068*q,col)
+ if(D<12)disc(point[0]-.02*q,point[1]-.025*q,.021*q,'#ffebada6')
+ }
+ }
+ })
+ add(p,()=>{
+ const h=2.17+.045*(seed%4)
+ line(P(.14,-.16,0),P(.14,-.16,h+.35),'#5c5040',Math.max(1,q*.034))
+ const rim=i=>P(1.24*Math.cos(i*Math.PI/4),1.24*Math.sin(i*Math.PI/4),h)
+ const apex=P(0,0,h+.42)
+ for(let i=0;i<8;i++){
+ const a=rim(i),b=rim(i+1)
+ poly([a,b,apex],night?'#514847':i%2&&seed%4===0?'#f1ddba':color)
+ if(i%2)poly([a,b,apex],'#29161736')
+ if(D<26)line(a,b,'#74372e',Math.max(.6,q*.023))
+ }
+ })
+ }
  for(const f of groups.r){
  if(!visible(f,170,4))continue
  for(const a of f.rings)for(let i=2;i<a.length;i+=2){

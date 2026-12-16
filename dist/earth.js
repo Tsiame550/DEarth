@@ -91,6 +91,10 @@ function openDistrict(){
  if(district)openLocal(district)
 }
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
+function visitMarket(place){
+ choose(maseru,false);input.placeholder=place.name+' · Maseru'
+ enterMap(place.lon,place.lat,19);setEye(true)
+}
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
  if(detail&&typeof LivingCity!=='undefined'&&['morning','evening','night','day','sunset','auto','rain','clear','pause','play'].includes(q)){
@@ -102,6 +106,11 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
  }}
 
+ if(q.length>=3&&typeof StreetMarkets!=='undefined')for(const place of StreetMarkets.places){
+ if(!norm(place.name+' street vendors').includes(q)||norm(place.name).startsWith(q+' vendors'))continue
+ const b=document.createElement('button');b.textContent=place.name+' · Maseru'
+ b.onclick=()=>visitMarket(place);list.append(b);found++
+ }
  if(q.length>=3&&q!=='maseru'){
  const local=q.replace(/^maseru /,'').replace(/ road$/,'')
  if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
@@ -356,6 +365,7 @@ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
+ if(typeof StreetMarkets!=='undefined')for(const place of StreetMarkets.places)if(location.hash==='#'+place.id)visitMarket(place)
  if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
  if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+' · Maseru':'Paris, France';enterMap(site.lon,site.lat,site.id==='maseru-mall'?16.6:site.id==='pioneer-mall'?17.35:18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}

@@ -783,3 +783,30 @@ const ParisSites=(()=>{
  }
  return {sites,prepare,draw,local}
 })()
+
+// Road centreline segments in OpenFreeMap 14/9443/9588. Offsets and stall
+// intervals are illustrative, chosen in the clear space beside each road.
+const StreetMarkets=(()=>{
+ const stalls=[],places=[],M=.521
+ function row(name,id,x,y,X,Y,width,side,distances){
+ const length=Math.hypot(X-x,Y-y),a=(X-x)/length,b=(Y-y)/length
+ const nx=b*side,ny=-a*side,d=width/2+3.65
+ for(const distance of distances){
+ const u=9443+(x+(a*distance-nx*d)/M)/4096,v=9588+(y+(b*distance-ny*d)/M)/4096
+ const seed=stalls.length
+ const stall={x:(u-8295)*4096,y:(v-5635)*4096,a,b,nx,ny,seed,color:['#c05543','#e68861','#ca624c','#417f80','#dd775b','#d9b979','#b4463b'][seed%7]}
+ stalls.push(stall)
+ if(name&&distance===distances[0])places.push({...stall,name,id,lon:u/16384*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-v/8192)))*180/Math.PI})
+ }
+ }
+ row('Kingsway vendors','kingsway-vendors',467,2114,666,2151,10,1,[12,16,20,24,28,40,44,48,52,76,80])
+ row(null,null,467,2114,666,2151,10,-1,[40,44,64,68,72,88])
+ row('Market Road vendors','market-road',1417,2090,1715,2020,6,1,[104,108,112,116,120,124,128,136,140])
+ row(null,null,1417,2090,1715,2020,6,-1,[48,52,56,84,88,92,108,112])
+ row('Pitso Road vendors','pitso-road',1715,2020,1663,1788,6,1,[16,20,24,32,36,40,76,80,84,88])
+ row(null,null,1715,2020,1663,1788,6,-1,[12,16,84,88,92])
+ return {places,stalls,near(x,y,rx,ry){
+ if(Math.abs(x-stalls[0].x)>rx+1400||Math.abs(y-stalls[0].y)>ry+500)return []
+ return stalls.filter(f=>Math.abs(f.x-x)<rx+5&&Math.abs(f.y-y)<ry+5)
+ }}
+})()

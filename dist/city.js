@@ -291,6 +291,7 @@ function render(ctx,w,h,mx,my,level){
  groups.lines=(corridors||[]).filter(f=>f.l<x+rx&&f.r>x-rx&&f.t<y+ry&&f.b>y-ry)
  for(let tile of tiles)collect(tile,groups,x,y,rx,ry)
  groups.ships=groups.w.length&&!maseru?fleet(time):[]
+ if(maseru&&level>=17&&typeof StreetMarkets!=='undefined')groups.stalls=StreetMarkets.near(x,y,rx,ry)
  ParisSites.prepare(project,groups,x,y,M,rx,ry)
  if(!eyeMode&&z>=.25)groups.life=Eye.flow(groups,M,time)
  if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
@@ -335,6 +336,12 @@ function render(ctx,w,h,mx,my,level){
  }
  if(z>=.25&&Math.abs(ex-850-x)<rx+200&&Math.abs(ey-820-y)<ry+200)jets(g,time,pitch)
  if(z>=.25)street(g,groups.life)
+ for(const stall of groups.stalls||[]){
+ const u=stall.x,v=stall.y-2.3/M*Math.sqrt(1-pitch*pitch)/pitch
+ dot(g,u+1,stall.y,2.6,'#4e3d3b59')
+ dot(g,u,v,2.38,stall.color)
+ if(z>1)dot(g,u-.45,v-.5,.85,'#fff2d590')
+ }
  if(z>.38)for(let f of groups.tree){
  const radius=Math.min(14,f.height*.62)
  dot(g,f.l+radius*sx,f.t+radius*sy,radius,'#172e2560')
