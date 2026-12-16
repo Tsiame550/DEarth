@@ -1,0 +1,50 @@
+const fs=require('fs'),assert=require('node:assert/strict')
+const widget=()=>({style:{},append(){},blur(){},replaceChildren(){}})
+const ui={canvas:{setPointerCapture(){},getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})}}
+Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
+eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
+frame()
+assert(!pin.hidden&&!secondPin.hidden)
+const near=(a,b)=>assert(Math.abs(a-b)<1e-9,a+' vs '+b)
+const tx=(9442+2312/4096)/16384,ty=(9588+960/4096)/16384
+near(maseru[2]/360+.5,tx);near(merc(maseru[3]),ty)
+for(const city of [paris,maseru]){
+ const [x,y,z]=globePoint(city[2],city[3])
+ assert(z>0)
+ const [lng,latitude]=globeLocation(x,y)
+ near(lng,city[2]);near(latitude,city[3])
+}
+const [x,y]=globePoint(maseru[2],maseru[3])
+for(let i=0;i<22;i++){scale(1.6,x,y);frame()}
+assert(detail)
+near(mx+(x-cx)/(256*2**level),tx);near(my+(y-cy)/(256*2**level),ty)
+leaveMap();frame()
+function land(){
+ frame(performance.now()+900);frame(performance.now()+3000)
+ assert(detail)
+}
+secondPin.onclick();land()
+near(mx,tx);near(my,ty)
+secondPin.onclick();land()
+near(mx,paris[2]/360+.5);near(my,merc(paris[3]))
+const options=[]
+list.append=b=>options.push(b)
+list.replaceChildren=()=>options.length=0
+input.value='Maseru';input.oninput();options[0].onclick();land()
+near(mx,tx);near(my,ty)
+maseruNames=require('./dist/maseru/names.json').map(a=>[...a,norm(a[1])])
+for(const name of ['Kingsway','Basotho Hat','Maseru Bridge']){
+ input.value=name;input.oninput();options[0].onclick()
+ assert(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)
+}
+`)
+const read=id=>require('node:zlib').gunzipSync(fs.readFileSync('dist/maseru/'+id+'.gz'))
+assert.equal(read('relief').length,512*512*2)
+const layers=new Set()
+for(let i=9440;i<=9444;i++)for(let j=9586;j<=9590;j++){
+ const [features,labels]=JSON.parse(read(i+'_'+j))
+ assert(features.length&&Array.isArray(labels))
+ for(const [k] of features)layers.add(k)
+}
+for(const layer of ['b','s','w','border'])assert(layers.has(layer))
+console.log('Maseru globe projection, zoom, travel, search, terrain and 25 tiles passed')

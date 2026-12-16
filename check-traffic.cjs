@@ -5,6 +5,7 @@ const a={k:'s',v:8,rings:[[0,50,50,50,100,50]],l:0,t:50}
 const b={k:'s',v:8,rings:[[50,0,50,50,50,100]],l:50,t:0}
 indexRoads([a,b])
 const route=plan(a,1)
+assert(plan({...a,left:true},1).lane.samples[0].y < 50)
 assert.equal(route.stops.length,1)
 assert.equal(plan(b,1).stops[0].stamp,route.stops[0].stamp)
 for(let t=0;t<44;t+=.1){

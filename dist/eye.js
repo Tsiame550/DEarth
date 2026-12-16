@@ -36,7 +36,7 @@ function laneFor(a,offset,M){
  samples.push({x,y,d:length})
  }
  function toward(a,b){
- const t=Math.min(.42,(offset===1.6?4:1)/M/Math.hypot(a[0]-b[0],a[1]-b[1]))
+ const t=Math.min(.42,(Math.abs(offset)===1.6?4:1)/M/Math.hypot(a[0]-b[0],a[1]-b[1]))
  return [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]
  }
  push(path[0])
@@ -267,7 +267,7 @@ function plan(f,M){
  a=a.concat(connected.slice(2))
  for(let [i,w] of f.next.junctions||[])joints.push([i+base,w])
  }
- const lane=laneFor(a,1.6,M)
+ const lane=laneFor(a,f.left?-1.6:1.6,M)
  if(!lane||lane.length*M<18)return null
  const length=lane.length*M,stops=[]
  let cumulative=0,prev=0
@@ -288,7 +288,7 @@ function plan(f,M){
  const cosine=((b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y))/((b.d-a.d)*(c.d-b.d))
  if(cosine<.999)merge.push(b.d*M)
  }
- return {cars,stops,lane,length,seed,merge,last:null,mid:laneFor(a,0,M),wide:!f.circle&&f.v>=10&&(!connected||f.next.v>=10)}
+ return {cars,stops,lane,length,seed,merge,left:f.left,last:null,mid:laneFor(a,0,M),wide:!f.circle&&f.v>=10&&(!connected||f.next.v>=10)}
 }
 function vehicleType(id,width,length){
  if(width>=8&&length>70&&id%9===2)return 'bus'
@@ -307,7 +307,7 @@ function position(route,car){
  let room=Math.min(d,length-d)
  for(const u of route.merge)room=Math.min(room,Math.abs(u-d))
  const f=Math.max(0,Math.min(1,(room-12)/22))
- const shift=(car.kind==='bike'?2.1:car.id%2?1.92:0)*f*f*(3-2*f)/lane.M
+ const shift=(route.left?-1:1)*(car.kind==='bike'?2.1:car.id%2?1.92:0)*f*f*(3-2*f)/lane.M
  t.p[0]-=shift*t.dz;t.p[1]+=shift*t.dx
  return t
  }
@@ -505,7 +505,7 @@ function flow(groups,M,time){
  }
  if(f.circle)continue
  if(f.v>=9&&L>32&&f.k==='s'){
- const curb=laneFor(a,-r+1.1,M)
+ const curb=laneFor(a,(f.left?-1:1)*(-r+1.1),M)
  if(curb)for(let d=14;d<L-12;d+=32){
  if(f.plan?.stops.some(o=>Math.abs(o.d-d)<12))continue
  const at=pose(curb,d/L*curb.length,identity)
@@ -599,10 +599,10 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(dx*sign,-dy*sign),M}}
  }
  }}
- for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<45){
+ for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='basotho-hat'?19:45)){
  const [X,Y]=ParisSites.local(site,site.offset,site.d,M)
  camera={x:X,y:Y,a:Math.atan2(site.x-X,Y-site.y),M}
- aim=site.id==='louvre'?.04:.105
+ aim=site.id==='louvre'?.04:site.id==='basotho-hat'?.045:.105
  }
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
@@ -658,6 +658,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.globalAlpha=1
  }
  if(rain){g.fillStyle=ParisArt.gradient(g,0,0,0,H,'#324460c9','#9aa9b599');g.fillRect(0,0,w,H)}
+ if(groups.ridges)groups.ridges(g,camera,F,H,w,night)
  if(paris)for(let f of groups.b){
  const p=view((f.l+f.r)/2,(f.t+f.b)/2)
  if(p[1]<260||p[1]>460||f.v>56)continue
@@ -682,7 +683,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let i=0;i<a.length;i+=2)ring.push(view(a[i],a[i+1]))
  const water=clip(ring).map(p=>pt(p))
  if(water.length<3)continue
- poly(water,k==='l'?'#819752':ParisArt.gradient(g,0,H,0,h,night?'#445267':warm>.5?'#d9906b':'#86b3c3','#305b67','#173d48'))
+ poly(water,k==='l'?(groups.maseru?f.v==='wood'?'#7b8c4f':'#b0a463':'#819752'):ParisArt.gradient(g,0,H,0,h,night?'#445267':warm>.5?'#d9906b':'#86b3c3','#305b67','#173d48'))
  if(k==='l'){
  g.save();g.clip()
  const lawn=ParisArt.texture('lawn',160,160,cg=>{
@@ -792,6 +793,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  glow.addColorStop(0,'#ffd887cb');glow.addColorStop(1,'#ffd88700')
  g.fillStyle=glow;g.fillRect(-1.8,-6.7,3.6,3.6)
  }
+ if(groups.maseru){
+ g.fillStyle='#52585b';g.fillRect(-.06,-6.9,.12,6.9)
+ line([0,-6.85],[-sign*1.1,-7.22],'#52585b',.075)
+ g.fillStyle=night?'#ffe7a7':'#394043';g.fillRect(-sign*1.1-.32,-7.24,.64,.125)
+ g.restore();return
+ }
  g.fillStyle='#202a27';g.fillRect(-.055,-4.65,.11,4.65);g.fillRect(-.13,-.71,.26,.71)
  for(let y of [-.72,-4.1,-4.5])g.fillRect(-.13,y,.26,.075)
  poly([[-.15,-4.6],[.15,-4.6],[.26,-5.2],[-.26,-5.2]],'#26332f')
@@ -868,7 +875,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
- if(site.id==='arc')continue
+ if(site.id==='arc'||site.id==='basotho-hat')continue
  const z=site.id==='louvre'?35:site.id==='montmartre'?51:88
  const visitor=(u,v,id,speed,action,dx,dz)=>{
  const p=view(...ParisSites.local(site,u,v,M))
@@ -901,7 +908,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const stripe=clip([at(-1.35,v),at(1.35,v),at(1.35,v+.46),at(-1.35,v+.46)])
  poly(stripe.map(a=>pt(a)),night?'#959da4':'#eee8d8')
  }
- const pole=at(-1.65,r+.45)
+ const pole=at(-1.65,(groups.maseru?-1:1)*(r+.45))
  if(pole[1]<1)continue
  add(pole,()=>{
  const [u,v]=pt(pole),q=F/pole[1]
@@ -959,7 +966,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let f of groups.b){
  if(f.v>=58&&f.l>ex-215&&f.r<ex+215&&f.t>ey-215&&f.b<ey+215)continue
  const height=Math.max(2,f.v),seed=Math.abs(Math.floor(f.l+f.t))
- const face=['#e9d6b9','#d3bfa7','#dfd7c7','#bba990','#d5c8b8'][seed%5]
+ const face=groups.maseru?['#c58c66','#d7b286','#ddd5ba','#a67554','#decda8'][seed%5]:['#e9d6b9','#d3bfa7','#dfd7c7','#bba990','#d5c8b8'][seed%5]
  for(let a of f.rings)for(let i=2;i<a.length;i+=2){
  const known=visibleWalls.get(a)
  if(stationary&&known&&!known.has(i))continue
@@ -1038,7 +1045,10 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  return
  }
  panel(-.006,1.006,0,height,night?'#414854':face)
- panel(0,1,height-.7,height+.25,'#52606b')
+ panel(0,1,height-.7,height+.25,groups.maseru?['#984e3d','#718081','#a09c8e','#526678'][seed%4]:'#52606b')
+ if(groups.maseru&&p[1]<50){
+ for(let h=.6;h<height-.7;h+=.22)panel(0,1,h,h+.012,'#69362142')
+ }
  panel(0,1,0,.55,'#928a7f')
  if(p[1]<95)for(let floor=0;floor<Math.min(24,Math.floor(height/3));floor++){
  let y=floor*3
@@ -1052,7 +1062,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }}
  const tower=view(ex,ey)
- if(tower[1]>65&&tower[1]<550)queue.push([tower[1],()=>ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time)])
+ if(paris&&tower[1]>65&&tower[1]<550)queue.push([tower[1],()=>ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time)])
  const grain=ParisArt.texture('asphalt',160,160,cg=>{
  const rand=ParisArt.rng(81)
  for(let j=0;j<13500;j++){

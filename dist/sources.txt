@@ -85,3 +85,13 @@ Local places, district centers, transit stops and surface transport geometry
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
 The local JSON records and neighborhood index are derived from the same zoom-14 source tiles as the atlas. Corridors are generated from that geometry and are available under ODbL 1.0. Routes, train movements, waits, pedestrian activities and business visits are illustrative. Counts include surrounding communities.
+
+Maseru, Lesotho and surrounding border area
+© OpenStreetMap contributors via OpenFreeMap, snapshot 20261214_190122_pt
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The local vector tiles and name index are derived data available under ODbL 1.0. The city anchor is the mapped place point. Road search uses a point on a named segment. Map features are generalised at zoom 14. The Basotho Hat roof, façades, unspecified building heights, road widths and traffic are approximations.
+Terrain tiles © Mapzen and contributors, including SRTM elevation data courtesy of NASA/JPL-Caltech
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+The elevation samples inform hill shading and the distant skyline. The street surface is locally flat.

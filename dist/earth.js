@@ -1,7 +1,19 @@
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),pin=$('#pin'),input=$('input'),list=$('#results')
 const rad=Math.PI/180,paris=places.find(p=>p[0]==='Paris'&&p[1]==='France')
 
-let lon=5,lat=26,zoom=1,current=paris,tex,w,h,cx,cy,r,queued=false,flight=0
+const maseru=places.find(p=>p[0]==='Maseru'&&p[1]==='Lesotho'),secondPin=$('#secondPin')
+// Orthographic projection and its inverse, using the same orientation as earth.jpg.
+function globePoint(lng,latitude){
+ const a=lat*rad,b=(lng-lon)*rad,p=latitude*rad,k=Math.cos(p)*Math.cos(b)
+ return [cx+r*Math.cos(p)*Math.sin(b),cy-r*(Math.sin(p)*Math.cos(a)-k*Math.sin(a)),k*Math.cos(a)+Math.sin(p)*Math.sin(a)]
+}
+function globeLocation(px,py){
+ const u=(px-cx)/r,v=(cy-py)/r,a=lat*rad
+ if(u*u+v*v>1)return null
+ const d=Math.sqrt(Math.max(0,1-u*u-v*v))
+ return [lon+Math.atan2(u,Math.cos(a)*d-Math.sin(a)*v)/rad,Math.asin(Math.min(1,Math.max(-1,Math.cos(a)*v+Math.sin(a)*d)))/rad]
+}
+let lon=14,lat=11,zoom=1,current=paris,tex,w,h,cx,cy,r,queued=false,flight=0
 const surface=document.createElement('canvas'),sc=surface.getContext('2d'),photo=new Image()
 photo.onload=()=>{surface.width=2048;surface.height=1024;sc.drawImage(photo,0,0,2048,1024);tex=sc.getImageData(0,0,2048,1024).data;refresh()}
 photo.onerror=()=>{hint('Surface unavailable · Search for a city')}
@@ -32,10 +44,17 @@ function render(){
  }}
  sc.putImageData(img,0,0);ctx.drawImage(surface,cx-r,cy-r,2*r,2*r)
  }
- let p=current[3]*rad,b=(current[2]-lon)*rad,z=Math.cos(p)*Math.cos(b),x=cx+r*Math.cos(p)*Math.sin(b),y=cy-r*(Math.sin(p)*C-z*S)
- pin.hidden=z*C+Math.sin(p)*S<=0||x<0||x>w||y<0||y>h
- if(!pin.hidden){pin.style.left=x+'px';pin.style.top=y+'px';pin.textContent=current[0]
- for(let radius of [11,5]){ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=radius===5?'white':'#52e8ff88';ctx.fill()}}
+ const alternate=current===maseru?paris:maseru
+ let first
+ for(const [button,place] of [[pin,current],[secondPin,alternate]]){
+ const [x,y,depth]=globePoint(place[2],place[3])
+ button.hidden=depth<=0||x<0||x>w||y<0||y>h||!!(first&&Math.abs(x-first[0])<92&&Math.abs(y-first[1])<44)
+ if(button.hidden)continue
+ first=[x,y]
+ button.style.left=x+'px';button.style.top=y+'px';button.textContent=place[0]
+ button.title=place[0]+', '+place[1]
+ for(let radius of [11,5]){ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=radius===5?'white':'#52e8ff88';ctx.fill()}
+ }
 }
 function choose(p,animate=true){
  if(detail)leaveMap();focused=true;current=p;input.value='';list.replaceChildren();input.blur()
@@ -48,6 +67,11 @@ function choose(p,animate=true){
 }
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[-–]/g,' ')
 const keys=places.map(p=>norm(p[0]+' '+p[4]+' '+p[1]))
+let maseruNames=[]
+if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('maseru/names.json').then(r=>r.json()).then(rows=>{
+ maseruNames=rows.map(a=>[...a,norm(a[1])])
+ if(input.value)input.oninput()
+}).catch(()=>{})
 let roads=[],neighborhoods=[]
 const cityPoint=(x,y)=>[((8295+x/4096)/16384-.5)*360,Math.atan(Math.sinh(Math.PI*(1-2*(5635+y/4096)/16384)))/rad]
 function openLocal([type,name,x,y],walk=false){
@@ -78,6 +102,18 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
  }}
 
+ if(q.length>=3&&q!=='maseru'){
+ const local=q.replace(/^maseru /,'').replace(/ road$/,'')
+ if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){
+ const b=document.createElement('button');b.textContent=name+' · Maseru area'
+ b.onclick=()=>{choose(maseru,false);input.placeholder=name+' · Maseru';enterMap(x,y,type==='area'?16.5:18)}
+ list.append(b);found++
+ }
+ }
+ if(q==='lesotho'||q==='maseru'||q==='maseru lesotho'||q==='maseru, lesotho'){
+ const b=document.createElement('button');b.textContent='Maseru, Lesotho';b.onclick=()=>choose(maseru)
+ list.append(b);return
+ }
  const district=q.match(/^(?:paris |district |arrondissement )?(\d{1,2})(?:e|er|th|st|nd|rd)?(?: arrondissement)?$/)
  if(district||q.length>=3&&q!=='paris'){
  const matches=[]
@@ -148,7 +184,7 @@ function enterMap(lng,latitude,z){
  if(eyeMode)setEye(false)
  transition=null;renderedCity=false;flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
  document.body.classList.add('detail');$('#credit').hidden=false
- pin.hidden=true;refresh()
+ pin.hidden=secondPin.hidden=true;refresh()
 }
 function leaveMap(){
  if(eyeMode)setEye(false)
@@ -159,6 +195,8 @@ function leaveMap(){
  document.body.classList.remove('detail');$('#credit').hidden=true;input.placeholder='Search Earth';hint('');refresh()
 }
 function renderMap(){
+ const terrainCredit=$('#terrainCredit')
+ if(terrainCredit)terrainCredit.hidden=!(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)
  const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
 
  $('#angle').hidden=!(eyeMode||city&&level>=16)
@@ -200,18 +238,28 @@ function scale(n,px=w/2,py=h/2){
  if(level>=20&&n>1&&typeof Eye!=='undefined'&&!$('#angle').hidden){setEye(true);return}
  let next=Math.min(20,level+Math.log2(n))
  if(next<3)return leaveMap()
- let delta=(2**(-level)-2**(-next))/256
- mx=wrap(mx+(px-w/2)*delta);my=limit(my+(py-h/2)*delta);level=next
+ const pitch=z=>renderedCity&&z>=15?Math.max(.62,1-(z-15)*.12):1
+ const delta=(2**(-level)-2**(-next))/256
+ const vertical=(2**(-level)/pitch(level)-2**(-next)/pitch(next))/256
+ mx=wrap(mx+(px-w/2)*delta);my=limit(my+(py-h/2)*vertical);level=next
  }else{
+ const target=globeLocation(px,py)
  zoom=Math.max(.7,zoom*n)
+ r=Math.min(w*.445,h*.39)*zoom
  if(zoom>=2.4){
- const u=(px-cx)/r,v=(cy-py)/r
- if(Math.hypot(u,v)<1&&(px!==w/2||py!==h/2)){
- const a=lat*rad,d=Math.sqrt(1-u*u-v*v)
- enterMap(lon+Math.atan2(u,Math.cos(a)*d-Math.sin(a)*v)/rad,Math.asin(Math.cos(a)*v+Math.sin(a)*d)/rad,4)
- }else if(focused)enterMap(current[2],current[3],4)
- else enterMap(lon,lat,4)
- }}
+ enterMap(...(target||[lon,lat]),4)
+ if(target){mx=wrap(mx-(px-cx)/4096);my=limit(my-(py-cy)/4096)}
+ }else if(target&&n>1){
+ // Keep the geographic point beneath the zoom gesture as the sphere grows.
+ const u=(px-cx)/r,v=(cy-py)/r,d=Math.sqrt(Math.max(0,1-u*u-v*v))
+ const phi=target[1]*rad
+ const a=Math.asin(Math.max(-1,Math.min(1,Math.sin(phi)/Math.hypot(v,d))))-Math.atan2(v,d)
+ if(Math.abs(a)<=Math.PI/2){
+ lat=a/rad
+ lon=target[0]-Math.atan2(u,d*Math.cos(a)-v*Math.sin(a))/rad
+ }
+ }
+ }
  refresh()
 }
 function descend(){
@@ -227,15 +275,16 @@ function descend(){
  if(p<.3){
  const k=p/.3;lon=l+d*k;lat=m+(current[3]-m)*k;zoom=initial+(3-initial)*k
  }else{
- if(!detail){detail=true;mx=wrap(current[2]/360+.5);my=merc(current[3]);pin.hidden=true
+ if(!detail){detail=true;mx=wrap(current[2]/360+.5);my=merc(current[3]);pin.hidden=secondPin.hidden=true
  document.body.classList.add('detail');$('#credit').hidden=false}
- let k=(p-.3)/.7;level=4+14.5*(1-(1-k)**1.65)
+ let k=(p-.3)/.7;level=4+(current===maseru?12.65:14.5)*(1-(1-k)**1.65)
  }
  if(p===1)autoFlight=-1;refresh();if(p<1)requestAnimationFrame(approach)
  }
  requestAnimationFrame(approach)
 }
 pin.onclick=descend
+secondPin.onclick=()=>choose(current===maseru?paris:maseru)
 let held=null,walked=false
 const more=$('#more')
 more.onpointerdown=e=>{
@@ -290,7 +339,7 @@ canvas.onpointermove=e=>{
  }else{
  let dx=e.clientX-o.clientX,dy=e.clientY-o.clientY
  if(eyeMode)Eye.drag(dx,dy)
- else if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size);input.placeholder='Search Earth'}
+ else if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size/(renderedCity?Math.max(.62,1-(level-15)*.12):1));input.placeholder='Search Earth'}
  else{if(dx||dy)focused=false;lon-=dx/r/rad;lat=Math.max(-90,Math.min(90,lat+dy/r/rad))}
  refresh()
  }
@@ -301,10 +350,12 @@ onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
  if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
- if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){enterMap(site.lon,site.lat,18);setEye(true)}
+ if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.id==='basotho-hat'?maseru:paris,false);input.placeholder=site.id==='basotho-hat'?'Basotho Hat · Maseru':'Paris, France';enterMap(site.lon,site.lat,18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
- if(location.hash==='#paris')descend()
+ if(location.hash==='#paris'){choose(paris,false);descend()}
+ if(location.hash==='#maseru')choose(maseru)
+ if(location.hash==='#kingsway'){choose(maseru,false);input.placeholder='Kingsway · Maseru';enterMap(27.4825168,-29.3140634,18)}
  if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)
  }
  openHash()

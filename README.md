@@ -35,3 +35,9 @@ Run node check-neighborhoods.cjs, node check-motion.cjs, node check-traffic.cjs,
 ## Pedestrian detail
 
 At street level, pedestrians within 13 metres with at least 23 pixels per metre use original articulated polygon meshes. The projected size selects the mesh detail. Each mesh is transformed into the street camera and rasterized using a shared 480 × 480 depth buffer. The street depth queue still sorts separate actors and buildings as units. More distant figures use the lightweight crowd renderer. The animation and gait are shared in dist/pedestrians.js. Run node check-citizens.cjs to verify mesh integrity and waist continuity, and node check-motion.cjs to check direction and the distant figures.
+
+## Maseru
+
+Use /#maseru for the city centre, /#kingsway for the road and /#basotho-hat for street level. The globe and city share geographic coordinates. The hosted local layer covers approximately 10.7 km on each side, including part of South Africa. See dist/sources.txt for mapping and elevation limits.
+
+Run node check-maseru.cjs from the repository root to check globe alignment, navigation, search and tile integrity. To rebuild the hosted data, install mapbox-vector-tile, Shapely and Pillow. Supply an input folder containing OpenFreeMap planet zoom 14 tiles named X_Y.pbf (X 9440–9444, Y 9586–9590) and Mapzen Terrarium zoom 12 tiles named X_Y.png (X 2360–2361, Y 2396–2397). Run python3 maseru.py INPUT_FOLDER.

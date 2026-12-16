@@ -5,7 +5,7 @@ Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=25
 eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
 frame()
 for(let i=0;i<20;i++){$('#more').onclick();frame()}
-assert.equal(level,20);assert(detail);assert.equal(mx,paris[2]/360+.5)
+assert.equal(level,20);assert(detail);assert.equal(mx,14/360+.5);assert.equal(my,merc(11))
 document.onkeydown({key:'Escape'});frame();assert(!detail)
 pin.onclick();frame(performance.now()+2800);assert.equal(level,18.5)
 for(let i=0;i<16;i++){$('#less').onclick();frame()}

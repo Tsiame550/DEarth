@@ -1,10 +1,63 @@
-// Coordinates are in 4096-unit zoom-14 tiles. One local unit is about 39 cm.
+// Coordinates are in 4096-unit zoom-14 tiles. The shared world origin is arbitrary. Scale varies with latitude.
 const LivingCity=(()=>{
 let M=.393
 const T=4096,A=0,cache=new Map(),pending=new Set(),errors=new Map()
 let fixedSun=null,scheduled,night=false,rain=false,motion=true,tilt=true,active=false
 const project=(lon,lat)=>[((lon+180)/360*16384-8295)*T,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T]
 function key(i,j){return i>=0&&i<5&&j>=0&&j<3?''+i+j:(i+8295)+'_'+(j+5635)}
+// Mapzen Terrarium z12, 512 x 512 samples at pixel centres, metres above sea level.
+const inMaseru=(x,y)=>x>=9440&&x<9445&&y>=9586&&y<9591
+const reliefX=(9440-8295)*T,reliefY=(9584-5635)*T
+let dem,shading,terrainPending=false
+async function compressed(url){
+ const response=await fetch(url)
+ if(!response.ok)throw Error('Missing local tile')
+ return new Response(response.body.pipeThrough(new DecompressionStream('gzip')))
+}
+async function loadHeights(){
+ if(terrainPending||dem)return
+ terrainPending=true
+ try{
+ const arr=new Uint16Array(await (await compressed('maseru/relief.gz')).arrayBuffer())
+ if(arr.length!==512*512)return
+ dem=arr
+ shading=document.createElement('canvas');shading.width=shading.height=512
+ const g=shading.getContext('2d'),im=g.createImageData(512,512)
+ for(let y=1;y<511;y++)for(let x=1;x<511;x++){
+ const i=y*512+x
+ const d=Math.min(1,Math.max(-1,(arr[i+1]-arr[i-1]+arr[i+512]-arr[i-512])/26))
+ im.data.set(d>0?[255,248,207,d*110]:[48,47,36,-d*124],i*4)
+ }
+ g.putImageData(im,0,0)
+ if(active)refresh()
+ }catch{}finally{terrainPending=false}
+}
+function elevation(x,y){
+ if(!dem)return null
+ const u=(x-reliefX)/64-.5,v=(y-reliefY)/64-.5
+ if(u<0||v<0||u>=511||v>=511)return null
+ const a=Math.floor(u),b=Math.floor(v),i=b*512+a,du=u-a,dv=v-b
+ return (dem[i]*(1-du)+dem[i+1]*du)*(1-dv)+(dem[i+512]*(1-du)+dem[i+513]*du)*dv
+}
+function ridges(g,camera,F,H,w,night){
+ const base=elevation(camera.x,camera.y)
+ if(base===null)return
+ const s=Math.sin(camera.a),c=Math.cos(camera.a)
+ for(const [from,to,color] of [[2800,14500,night?'#243342':'#98a5ac'],[250,2800,night?'#182733':'#7a8979']]){
+ g.beginPath();g.moveTo(0,H)
+ for(let u=0;u<=w+4;u+=4){
+ const k=(u-w/2)/F,dx=(s+c*k)/camera.M,dy=(-c+s*k)/camera.M
+ let highest=0
+ for(let d=from;d<to;d+=Math.max(30,d*.024)){
+ const z=elevation(camera.x+d*dx,camera.y+d*dy)
+ if(z===null)break
+ highest=Math.max(highest,(z-base-1.68)/d)
+ }
+ g.lineTo(u,H-F*highest)
+ }
+ g.lineTo(w+4,H+1);g.closePath();g.fillStyle=color;g.fill()
+ }
+}
 let corridors
 function supplement(tile,features){
  tile.push(...features)
@@ -43,8 +96,15 @@ async function load(id){
  pending.add(id)
  try{
  const [i,j]=id.includes('_')?id.split('_').map((n,k)=>Number(n)-[8295,5635][k]):[+id[0],+id[1]]
- let data
- if(i>=-2&&i<=8&&j>=-2&&j<=4){
+ let data,points=[]
+ const local=inMaseru(i+8295,j+5635)&&typeof location!=='undefined'&&location.protocol!=='file:'
+ if(local){
+ loadHeights()
+ try{
+ const payload=await (await compressed('maseru/'+id+'.gz')).json()
+ data=payload[0];points=payload[1]
+ }catch{data=await WorldTiles.load(i+8295,j+5635)}
+ }else if(i>=-2&&i<=8&&j>=-2&&j<=4){
  const response=await fetch('atlas/'+id+'.gz')
  if(!response.ok)throw Error(response.status)
  data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
@@ -53,7 +113,11 @@ async function load(id){
  for(let [k,v,...rings] of data){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
- tile.push({k,v,rings,l,r,t,b})}
+ tile.push({k,v,rings,l,r,t,b,left:local})}
+ for(const [type,name,a,b] of points){
+ const l=a+i*T,t=b+j*T
+ tile.push({k:'poi',type,name,l,r:l,t,b:t})
+ }
  if(i>=-2&&i<=8&&j>=-2&&j<=4&&typeof location!=='undefined'&&location.protocol!=='file:'){
  if(!corridors){
  corridors=[]
@@ -215,7 +279,8 @@ function render(ctx,w,h,mx,my,level){
  const time=motion?performance.now()/1000-paused:stopped
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
- const groups={x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
+ const maseru=inMaseru(mx*16384,my*16384)
+ const groups={maseru,ridges:maseru?ridges:null,border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  const angle=(fixedSun??(.15+time/480))*2*Math.PI
  const altitude=Math.sin(angle),sx=-Math.cos(angle),sy=.35+.4*altitude
  const dark=Math.min(1,Math.max(0,(.13-altitude)*2.7))
@@ -225,16 +290,17 @@ function render(ctx,w,h,mx,my,level){
  groups.hour=(6+angle*12/Math.PI)%24
  groups.lines=(corridors||[]).filter(f=>f.l<x+rx&&f.r>x-rx&&f.t<y+ry&&f.b>y-ry)
  for(let tile of tiles)collect(tile,groups,x,y,rx,ry)
- groups.ships=groups.w.length?fleet(time):[]
+ groups.ships=groups.w.length&&!maseru?fleet(time):[]
  ParisSites.prepare(project,groups,x,y,M,rx,ry)
  if(!eyeMode&&z>=.25)groups.life=Eye.flow(groups,M,time)
  if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
  let g=ctx
- g.fillStyle='#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
+ g.fillStyle=maseru?'#d6c6ab':'#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
  function path(f,u=0,v=0){g.beginPath();for(let a of f.rings){g.moveTo(a[0]+u,a[1]+v);for(let q=2;q<a.length;q+=2)g.lineTo(a[q]+u,a[q+1]+v)}}
  function fill(col){g.fillStyle=col;g.fill('evenodd')}
  for(let f of groups.l){
- path(f);fill('#98b582')
+ path(f);fill(maseru?({wood:'#829359',grass:'#acb578',farmland:'#c4b67e',wetland:'#8ea58a',scrub:'#abb37c'}[f.v]||'#b5b489'):'#98b582')
+ if(maseru&&f.v!=='wood')continue
  if(z>.43&&f.r-f.l>16&&f.b-f.t>16){
  const grove=new Path2D()
  for(let a of f.rings){grove.moveTo(a[0],a[1]);for(let q=2;q<a.length;q+=2)grove.lineTo(a[q],a[q+1])}
@@ -247,6 +313,7 @@ function render(ctx,w,h,mx,my,level){
  }g.restore()
  }
 }
+ if(maseru&&shading)g.drawImage(shading,reliefX,reliefY,T*8,T*8)
  for(let f of groups.w){path(f);fill('#63a4ad')}
  if(level>=16&&groups.w.length){g.save();g.beginPath();for(let f of groups.w)for(let a of f.rings){g.moveTo(a[0],a[1]);for(let q=2;q<a.length;q+=2)g.lineTo(a[q],a[q+1])}g.clip('evenodd')
  for(let f of groups.b)if(f.v>8){path(f,2*Math.sin(time+f.t),f.v*.6/M);fill('#263f5324')}
@@ -260,6 +327,11 @@ function render(ctx,w,h,mx,my,level){
  for(let k of ['s','r','j'])for(let edge of [true,false])for(let f of groups[k]){
  if(f.v===2&&z<.24)continue
  path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':rain?'#707f88':f.v>8?'#a59f94':'#bdb8ad';g.stroke()
+ }
+ if(groups.border.length){
+ g.save();g.setLineDash([7/z,5/z]);g.lineWidth=1.6/z;g.strokeStyle='#785181'
+ for(const f of groups.border){path(f);g.stroke()}
+ g.restore()
  }
  if(z>=.25&&Math.abs(ex-850-x)<rx+200&&Math.abs(ey-820-y)<ry+200)jets(g,time,pitch)
  if(z>=.25)street(g,groups.life)
@@ -290,7 +362,7 @@ function render(ctx,w,h,mx,my,level){
  }
  }
  }
- path(f,u,v);fill(f.v<8?'#c4bbaa':f.v>35?'#71818b':'#a5adb0')
+ path(f,u,v);fill(maseru&&f.v<14?['#9a9890','#ad846f','#b4b1a4','#869093','#ae8b72'][Math.abs(Math.round(f.l+f.t))%5]:f.v<8?'#c4bbaa':f.v>35?'#71818b':'#a5adb0')
  if(z>.27){g.strokeStyle='#646c7080';g.lineWidth=.65/z;g.stroke()}
  }
  for(let site of groups.sites)ParisSites.draw(g,site,M,(u,v,h)=>[u,v-h/M*Math.sqrt(1-pitch*pitch)/pitch,-v-h/M],1/z)
@@ -300,7 +372,7 @@ function render(ctx,w,h,mx,my,level){
  g.fillStyle='rgba(7,18,66,'+dark*.58+')';g.fillRect(0,0,w,h)
  let occupied=[]
  g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fffdf6';g.fillStyle='#203a3b'
- const rank={district:0,station:1,hospital:2,park:3,area:4,school:5,library:6,metro:7,bus:8,cafe:9,shop:10,grocery:11,restaurant:12}
+ const rank={district:0,landmark:1,station:1,hospital:2,park:3,area:4,school:5,library:6,metro:7,bus:8,cafe:9,shop:10,grocery:11,restaurant:12}
  const labels=groups.poi.filter(f=>rank[f.type]<=(level<16?4:level<17?6:level<18?8:12))
  labels.sort((a,b)=>rank[a.type]-rank[b.type]||Math.abs(a.l-x)+Math.abs(a.t-y)-Math.abs(b.l-x)-Math.abs(b.t-y))
  for(const f of labels){

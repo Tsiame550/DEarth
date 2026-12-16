@@ -268,9 +268,56 @@ function ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time=0){
  for(let [a,b,w] of [[278,288,12],[288,300,6],[300,316,2],[316,330,.85]])beam(point(0,a,0),point(0,b,0),w,deep)
 }
 
+// Local axes face Kingsway. Preserve the mapped base ring, including the curved wing.
+function basothoHat(site,ring,M){
+ const faces=[],face=(color,...verts)=>faces.push([color,verts])
+ const point=(i,h)=>[(site.x-ring[i])*M,h,(site.y-ring[i+1])*M]
+ for(let i=2;i<ring.length;i+=2){
+ const a=point(i-2,0),b=point(i,0)
+ const P=(t,h)=>[a[0]+(b[0]-a[0])*t,h,a[2]+(b[2]-a[2])*t]
+ const wall=(l,r,b,t,col)=>face(col,P(l,b),P(r,b),P(r,t),P(l,t))
+ const n=Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/3.2)
+ for(let k=0;k<n;k++){
+ const l=k/n,r=(k+1)/n,u=l+.12/n,v=r-.12/n
+ wall(l,r,0,.47,'#624433');wall(l,r,2.72,3.4,'#b89668')
+ wall(l,u,.47,2.72,'#cfb386');wall(v,r,.47,2.72,'#b49163')
+ wall(u,v,.47,.91,'#c9a36e');wall(u,v,.91,2.72,'#2b4245')
+ wall(u,v,2.04,2.14,'#76512e')
+ wall((u+v)/2-.014,(u+v)/2+.014,.91,2.72,'#936c47')
+ }
+ }
+ function roof(x,z,R,h,main){
+ const n=48
+ const vertex=(i,r,y)=>[x+r*Math.sin(i*2*Math.PI/n),y,z+r*Math.cos(i*2*Math.PI/n)]
+ const section=(a,b,y,Y,palette)=>{
+ for(let j=0;j<n;j++)face(palette[j%palette.length],vertex(j,a,y),vertex(j+1,a,y),vertex(j+1,b,Y),vertex(j,b,Y))
+ }
+ section(R,R,3.22,3.58,['#59402d'])
+ const radius=t=>R*(1-t)*(.99-.14*t)+.36*t
+ for(let j=0;j<12;j++){
+ const u=j/12,v=(j+1)/12
+ section(radius(u),radius(v),3.58+h*u,3.58+h*v,
+ j===1||j===7?['#725034','#69452a']:['#b08a56','#bd975f','#ad844c','#c09d64','#b89053'])
+ }
+ section(.36,0,h+3.58,h+3.82,['#59412c'])
+ if(!main)return
+ // Woven crown loops at the apex.
+ for(let k=0;k<4;k++){
+ const q=k*Math.PI/4
+ const loop=(t,r)=>[r*Math.cos(t)*Math.cos(q),h+4.33+r*Math.sin(t),r*Math.cos(t)*Math.sin(q)]
+ for(let i=0;i<20;i++){
+ const a=i*Math.PI/10,b=a+Math.PI/10
+ face('#6e4929',loop(a,1.03),loop(b,1.03),loop(b,.78),loop(a,.78))
+ }}
+ }
+ roof(14.6,-21.6,16.3,5,false)
+ roof(0,0,12.4,9.5,true)
+ return faces
+}
 // Local coordinates in metres. Positive z faces the main approach.
 const ParisSites=(()=>{
  const sites=[
+ ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4],
  ['arc',2.29503,48.87378,-1.05,92,26,3],
  ['louvre',2.33586,48.861015,1.27,66,26,-10],
  ['notre-dame',2.34993,48.853,1.995,147,73,1],
@@ -284,6 +331,13 @@ const ParisSites=(()=>{
  for(const site of sites){
  ;[site.x,site.y]=project(site.lon,site.lat)
  if(Math.abs(x-site.x)>rx+150/M||Math.abs(y-site.y)>ry+160/M)continue
+ if(site.id==='basotho-hat'){
+ const building=groups.b.find(f=>f.l<=site.x&&f.r>=site.x&&f.t<=site.y&&f.b>=site.y&&f.rings[0].length===68)
+ if(!building)continue
+ site.mesh??=basothoHat(site,building.rings[0],M)
+ groups.sites.push(site);groups.b=groups.b.filter(f=>f!==building)
+ continue
+ }
  groups.sites.push(site)
  groups.b=groups.b.filter(f=>{
  const dx=((f.l+f.r)/2-site.x)*M,dy=((f.t+f.b)/2-site.y)*M
