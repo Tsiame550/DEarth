@@ -21,6 +21,15 @@ async function load(id){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
  tile.push({k,v,rings,l,r,t,b})}
+ if(i>=-2&&i<=8&&j>=-2&&j<=4&&typeof location!=='undefined'&&location.protocol!=='file:'){
+ fetch('canopy/'+id+'.json').then(r=>r.json()).then(data=>{
+ for(let [a,b,height,circ,pine] of data){
+ let l=a+i*T,t=b+j*T
+ tile.push({k:'tree',l,r:l,t,b:t,height:Math.min(32,height||8),circ,pine})
+ }
+ if(active)refresh()
+ }).catch(()=>{})
+ }
  cache.set(id,tile);errors.delete(id)
  if(cache.size>18)cache.delete(cache.keys().next().value)
  }catch(e){errors.set(id,Date.now())}
@@ -143,7 +152,7 @@ function render(ctx,w,h,mx,my,level){
  const time=motion?performance.now()/1000-paused:stopped
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
- const groups={l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
+ const groups={tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  for(let tile of tiles)for(let f of tile)if(f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry)groups[f.k].push(f)
  if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
  let g=ctx
@@ -178,6 +187,11 @@ function render(ctx,w,h,mx,my,level){
  const side={...f,v:2,side:f.v/(2*M)+1.6}
  street(g,side,time+3)
  }
+ }
+ if(z>.38)for(let f of groups.tree){
+ const radius=Math.min(14,f.height*.62)
+ dot(g,f.l+radius*.56,f.t+radius*.6,radius,'#172e2560')
+ dot(g,f.l,f.t,radius,'#365138');dot(g,f.l-radius*.22,f.t-radius*.28,radius*.8,'#71904a')
  }
  let buildings=groups.b.filter(f=>!(f.v>=58&&f.l>ex-215&&f.r<ex+215&&f.t>ey-215&&f.b<ey+215)&&(f.r-f.l+f.b-f.t)*z>3)
  for(let f of buildings){f.depth=(f.l+f.r)*s+(f.t+f.b)*c;f.height=Math.min(f.v,220)/M*Math.sqrt(1-pitch*pitch)/pitch}

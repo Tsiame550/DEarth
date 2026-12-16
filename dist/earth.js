@@ -231,6 +231,7 @@ canvas.onpointermove=e=>{
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
+ if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris')descend()
  if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)

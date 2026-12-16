@@ -67,3 +67,12 @@ Global city layer · OpenFreeMap vector tiles via https://tiles.openfreemap.org/
 © OpenStreetMap contributors · https://www.openstreetmap.org/copyright
 Coverage varies. Heights, façades, tree crowns and motion are illustrative.
 The world-tiles.js bundle uses @mapbox/vector-tile, pbf and lineclip. See vendor/world-tiles-LICENSE.txt.
+
+Paris street-view materials and trees
+207,461 records within the 77-tile area from Ville de Paris · Les arbres
+https://opendata.paris.fr/explore/dataset/les-arbres/ · ODbL 1.0
+Derived files canopy/*.json contain local tile coordinates, reported height and
+circumference (0 for unknown), and a conifer flag for selected genera.
+Crowns, shop signs, balconies, rooflines, lamps and other finishes are generated.
+They are not a survey of individual addresses. The Eiffel lattice follows the
+profile of the project's landmark model. Street walkers use pedestrians.js.
