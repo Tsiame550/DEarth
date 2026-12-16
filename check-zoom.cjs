@@ -1,0 +1,17 @@
+const fs=require('fs'),assert=require('node:assert/strict')
+const widget=()=>({style:{},append(){},blur(){},replaceChildren(){}})
+const ui={canvas:{setPointerCapture(){},getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})}}
+Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
+eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
+frame()
+for(let i=0;i<16;i++){$('#more').onclick();frame()}
+assert.equal(level,19);assert(detail);assert.equal(mx,paris[2]/360+.5)
+$('#home').onclick();frame();assert(!detail)
+pin.onclick();frame();assert.equal(level,15)
+for(let i=0;i<13;i++){$('#less').onclick();frame()}
+assert(!detail)
+canvas.onpointerdown({pointerId:1,clientX:100,clientY:200})
+canvas.onpointerdown({pointerId:2,clientX:200,clientY:200})
+canvas.onpointermove({pointerId:2,clientX:310,clientY:200});frame()
+assert(detail);assert(tiles.size<=100);console.log('Zoom, city marker, Earth return and pinch passed')
+`)

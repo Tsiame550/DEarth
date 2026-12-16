@@ -11,6 +11,7 @@ function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight;cx=w*(h<
 function render(){
  queued=false
  r=Math.min(w*(h<521?.255:.445),h*(h<521?.41:.274))*zoom
+ if(detail)return renderMap()
  ctx.clearRect(0,0,w,h)
  for(let i=1;i<310;i++){ctx.fillStyle='rgba(200,230,255,'+(.13+.4*(i%7)/7)+')';ctx.fillRect((i*1931.39)%w,(i*i*19.71)%h,1.25,1.25)}
  let halo=ctx.createRadialGradient(cx,cy,r*.98,cx,cy,r*1.22)
@@ -37,7 +38,7 @@ function render(){
  for(let radius of [11,5]){ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=radius===5?'white':'#52e8ff88';ctx.fill()}}
 }
 function choose(p,animate=true){
- current=p;input.value='';list.replaceChildren();input.blur()
+ if(detail)leaveMap();focused=true;current=p;input.value='';list.replaceChildren();input.blur()
  let label=p[0]+', '+p[1],links=models.get(label)||[]
  $('#city').textContent=label;$('#kind').textContent=links.length?'CITY 01 · IN PROGRESS':'WORLD MAP · BASE COVERAGE'
  let nav=$('nav');nav.replaceChildren()
@@ -57,14 +58,81 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  let b=document.createElement('button');b.textContent=places[i].slice(0,2).join(', ');b.onclick=()=>choose(places[i]);list.append(b);found++}
  if(!found)list.textContent='No match in this place index.'}
 input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='Escape')list.replaceChildren()}
-function scale(n){zoom=Math.max(.7,Math.min(4,zoom*n));refresh()}
-$('#more').onclick=()=>scale(1.35);$('#less').onclick=()=>scale(1/1.35);$('#home').onclick=()=>choose(paris)
-const points=new Map()
+let detail=false,focused=true,level=4,mx=0,my=0
+const tiles=new Map(),points=new Map()
+const wrap=u=>u-Math.floor(u),limit=v=>Math.max(0,Math.min(1,v))
+const merc=degrees=>limit(.5-Math.asinh(Math.tan(Math.min(85.0511,Math.max(-85.0511,degrees))*rad))/(2*Math.PI))
+function hint(text){$('#hint').textContent=text;$('#hint').hidden=!text}
+function enterMap(lng,latitude,z){
+ flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
+ document.body.classList.add('detail');$('#credit').hidden=false
+ $('#home').textContent='Earth';pin.hidden=true;refresh()
+}
+function leaveMap(){
+ detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
+ document.body.classList.remove('detail');$('#credit').hidden=true;$('#home').textContent='Paris';hint('');refresh()
+}
+function renderMap(){
+ let z=Math.floor(level),count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
+ let visible=0,failed=false
+ ctx.fillStyle='#13283c';ctx.fillRect(0,0,w,h)
+ for(let j=Math.max(0,Math.floor(Y-h/2/size));j<Math.min(count,Y+h/2/size);j++){
+ for(let i=Math.floor(X-w/2/size);i<X+w/2/size;i++){
+ let col=(i%count+count)%count,key=z+'/'+col+'/'+j
+ let tile=tiles.get(key)
+ if(!tile){
+ tile=new Image();tile.onload=refresh;tile.onerror=()=>{tile.failed=true;refresh()}
+ tile.src='https://tile.openstreetmap.org/'+key+'.png'
+ }else tiles.delete(key)
+ tiles.set(key,tile)
+ if(tiles.size>100)tiles.delete(tiles.keys().next().value)
+ let x=w/2+(i-X)*size,y=h/2+(j-Y)*size
+ if(tile.failed)failed=true
+ for(let k=0;k<=z;k++){
+ let f=2**k,img=k?tiles.get((z-k)+'/'+Math.floor(col/f)+'/'+Math.floor(j/f)):tile
+ if(img?.naturalWidth){
+ let sw=img.naturalWidth/f
+ ctx.drawImage(img,col%f*sw,j%f*sw,sw,sw,x,y,size+.6,size+.6)
+ visible++;break
+ }}
+ }}
+ hint(failed?'Some tiles unavailable · Try Map or Districts':!visible?'Loading streets…':level===19?'Maximum street detail':'')
+}
+function scale(n,px=w/2,py=h/2){
+ if(!Number.isFinite(n)||n<=0)return
+ flight++
+ if(detail){
+ let next=Math.min(19,level+Math.log2(n))
+ if(next<3)return leaveMap()
+ let delta=(2**(-level)-2**(-next))/256
+ mx=wrap(mx+(px-w/2)*delta);my=limit(my+(py-h/2)*delta);level=next
+ }else{
+ zoom=Math.max(.7,zoom*n)
+ if(zoom>=2.4){
+ if(focused)enterMap(current[2],current[3],6)
+ else enterMap(lon,lat,4)
+ }}
+ refresh()
+}
+pin.onclick=()=>enterMap(current[2],current[3],15)
+$('#more').onclick=()=>scale(detail?2:1.55)
+$('#less').onclick=()=>scale(detail?.5:1/1.55)
+$('#home').onclick=()=>detail?leaveMap():choose(paris)
 canvas.onpointerdown=e=>{flight++;list.replaceChildren();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
 canvas.onlostpointercapture=e=>{points.delete(e.pointerId);refresh()}
-canvas.onpointermove=e=>{let o=points.get(e.pointerId);if(!o)return;let other=[...points.values()].find(v=>v!==o)
- if(other){let dist=v=>Math.hypot(v.clientX-other.clientX,v.clientY-other.clientY);scale(dist(e)/Math.max(1,dist(o)))}
- else{lon-=(e.clientX-o.clientX)/r/rad;lat=Math.max(-90,Math.min(90,lat+(e.clientY-o.clientY)/r/rad));refresh()}
- points.set(e.pointerId,e)}
-canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))}
+canvas.onpointermove=e=>{
+ let o=points.get(e.pointerId);if(!o)return
+ let other=[...points.values()].find(v=>v!==o)
+ if(other){
+ let dist=v=>Math.hypot(v.clientX-other.clientX,v.clientY-other.clientY)
+ scale(dist(e)/Math.max(1,dist(o)),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2)
+ }else{
+ let dx=e.clientX-o.clientX,dy=e.clientY-o.clientY
+ if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size)}
+ else{if(dx||dy)focused=false;lon-=dx/r/rad;lat=Math.max(-90,Math.min(90,lat+dy/r/rad))}
+ refresh()
+ }
+ points.set(e.pointerId,e)
+}
+canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
 onresize=resize;resize();choose(paris,false)
