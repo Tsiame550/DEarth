@@ -468,9 +468,112 @@ function mallModel(site,ring,M){
  }
  return faces
 }
+// Campus rings in metres relative to the entrance approach, from the local
+// atlas. Matlama's polygon crosses the z14 north edge and was joined first.
+const campuses={"limkokwing":{"keys":[[3991,-7],[4013,-13],[4023,-13],[3966,18]],"rings":[[[-23.0,-19.48],[-23.52,-14.79],[-26.65,-14.79],[-26.13,-18.96],[-33.94,-19.48],[-34.98,-0.74],[-26.65,-0.21],[-26.65,-5.94],[-6.34,-4.9],[-6.86,1.35],[0.95,1.87],[1.47,-7.5],[18.65,-6.46],[19.69,-27.29],[21.78,-27.29],[22.3,-40.83],[12.92,-41.35],[12.92,-38.75],[-7.9,-39.79],[-7.38,-41.35],[-22.48,-34.58],[-22.48,-30.94],[-15.71,-30.42],[8.76,-29.37],[8.24,-18.44],[3.55,-18.44],[4.07,-27.81],[-22.48,-29.37],[-23.0,-21.04],[-15.71,-21.04],[-5.82,-20.52],[-5.82,-17.4],[-19.36,-17.92],[-19.36,-19.48],[-23.0,-19.48]]]},"limkokwing-mp":{"keys":[[3881,561],[3782,517],[3920,616],[3863,608],[3901,592],[3900,508],[3924,632]],"rings":[[[7.37,-31.85],[5.22,3.49],[-7.54,2.38],[-4.94,-32.69],[7.37,-31.85]],[[-39.13,0.09],[-36.88,-44.36],[-33.85,-44.33],[-33.64,-46.65],[-22.93,-46.18],[-25.66,1.03],[-39.13,0.09]],[[42.4,-34.16],[12.59,-35.37],[13.59,-54.91],[43.58,-52.99],[42.4,-34.16]],[[23.32,-11.05],[15.64,-11.49],[16.58,-32.91],[23.81,-32.75],[23.32,-11.05]],[[26.58,-32.27],[33.81,-32.11],[32.6,-10.24],[26.08,-10.58],[26.58,-32.27]],[[-10.97,-54.72],[9.3,-53.89],[8.39,-35.5],[-11.87,-36.33],[-10.97,-54.72]],[[50.59,-31.58],[49.94,5.3],[38.07,4.73],[38.45,-31.7],[50.59,-31.58]]]}}
+function university(site){
+ const mp=site.id==='limkokwing-mp',faces=[]
+ const face=(c,...p)=>faces.push([c,p])
+ const strip=(x,X,y,Y,z,c)=>face(c,[x,y,z],[X,y,z],[X,Y,z],[x,Y,z])
+ const metal='#30353a',purple='#452780',cream='#f4edd9'
+ for(const [index,ring] of campuses[site.id].rings.entries()){
+ const brick=mp&&[0,1,6].includes(index),floors=mp&&index!==3&&index!==4?2:1
+ const H=3.48*floors,roof=mp?(index===5||index===2?'#45766e':'#888773'):'#a5a596'
+ for(let j=1;j<ring.length;j++){
+ const [x,z]=ring[j-1],[X,Z]=ring[j],dx=X-x,dz=Z-z,L=Math.hypot(dx,dz)
+ const bays=Math.ceil(L/3.45)
+ const P=(u,h)=>[x+u*dx,h,z+u*dz]
+ const panel=(a,b,y,t,c)=>face(c,P(a,y),P(b,y),P(b,t),P(a,t))
+ const wall=brick?(Math.abs(dx)>Math.abs(dz)?'#b4704c':'#995636'):Math.abs(dx)>Math.abs(dz)?cream:'#d5d1bf'
+ for(let k=0;k<bays;k++){
+ const a=k/bays,b=(k+1)/bays,l=a+.19/bays,r=b-.19/bays
+ const door=!mp&&j===8&&k===2
+ for(let f=0;f<floors;f++){
+ const y=f*3.48
+ if(L<2.4){panel(a,b,y,y+3.48,wall);continue}
+ panel(a,b,y,y+.34,mp?'#e3dac4':purple)
+ panel(a,l,y+.34,y+3.26,wall);panel(r,b,y+.34,y+3.26,wall)
+ if(!door)panel(l,r,y+.34,y+1,wall)
+ panel(l,r,y+(door?.34:1),y+2.62,door?'#514233':'#324351')
+ panel(l,r,y+2.62,y+3.26,wall)
+ panel(a,b,y+3.26,y+3.48,mp?'#faf0df':'#cfc7b1')
+ const u=(l+r)/2
+ panel(u-.014/bays,u+.014/bays,y+1,y+2.62,'#c6c9c0')
+ panel(l,r,y+2.12,y+2.19,'#ced5d3')
+ }
+ }
+ panel(0,1,H,H+.21,roof)
+ }
+ if(brick){
+ const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1])
+ const a=Math.min(...xs),b=Math.max(...xs),m=(a+b)/2,l=Math.min(...zs),r=Math.max(...zs)
+ for(const z of [l,r])face('#ac6241',[a,H,z],[b,H,z],[m,H+2.3,z])
+ for(const u of [a-.4,b+.4]){
+ face(u<m?'#898970':'#717863',[u,H,l-.45],[u,H,r+.45],[m,H+2.4,r+.45],[m,H+2.4,l-.45])
+ face(cream,[u,H,r+.47],[m,H+2.4,r+.47],[m,H+2.18,r+.47],[u,H-.22,r+.47])
+ }
+ }else face(roof,...ring.map(([x,z])=>[x,H+.22,z]))
+ }
+ if(mp){
+ // Wide portal facing Moshoeshoe Road. Flanking panels and a central display.
+ for(const side of [-1,1]){
+ const x=13+side*8.6
+ strip(x-3.1,x+3.1,0,8.15,24,metal)
+ strip(x-3.06,x+3.06,.3,7.9,24.08,'#25242d')
+ const p=(i,r)=>[x+r*Math.cos(i*Math.PI/12),4.1+r*Math.sin(i*Math.PI/12),24.15]
+ for(let i=0;i<24;i++){
+ face('#c3d0cf',p(i,2.36),p(i+1,2.36),[x,4.1,24.15])
+ face('#478a71',p(i,2.29),p(i+1,2.29),[x,4.1,24.16])
+ }
+ for(let j=-4;j<=4;j++){
+ const h=j*.46,w=Math.sqrt(2.28**2-h*h)
+ strip(x-w,x+w,4.08+h,4.13+h,24.2,'#d0d8d2')
+ strip(x+h,x+h+.047,4.1-w,4.1+w,24.21,'#d0d8d2')
+ }
+ for(let y of [.1,2.02])strip(Math.min(13+side*3.8,13+side*5.6),Math.max(13+side*3.8,13+side*5.6),y,y+.07,24.32,metal)
+ strip(x-2.15,x+2.15,3.46,4.72,24.24,'#172134')
+ for(let i=0;i<11;i++){
+ const u=13+side*(3.8+i*.18)
+ strip(u,u+.055,0,2.05,24.3,metal)
+ }
+ }
+ strip(7.4,18.6,5.7,8.15,24,metal)
+ strip(7.8,18.2,6.07,7.8,24.1,'#231b1b')
+ for(let j=0;j<5;j++){
+ const z=1-j*3
+ face('#5d635e',[9,2.48,z],[16,2.48,z],[16,2.48,z-3],[9,2.48,z-3])
+ for(let x of [9,16])strip(x,x+.11,0,2.48,z,metal)
+ }
+ site.lettering=[[8,18,6.38,7.38,24.3,'LIMKOKWING UNIVERSITY','#ee735e'],...[2.6,19.8].map(x=>[x,x+3.9,3.7,4.4,24.35,'LIMKOKWING',cream])]
+ }else{
+ // Matlama Road frontage and curved planting bed.
+ const point=(i,h,r)=>[-15+Math.cos(i*Math.PI/18)*r,h,-.7+Math.sin(i*Math.PI/18)*r*.56]
+ for(let i=0;i<36;i++){
+ face(i%2?'#985744':'#865745',point(i,0,4.2),point(i+1,0,4.2),point(i+1,.39,4.2),point(i,.39,4.2))
+ face('#735240',point(i,.39,4.2),point(i+1,.39,4.2),point(i+1,.39,3.95),point(i,.39,3.95))
+ face('#82904c',point(i,.38,3.95),point(i+1,.38,3.95),[-15,.38,-.7])
+ }
+ for(let x of [-25,-20,-15,-10,-7])strip(x,x+.3,0,3.44,-4.38,cream)
+ face('#b9ad94',[-26,3.46,-6.2],[-6.4,3.46,-5],[-6.4,3.33,-4],[-26,3.33,-4])
+ strip(-19,-12.5,2.55,3.31,-3.83,purple)
+ // Spiky foliage and a slender trunk inside the brick planter.
+ strip(-13.28,-13.15,.38,1.69,-.35,'#766141')
+ for(let i=0;i<54;i++){
+ const a=i*2.4,h=1.59+i%9*.067,r=.39+i%7*.088
+ const leaf=(t,w)=>[-13.21+r*t*Math.cos(a)+w*Math.sin(a),h+.38*Math.sin(3*t)-t*t*.58,-.35+r*t*Math.sin(a)-w*Math.cos(a)]
+ const color=['#849135','#5b7423','#afb947','#425a25'][i%4]
+ face(color,leaf(0,0),leaf(.55,.066),leaf(.55,-.066))
+ face(color,leaf(.55,.066),leaf(1,0),leaf(.55,-.066))
+ }
+ site.lettering=[[-18.88,-12.62,2.63,3.22,-3.78,'LIMKOKWING UNIVERSITY',cream]]
+ }
+ return faces
+}
 // Local coordinates in metres. Positive z faces the main approach.
 const ParisSites=(()=>{
  const sites=[
+ ['limkokwing',27.4870451,-29.3057025,Math.PI/2,5.45,44,-14.7,'Limkokwing University · Matlama Road'],
+ ['limkokwing-mp',27.4863203,-29.3082789,1.02,46,58,13,'Limkokwing University · MP Campus'],
  ['pioneer-mall',27.4781102,-29.3170168,-.7,-108,165,31,'Pioneer Mall'],
  ['maseru-mall',27.4836946,-29.3358976,Math.PI,32,270,1,'Maseru Mall'],
  ['maseru-cathedral',27.494927645,-29.316979415,1.97,60,25,-9,'Our Lady of Victories Cathedral'],
@@ -489,6 +592,14 @@ const ParisSites=(()=>{
  for(const site of sites){
  ;[site.x,site.y]=project(site.lon,site.lat)
  if(Math.abs(x-site.x)>rx+Math.max(150,site.r)/M||Math.abs(y-site.y)>ry+160/M)continue
+ if(campuses[site.id]){
+ if(Math.hypot(x-site.x,y-site.y)*M>Math.min(220,Math.hypot(rx,ry)*M+70))continue
+ const X=(9442-8295)*4096,Y=(9588-5635)*4096
+ groups.b=groups.b.filter(f=>!campuses[site.id].keys.some(([u,v])=>f.rings[0][0]===X+u&&f.rings[0][1]===Y+v))
+ site.mesh??=university(site)
+ groups.sites.push(site)
+ continue
+ }
  if(site.id==='maseru-cathedral'||site.id==='setsoto'){
  // Replace only the mapped church or the four stand outlines. Match tile bounds in source units.
  const bounds=site.id==='setsoto'?[[2404,960,2656,1040],[2388,1094,2424,1252],[2624,1110,2668,1238],[2411,1299,2654,1384]]:[[1287,2411,1375,2481]]
@@ -766,6 +877,13 @@ const ParisSites=(()=>{
  g.beginPath();for(let [u,v] of pts)g.lineTo(u,v)
  g.closePath();g.fillStyle=color;g.fill()
  g.strokeStyle=site.id==='louvre'?'#2e505c':'#64564235';g.lineWidth=scale*(site.id==='louvre'?.72:.48);g.stroke()
+ }
+ if(depth&&site.lettering)for(const [l,r,b,t,z,text,color] of site.lettering){
+ const A=project(...local(site,l,z,M),b),B=project(...local(site,r,z,M),b),C=project(...local(site,l,z,M),t)
+ if(!A||!B||!C||B[0]-A[0]<20)continue
+ g.save();g.transform((B[0]-A[0])/220,(B[1]-A[1])/220,0,(A[1]-C[1])/18,A[0],A[1])
+ g.font='bold 17px sans-serif';g.textAlign='center';g.fillStyle=color
+ g.fillText(text,110,-2,215);g.restore()
  }
  if(depth&&site.signs)for(const sign of site.signs){
  const [a,b,c]=sign.map(([x,y,z])=>project(...local(site,x,z,M),y))

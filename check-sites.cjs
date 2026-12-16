@@ -29,7 +29,7 @@ for(const site of sites.sites.filter(s=>s.maseruName)){
  const scene={b}
  sites.prepare(project,scene,x,y,M,200,200)
  assert(scene.sites.includes(site))
- assert.equal(b.length-scene.b.length,site.id==='setsoto'?4:1)
+ assert.equal(b.length-scene.b.length,site.id==='limkokwing-mp'?7:site.id==='setsoto'?4:1)
  let count=0
  const g={beginPath(){},lineTo(u,v){assert(Number.isFinite(u+v))},closePath(){},fill(){count++},stroke(){}}
  sites.draw(g,site,M,(u,v,h)=>[u,v-h,-v],1)

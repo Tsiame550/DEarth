@@ -118,3 +118,7 @@ The central mast, canopy underside, glazing, pavers and planting are interpreted
 
 Street vendors in Maseru
 Kingsway, Market Road and Pitso Road align with OpenStreetMap road segments in OpenFreeMap tile 14/9443/9588. Clusters of roadside canopies were checked visually in Google Maps satellite mode. The 49 simulated stalls, their positions, merchandise, hours, vendors and shoppers are illustrative. No satellite imagery is included.
+
+Limkokwing University in Maseru
+OpenStreetMap via OpenFreeMap, tiles 14/9442/9587 and 14/9442/9588. The Matlama Road footprint joins four clipped sections. The MP model uses seven mapped building outlines. Google Maps satellite views and public campus listings were used for visual comparison. The northern garden and white and purple walls reference a visitor image dated August 2025. The MP entrance on Moshoeshoe Road references Google Street View from November 2012 and a June 2013 exterior photograph. No reference photography is embedded.
+These are exterior reconstructions. Campus boundaries, building use, materials, roof heights, signs, gate graphics, garden layout and pedestrian activity are approximate and may differ from current conditions.

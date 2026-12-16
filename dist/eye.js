@@ -602,9 +602,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }}
  for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='basotho-hat'?19:45)){
  const [X,Y]=ParisSites.local(site,site.offset,site.d,M)
- const [tx,ty]=site.id==='pioneer-mall'?ParisSites.local(site,30,-72,M):site.id==='maseru-mall'?ParisSites.local(site,-2.5,17,M):[site.x,site.y]
+ const [tx,ty]=site.id==='limkokwing'?ParisSites.local(site,-15,-4,M):site.id==='limkokwing-mp'?ParisSites.local(site,13,24,M):site.id==='pioneer-mall'?ParisSites.local(site,30,-72,M):site.id==='maseru-mall'?ParisSites.local(site,-2.5,17,M):[site.x,site.y]
  camera={x:X,y:Y,a:Math.atan2(tx-X,Y-ty),M}
- aim=site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
+ aim=site.id==='limkokwing'?.012:site.id==='limkokwing-mp'?.055:site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
  }
  if(groups.stalls)for(const t of StreetMarkets.places){
  if(Math.hypot(x-t.x,y-t.y)*M>5)continue
@@ -940,6 +940,22 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
+ if(site.id.startsWith('limkokwing')){
+ const mp=site.id==='limkokwing-mp'
+ for(const [x,z,height] of mp?[[3,22,4],[23,22,4.5],[3,9,5],[23,9,4]]:[[-17,-.7,1.3],[-12,0,.95]]){
+ const p=view(...ParisSites.local(site,x,z,M))
+ if(p[1]<1||p[1]>100)continue
+ const [u,v]=pt(p),q=height*F/p[1]
+ add(p,()=>g.drawImage(ParisArt.crown(Math.abs(x)%6,false,night),u-q*.36,v-q,q*.72,q))
+ }
+ if(!night)for(let j=0;j<(mp?6:3);j++){
+ const t=(time*.96+j*3.8)%20,dir=t<10?1:-1
+ const d=dir===1?t:20-t
+ const p=view(...ParisSites.local(site,mp?8+d:-20+d,mp?26+j%3:2.1+j%2*.46,M))
+ pedestrian(p,180+j,...normal({dx:dir*site.c,dz:dir*site.s}),.96,'walk')
+ }
+ continue
+ }
  const mall=site.id.endsWith('-mall')
  if(site.id==='arc'||site.maseruName&&!mall)continue
  const z=mall?(site.id==='pioneer-mall'?-86:15):site.id==='louvre'?35:site.id==='montmartre'?51:88
@@ -1197,7 +1213,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
- const front=site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
+ const front=site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
  const depth=front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
  queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)

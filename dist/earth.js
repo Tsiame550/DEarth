@@ -115,7 +115,9 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  const local=q.replace(/^maseru /,'').replace(/ road$/,'')
  if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
  if(!name||maseruNames.some(a=>a[1]===name))continue
- if(local.length<3||!norm(name).includes(local))continue
+ const campus=name.startsWith('Limkokwing')
+ const match=campus?local.replace(/^luct/,'limkokwing').replace(/ campuses$/,'').replace(/ campus$/,'').replace('limkokwing university','limkokwing'):local
+ if(local.length<3||!(campus?norm(name).replace(' university ·',''):norm(name)).includes(match)&&!norm(name).includes(local))continue
  const b=document.createElement('button');b.textContent=name+' · Maseru'
  b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18)}
  list.append(b);found++
