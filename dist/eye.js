@@ -601,9 +601,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }}
  for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='basotho-hat'?19:45)){
  const [X,Y]=ParisSites.local(site,site.offset,site.d,M)
- const [tx,ty]=site.id==='pioneer-mall'?ParisSites.local(site,30,-72,M):[site.x,site.y]
+ const [tx,ty]=site.id==='pioneer-mall'?ParisSites.local(site,30,-72,M):site.id==='maseru-mall'?ParisSites.local(site,-2.5,17,M):[site.x,site.y]
  camera={x:X,y:Y,a:Math.atan2(tx-X,Y-ty),M}
- aim=site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
+ aim=site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
  }
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
@@ -878,7 +878,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const mall=site.id.endsWith('-mall')
  if(site.id==='arc'||site.maseruName&&!mall)continue
- const z=mall?(site.id==='pioneer-mall'?-86:19):site.id==='louvre'?35:site.id==='montmartre'?51:88
+ const z=mall?(site.id==='pioneer-mall'?-86:15):site.id==='louvre'?35:site.id==='montmartre'?51:88
  const visitor=(u,v,id,speed,action,dx,dz)=>{
  const p=view(...ParisSites.local(site,u,v,M))
  pedestrian(p,id,...normal({dx:dx*site.c-dz*site.s,dz:dx*site.s+dz*site.c}),speed,action)
@@ -886,7 +886,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let j=0;j<(night?3:groups.hour<9?10:22);j++){
  const dir=j%2?1:-1,speed=1.06+j%5*.09
  const u=dir*((j*11.7+time*speed)%48-24)
- visitor(u+(site.id==='pioneer-mall'?30:0),z+(j*7)%(mall?10:16),134+j,speed,'walk',dir,0)
+ visitor(u+(site.id==='pioneer-mall'?30:0),z+(j*7)%(site.id==='maseru-mall'?6:mall?10:16),134+j,speed,'walk',dir,0)
  }
  if(mall){
  const pioneer=site.id==='pioneer-mall'
@@ -895,17 +895,47 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const corners=[[u,v],[U,v],[U,V],[u,V]].map(([a,b])=>view(...ParisSites.local(site,(pioneer?30:-2.5)+a,pioneer?-72-b:10+b,M)))
  if(corners.every(p=>p[1]>.5&&p[1]<150))poly(corners.map(p=>pt(p)),color)
  }
- slab(-23,0,23,pioneer?21:16,'#716c654d')
- slab(-15,0,15,pioneer?4:10,'#25273255')
+ if(!pioneer){
+ // Draw brick courses in perspective for the forecourt.
+ const rand=ParisArt.rng(82)
+ for(let i=0;i<22;i++)slab(-19,i,19,i+1,'#b28e78')
+ for(let j=0;j<26;j++){
+ const v=10+j*.44
+ slab(-14,v,14,v+.023,'#75584d88')
+ for(let i=-9;i<9;i++){
+ const u=i*.76+(j%2)*.38
+ slab(u,v,u+.74,v+.42,rand()>.5?'#d5ad9144':'#734e4122')
+ }
+ }
+ slab(-9,0,9,11,'#382d2966')
+ for(const [l,r] of [[-14,1.5],[4.4,14]]){
+ slab(l,12,r,13.25,'#784c3d')
+ slab(l,12.12,r,13.12,'#5d5341')
+ for(let i=l+.1;i<r;i+=.31){
+ const p=view(...ParisSites.local(site,i-2.5,22.8,M))
+ if(p[1]<1||p[1]>55)continue
+ const [u,v]=pt(p),q=F/p[1],h=.12+rand()*.29
+ for(let k=-3;k<=3;k++)line([u,v],[u+q*k*.07,v-q*h*(1-.06*k*k)],k%2?'#979352':'#66692e',Math.max(1,q*.036))
+ }
+ }
+ for(const [i,u] of [-12,-8,-4,-1.8,4.7,8.2,12].entries()){
+ const p=view(...ParisSites.local(site,u-2.5,21.9-i%2*2,M))
+ if(p[1]<1||p[1]>110)continue
+ const [a,b]=pt(p),q=F/p[1],h=3.4+i%3*.27
+ add(p,()=>g.drawImage(ParisArt.crown(i,false,night),a-1.36*q,b-h*q,2.72*q,h*q))
+ }
+ continue
+ }
+ slab(-23,0,23,21,'#716c654d')
+ slab(-15,0,15,4,'#25273255')
  for(let k of [-1,1])for(let j=2;j<=6;j++){
- const u=3.2*k*(j-.5)+(pioneer?0:2.5),v=pioneer?15.5:10.5
+ const u=3.2*k*(j-.5),v=15.5
  slab(u,v,u+.13,v+5,'#fffbe2d9')
  }
  for(let i of [-5,-4,-3,3,4,5]){
- const p=view(...ParisSites.local(site,(pioneer?30:0)+i*3.2,pioneer?-90:23,M))
+ const p=view(...ParisSites.local(site,30+i*3.2,-90,M))
  if(p[1]<4||p[1]>100)continue
- const dir=pioneer?1:-1
- const [dx,dz]=normal({dx:-dir*site.s,dz:dir*site.c})
+ const [dx,dz]=normal({dx:-site.s,dz:site.c})
  add(p,()=>vehicle(g,pt,poly,p,dx,dz,55+i,0,night,false,'parked'))
  }
  continue

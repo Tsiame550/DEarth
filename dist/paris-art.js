@@ -340,6 +340,7 @@ function mallModel(site,ring,M){
  const P=(t,y,d=0)=>[x+t*dx+d*dz/L,y,z+t*dz-d*dx/L]
  const wall=(a,b,y,h,c,d=0)=>face(c,P(a,y,d),P(b,y,d),P(b,h,d),P(a,h,d))
  const front=dx<-.65*L&&z>-10
+ if(!pioneer&&front&&Math.abs(x)<10&&L>15)continue
  const n=Math.ceil(L/(front?4.6:15))
  for(let j=0;j<n;j++){
  const a=j/n,b=(j+1)/n,l=a+.07/n,r=b-.07/n
@@ -396,33 +397,52 @@ function mallModel(site,ring,M){
  panel(-.08,.1,5.46,6.21,3.22,'#27272a')
  site.signs.push([at(-4.5,10.1,3.28),at(4.5,10.1,3.28),at(-4.5,12.6,3.28)])
  }else{
- // Raised central canopy, tubular columns and exposed cross-bracing.
- for(let j=-2;j<2;j++){
- const u=j*5
- panel(u,u+5,0,6.9,.32,'#2d3334')
- panel(u,u+5,4.2,5.45,.48,j<0?'#96332b':'#464649')
- panel(u,u+5,5.45,7.6,.48,'#aaa99f')
- for(let i=0;i<4;i++)panel(u+i*1.25,u+i*1.25+.08,0,4.2,.56,'#92887a')
+ // Front plaza. The central mast branches out under a ribbed, rising roof.
+ for(let j=-6;j<6;j++){
+ const u=j*1.6
+ panel(u,u+1.6,0,7.7,.55,'#786d63')
+ panel(u+.06,u+1.54,.18,3.92,.63,j%2?'#354044':'#435055')
+ panel(u+.06,u+1.54,1.12,1.55,.68,'#adb5ae')
+ panel(u,u+1.6,3.92,4.18,.71,'#322e29')
+ panel(u,u+1.6,4.2,6.7,.72,'#b9ad9e')
+ panel(u,u+1.6,6.7,7.78,.8,'#75695c')
+ if(j%4===0)panel(u-.15,u+.15,0,6.7,.9,'#665c52')
  }
- for(let i=-5;i<5;i++){
- const u=i*3
- face(i%2?'#b4b2a6':'#a19f97',at(u,9,0),at(u+3,9,0),at(u+3,10,10),at(u,10,10))
- face(steel,at(u,8.8,0),at(u+.15,8.8,0),at(u+.15,9.8,10),at(u,9.8,10))
+ panel(-4.35,4.35,0,6.8,1,'#c1b8a8')
+ panel(-4,4,.05,4,1.1,'#14232a')
+ for(let i=-3;i<=3;i++){
+ panel(i*1.12-.055,i*1.12+.055,0,4,1.18,'#93938b')
+ if(Math.abs(i)>1)panel(i*1.12-.44,i*1.12+.44,.1,3.95,1.14,'#3b494c')
  }
- for(const d of [3,9.9]){
- panel(-15,15,8.6+d*.1,9+d*.1,d,steel)
- for(let j=-29;j<30;j++)panel(j*.5,j*.5+.24,8.7+d*.1,8.9+d*.1,d+.02,'#8b8d86')
+ for(let i=-4;i<4;i++){
+ const u=i*1.8
+ for(let j=0;j<6;j++){
+ const d=j*2,h=7.6+d*.12
+ face((i+j)%2?'#827569':'#8e8176',at(u,h,d),at(u+1.8,h,d),at(u+1.8,h+.24,d+2),at(u,h+.24,d+2))
+ face(steel,at(u,h-.27,d+.08),at(u+.13,h-.27,d+.08),at(u+.13,h-.03,d+2.08),at(u,h-.03,d+2.08))
  }
- for(const k of [-1,1]){
- const u=k*8
- for(let j=0;j<7;j++){
- const point=(i,h)=>at(u+.61*Math.cos(i*Math.PI/7),h,6+.61*Math.sin(i*Math.PI/7))
- face(['#515a60','#636c72','#707980','#848a8c','#92999a','#a2a8a9','#858e93'][j],point(j,0),point(j+1,0),point(j+1,9.55),point(j,9.55))
  }
- panel(u-.78,u+.78,4.32,4.75,6.7,steel)
- for(let n of [-1,1])brace(u,4.6,u+n*6.8,9.55,6.55,.21,steel)
- brace(k*11,.15,k*12.6,8.9,7.4,.36,'#8f644b')
- panel(k*11-.57,k*11+.57,0,.89,7.5,'#b1a899')
+ for(let d=0;d<=12;d+=2){
+ const h=7.6+d*.12
+ panel(-7.2,7.2,h-.22,h,d,steel)
+ }
+ panel(-7.25,7.25,8.98,9.22,12.05,'#c1b4a5')
+ panel(-5.6,5.6,9.05,9.19,13.3,steel)
+ for(let u of [-5.5,-1.8,1.8,5.5])face(steel,at(u,9,12),at(u+.13,9,12),at(u+.13,9.14,13.3),at(u,9.14,13.3))
+ for(let k of [-1,1]){
+ const a=k*6.6,b=k*17
+ face('#726257',at(a,6.5,0),at(b,6.5,0),at(b,6.8,5),at(a,6.8,5))
+ panel(a,b,6.57,6.87,5.05,'#c5b7a5')
+ brace(8*k,0,7*k,6.65,4.95,.24,steel)
+ brace(8*k,3.6,11*k,6.65,4.93,.14,steel)
+ brace(0,4.35,k*5.55,8.9,9.13,.19,steel)
+ brace(0,4.35,k*3.55,8.27,8.9,.14,steel)
+ }
+ for(let j=0;j<8;j++){
+ const point=(i,h,r)=>at(r*Math.cos(i*Math.PI/8),h,9+r*Math.sin(i*Math.PI/8))
+ for(const [y,Y,r,col] of [[0,2.25,.59,'#a39785'],[2.25,8.6,.32,'#465054']]){
+ face(j<4?col:j<6?'#666561':'#514d48',point(j,y,r),point(j+1,y,r),point(j+1,Y,r),point(j,Y,r))
+ }
  }
  }
  // Separate the roof from the street faces so the entire concave outline
@@ -452,7 +472,7 @@ function mallModel(site,ring,M){
 const ParisSites=(()=>{
  const sites=[
  ['pioneer-mall',27.4781102,-29.3170168,-.7,-108,165,31,'Pioneer Mall'],
- ['maseru-mall',27.4836946,-29.3358976,Math.PI,40,270,-9,'Maseru Mall'],
+ ['maseru-mall',27.4836946,-29.3358976,Math.PI,32,270,1,'Maseru Mall'],
  ['maseru-cathedral',27.494927645,-29.316979415,1.97,60,25,-9,'Our Lady of Victories Cathedral'],
  ['setsoto',27.501338124,-29.311048342,0,0,115,-18,'Setsoto Stadium'],
  ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4,'Basotho Hat'],
