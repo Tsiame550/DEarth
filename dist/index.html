@@ -1,17 +1,23 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DEarth · Digital Earth</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>DEarth · Digital Earth</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#10293e,#030912 75%);color:#f4f8ff;font:15px system-ui;overflow:hidden}
-canvas{display:block;touch-action:none}header,main,aside{position:fixed;left:50%;transform:translateX(-50%);width:min(90vw,460px)}header{top:4vh;z-index:2}b,small{font-size:11px;letter-spacing:3px;color:#99dded}input,button,a{font:inherit;color:inherit;border:1px solid #7892a652;background:#102032;border-radius:13px;padding:12px;text-decoration:none;cursor:pointer}input{width:100%;margin-top:12px;background:#0b1929ed;font-size:16px}input::placeholder{color:#b5c6d7}#results button{width:100%;text-align:left}#results{max-height:40vh;overflow:auto}main{bottom:4vh;background:#0d1c2ce8;border:1px solid #ffffff24;border-radius:22px;padding:17px}h1{font:32px Georgia;margin:6px 0 12px}nav{display:flex;gap:8px;flex-wrap:wrap}nav a:first-child{background:#b4ebed;color:#0b2230;font-weight:600}aside{top:3vh;text-align:right;z-index:3;pointer-events:none}aside button{pointer-events:auto;padding:6px 12px}#pin{position:fixed;background:#fff;color:#112432;font-weight:600;border-radius:20px;padding:4px 10px;transform:translate(-50%,-145%);pointer-events:none}#pin[hidden]{display:none}
-@media(max-height:520px){main{left:10px;transform:none;width:220px;padding:8px}header,aside{left:10px;transform:none;width:220px}h1{font-size:20px}nav a{padding:6px}small{letter-spacing:1px}}
-#pin{pointer-events:auto;cursor:pointer}#credit{position:fixed;right:0;bottom:0;background:#fff;color:#123;font-size:11px;padding:3px}#credit a{background:none;border:0;padding:0;text-decoration:underline}
-.detail main{bottom:26px;padding:9px 12px}.detail h1,.detail small{display:none}.detail nav a{padding:8px;font-size:13px}.detail header b{background:#102032;padding:5px;border-radius:8px}.detail aside button{min-height:38px}
-#hint{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#102032;color:white;border-radius:10px;padding:7px;font-size:12px;pointer-events:none}
-#scene{position:fixed;bottom:102px;left:50%;transform:translateX(-50%);white-space:nowrap}#scene button{padding:9px;font-size:13px}#scene button:active{background:#376270}
-@media(max-height:520px){#scene{bottom:12px;left:auto;right:10px;transform:none}}
+canvas{display:block;touch-action:none}header,footer,#hint{position:fixed;left:50%;transform:translateX(-50%);width:min(90vw,432px)}
+header{top:max(20px,env(safe-area-inset-top));z-index:2}button,input{color:inherit;font:inherit;background:none;border:0}button{cursor:pointer}
+.search,aside,#results:not(:empty){background:#0b1929ef;border:1px solid #ffffff26;box-shadow:0 6px 25px #0002;border-radius:24px}
+.search{display:flex;align-items:center;padding:0 17px;gap:12px}.search b{letter-spacing:1px;font-size:14px;color:#abecf4}.search:focus-within{border-color:#abecf4}
+input{width:100%;min-width:0;height:48px;outline:0;font-size:16px}input::placeholder{color:#c4d0de}
+#results{margin-top:6px;max-height:50vh;overflow:auto}#results:not(:empty){padding:8px}#results button{display:block;text-align:left;width:100%;padding:12px;border-radius:15px}#results button:hover,#results button:focus,aside button:active{background:#ffffff20}
+aside{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(46px,env(safe-area-inset-bottom));display:grid}
+aside button{width:44px;height:44px;font-size:22px;border-radius:50%}aside button+button{border-top:1px solid #ffffff25}
+#pin{position:fixed;background:#fff;color:#112432;font-weight:600;border-radius:20px;padding:5px 11px;transform:translate(-50%,-145%)}
+#credit{position:fixed;right:0;bottom:0;background:#fffffff2;color:#123;font-size:11px;padding:4px}#credit a{color:inherit}
+footer,#hint{text-align:center;pointer-events:none;font-size:13px;bottom:9%;color:#c5d8e4}footer{width:65vw}.detail footer{display:none}
+#hint{bottom:30px;background:#102032;border-radius:24px;padding:7px;width:max-content;max-width:80vw}
 </style>
-<canvas aria-label="Drag to rotate Earth. Pinch to zoom."></canvas><button id=pin hidden></button><div hidden id=hint role=status></div><div hidden id=credit>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
-<header><b>DEarth</b><input type=search placeholder="Find a city or Paris street" aria-label="Find a city" autocomplete=off><div id=results></div></header>
-<aside><button id=home>Paris</button> <button id=less aria-label="Zoom out">−</button> <button id=more aria-label="Zoom in">+</button></aside>
-<div hidden id=scene><button id=eiffel>Eiffel</button> <button id=pitch>2D</button> <button id=light>Night</button> <button id=rain>Rain</button> <button id=motion>Pause</button></div><main><small id=kind>CITY 01 · IN PROGRESS</small><h1 id=city>Paris, France</h1><nav><a href="districts.html">Districts</a><a href="tower.html#city">Landmarks</a></nav></main>
-<noscript>Open this file in a browser with JavaScript enabled.</noscript>
-<script src="places.js"></script><script src="city.js"></script><script src="earth.js"></script></html>
+<canvas aria-label="Drag to rotate or move. Pinch to zoom."></canvas><button id=pin hidden></button>
+<header><div class=search><b>DEarth</b><input aria-label="Find a city or Paris street" type=search placeholder="Search Earth" autocomplete=off></div><div id=results></div></header>
+<aside><button id=more aria-label="Zoom in">+</button><button id=less aria-label="Zoom out">−</button></aside>
+<footer>Drag to spin · Pinch to zoom<br>Tap a city to explore</footer>
+<div hidden id=hint role=status></div><div hidden id=credit><a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+<noscript>Open this site in a browser with JavaScript enabled.</noscript>
+<script src="places.js"></script><script src="vendor/world-tiles.js"></script><script src="city.js"></script><script src="earth.js"></script></html>

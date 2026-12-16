@@ -4,10 +4,10 @@ const ui={canvas:{setPointerCapture(){},getContext:()=>new Proxy({createRadialGr
 Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
 eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
 frame()
-for(let i=0;i<16;i++){$('#more').onclick();frame()}
-assert.equal(level,19);assert(detail);assert.equal(mx,paris[2]/360+.5)
-$('#home').onclick();frame();assert(!detail)
-pin.onclick();frame(performance.now()+1700);assert.equal(level,18)
+for(let i=0;i<20;i++){$('#more').onclick();frame()}
+assert.equal(level,20);assert(detail);assert.equal(mx,paris[2]/360+.5)
+document.onkeydown({key:'Escape'});frame();assert(!detail)
+pin.onclick();frame(performance.now()+2800);assert.equal(level,18.5)
 for(let i=0;i<16;i++){$('#less').onclick();frame()}
 assert(!detail)
 canvas.onpointerdown({pointerId:1,clientX:100,clientY:200})

@@ -1,6 +1,6 @@
 import gzip,json,pathlib
 root=pathlib.Path('dist')
-for item in ['index.html','tower.html','paris-live.js','quick.html','districts.html']:
+for item in ['index.html','tower.html','paris-live.js','quick.html','districts.html','earth.js','vendor/world-tiles.js']:
  assert (root/item).stat().st_size>0
 tiles=list((root/'atlas').glob('*.gz'))
 assert len(tiles)==77

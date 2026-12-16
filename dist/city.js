@@ -1,17 +1,21 @@
 // Coordinates are in 4096-unit zoom-14 tiles. One local unit is about 39 cm.
-const ParisCity=(()=>{
-const T=4096,M=.393,A=0,cache=new Map(),pending=new Set(),errors=new Map()
+const LivingCity=(()=>{
+let M=.393
+const T=4096,A=0,cache=new Map(),pending=new Set(),errors=new Map()
 let scheduled,night=false,rain=false,motion=true,tilt=true,active=false
 const project=(lon,lat)=>[((lon+180)/360*16384-8295)*T,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T]
 function key(i,j){return i>=0&&i<5&&j>=0&&j<3?''+i+j:(i+8295)+'_'+(j+5635)}
 async function load(id){
- if(pending.has(id)||pending.size>=4||Date.now()-(errors.get(id)||0)<15000)return
+ if(cache.has(id)||pending.has(id)||pending.size>=4||Date.now()-(errors.get(id)||0)<15000)return
  pending.add(id)
  try{
+ const [i,j]=id.includes('_')?id.split('_').map((n,k)=>Number(n)-[8295,5635][k]):[+id[0],+id[1]]
+ let data
+ if(i>=-2&&i<=8&&j>=-2&&j<=4){
  const response=await fetch('atlas/'+id+'.gz')
  if(!response.ok)throw Error(response.status)
- const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
- const [i,j]=id.includes('_')?id.split('_').map((n,k)=>Number(n)-[8295,5635][k]):[+id[0],+id[1]]
+ data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ }else data=await WorldTiles.load(i+8295,j+5635)
  const tile=[]
  for(let [k,v,...rings] of data){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
@@ -45,11 +49,11 @@ function street(g,f,time){
  let phase=(time+seed%37+i*5.1)%(period+(walk?1:3))
  let d=Math.min(phase/period,1)*(L-8)+4
  g.save()
- if(along(g,a,d,walk?.6:f.v*.46)){
+ if(along(g,a,d,walk?(f.side||.6):f.v*.46)){
  if(walk){
  let stride=phase<period?Math.sin(time*8+seed):0
- dot(g,stride,1,.55,'#212c34');dot(g,-stride,-1,.55,'#212c34')
- dot(g,0,0,1.7,['#e66837','#335979','#6e526e'][seed%3]);dot(g,.1,0,.88,'#e1ae83')
+ dot(g,stride,.7,.62,'#212c34');dot(g,-stride,-.7,.62,'#212c34');g.translate(0,-1)
+ dot(g,0,0,1.7,['#e66837','#335979','#6e526e'][seed%3]);dot(g,.1,-.65,.94,'#e1ae83')
  }else{
  g.fillStyle='#3336';g.fillRect(-4,-2,11,5)
  g.fillStyle=['#23405c','#a84639','#dbad46','#f9faf8','#556677'][(seed+i)%5];g.fillRect(-5,-2.3,10,4.6)
@@ -80,6 +84,17 @@ function boats(g,time){
  }
 }
 const [ex,ey]=project(2.2945,48.85826)
+function jets(g,time,pitch){
+ const jet=(x,z,d,h,i)=>{
+ for(let j=0;j<18;j++){
+ const t=(time*.53+i*.037+j/18)%1,v=z+d*t
+ dot(g,ex+(.68*x+.733*v)/M,ey+(.68*v-.733*x-4*h*t*(1-t)*Math.sqrt(1-pitch*pitch)/pitch)/M,.93,'#e8fdffec')
+ }}
+ for(let i=0;i<20;i++){
+ jet(2+i*.99,-501,38,7.6,i)
+ jet(i%2?3:19,-421-8*Math.floor(i/2),1.2,4+i*.25,i)
+ }
+}
 function tower(g,pitch){
  g.save();g.translate(ex,ey);g.scale(1/M,1/M)
  let rise=Math.sqrt(1-pitch*pitch)/pitch
@@ -108,18 +123,23 @@ function tower(g,pitch){
 }
 function render(ctx,w,h,mx,my,level){
  active=true
+ M=.597164/Math.cosh(Math.PI*(1-2*my))
  const x=(mx*16384-8295)*T,y=(my*16384-5635)*T,z=2**(level-18),pitch=tilt?Math.max(.62,1-(level-15)*.12):1
  const rx=w/2/z+15,ry=h/2/z/pitch+290,tiles=[],missing=[]
- if(level<15||x< -2*T||x>=9*T||y< -2*T||y>=5*T)return false
+ if(level<15||(typeof autoFlight!=='undefined'&&autoFlight===flight&&level<17))return false
  for(let i=Math.floor((x-rx)/T);i<=Math.floor((x+rx)/T);i++)
  for(let j=Math.floor((y-ry)/T);j<=Math.floor((y+ry)/T);j++){
- if(i< -2||i>8||j< -2||j>4)return false
+ if(j+5635<0||j+5635>=16384)return false
  let id=key(i,j),tile=cache.get(id)
  if(tile){tiles.push(tile);cache.delete(id);cache.set(id,tile)}
  else missing.push(id)
  }
  if(missing.length+tiles.length>18)return false
- if(missing.length){missing.forEach(load);return false}
+ if(missing.length){
+ if(level<16&&missing.length>6)return false
+ missing.forEach(load);return false
+ }
+ if(!tiles.some(t=>t.length))return false
  const time=motion?performance.now()/1000-paused:stopped
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
@@ -150,7 +170,14 @@ function render(ctx,w,h,mx,my,level){
  if(f.v===2&&z<.24)continue
  path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':f.v>8?'#a59f94':'#bdb8ad';g.stroke()
  }
- if(z>=.25)for(let k of ['s','j'])for(let f of groups[k])street(g,f,time)
+ if(z>=.25&&Math.abs(ex-850-x)<rx+200&&Math.abs(ey-820-y)<ry+200)jets(g,time,pitch)
+ if(z>=.25)for(let k of ['s','j'])for(let f of groups[k]){
+ street(g,f,time)
+ if(z>=.7&&k==='s'&&f.v>=6&&f.v<=10&&f.rings.length===1){
+ const side={...f,v:2,side:f.v/(2*M)+1.6}
+ street(g,side,time+3)
+ }
+ }
  let buildings=groups.b.filter(f=>!(f.v>=58&&f.l>ex-215&&f.r<ex+215&&f.t>ey-215&&f.b<ey+215)&&(f.r-f.l+f.b-f.t)*z>3)
  for(let f of buildings){f.depth=(f.l+f.r)*s+(f.t+f.b)*c;f.height=Math.min(f.v,220)/M*Math.sqrt(1-pitch*pitch)/pitch}
  if(pitch<1){
@@ -200,16 +227,12 @@ function render(ctx,w,h,mx,my,level){
  }
  return true
 }
-function toggle(id,action){document.getElementById(id).onclick=e=>{e.target.textContent=action();refresh()}}
-toggle('light',()=> (night=!night)?'Day':'Night')
-toggle('rain',()=> (rain=!rain)?'Clear':'Rain')
 let paused=0,stopped=0
-toggle('motion',()=>{
- if(motion)stopped=performance.now()/1000-paused
- else paused=performance.now()/1000-stopped
- motion=!motion
- return motion?'Pause':'Play'
-})
-toggle('pitch',()=> (tilt=!tilt)?'2D':'3D')
-return {render,stop(){active=false;clearTimeout(scheduled)}}
+return {render,prepare(lon,lat){const [x,y]=project(lon,lat);load(key(Math.floor(x/T),Math.floor(y/T)))},stop(){active=false;clearTimeout(scheduled)},settings(mode){
+ if(mode==='night'||mode==='day')night=mode==='night'
+ if(mode==='rain'||mode==='clear')rain=mode==='rain'
+ if(mode==='pause'&&motion){stopped=performance.now()/1000-paused;motion=false}
+ if(mode==='play'&&!motion){paused=performance.now()/1000-stopped;motion=true}
+ refresh()
+}}
 })()

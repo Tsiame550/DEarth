@@ -1,16 +1,16 @@
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),pin=$('#pin'),input=$('input'),list=$('#results')
 const rad=Math.PI/180,paris=places.find(p=>p[0]==='Paris'&&p[1]==='France')
-const models=new Map([['Paris, France',[['Central Paris','districts.html'],['Landmarks','tower.html#city']]]])
+
 let lon=5,lat=26,zoom=1,current=paris,tex,w,h,cx,cy,r,queued=false,flight=0
 const surface=document.createElement('canvas'),sc=surface.getContext('2d'),photo=new Image()
 photo.onload=()=>{surface.width=2048;surface.height=1024;sc.drawImage(photo,0,0,2048,1024);tex=sc.getImageData(0,0,2048,1024).data;refresh()}
-photo.onerror=()=>{$('#kind').textContent='Surface unavailable · Select a view'}
+photo.onerror=()=>{hint('Surface unavailable · Search for a city')}
 photo.src='earth.jpg'
 function refresh(){if(!queued){queued=true;requestAnimationFrame(render)}}
-function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight;cx=w*(h<521?.71:.5);cy=h*.46;refresh()}
+function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight;cx=w*.5;cy=h*.5;refresh()}
 function render(){
  queued=false
- r=Math.min(w*(h<521?.255:.445),h*(h<521?.41:.274))*zoom
+ r=Math.min(w*.445,h*.39)*zoom
  if(detail)return renderMap()
  ctx.clearRect(0,0,w,h)
  for(let i=1;i<310;i++){ctx.fillStyle='rgba(200,230,255,'+(.13+.4*(i%7)/7)+')';ctx.fillRect((i*1931.39)%w,(i*i*19.71)%h,1.25,1.25)}
@@ -39,15 +39,11 @@ function render(){
 }
 function choose(p,animate=true){
  if(detail)leaveMap();focused=true;current=p;input.value='';list.replaceChildren();input.blur()
- let label=p[0]+', '+p[1],links=models.get(label)||[]
- $('#city').textContent=label;$('#kind').textContent=links.length?'CITY 01 · IN PROGRESS':'WORLD MAP · BASE COVERAGE'
- let nav=$('nav');nav.replaceChildren()
- for(let [title,url] of [...links,['Map','globe.html#place='+places.indexOf(p)]]){
- let a=document.createElement('a');a.href=url;a.textContent=title;nav.append(a)}
+ input.placeholder=animate?p[0]+', '+p[1]:'Search Earth'
  if(!animate)return
  let id=++flight,start=performance.now(),l=lon,m=lat,d=((p[2]-lon)%360+540)%360-180
  function step(t){if(id!==flight)return
- let q=Math.min(1,(t-start)/780),f=q*q*(3-2*q);lon=l+d*f;lat=m+(p[3]-m)*f;zoom=1;refresh();if(q<1)requestAnimationFrame(step)}
+ let q=Math.min(1,(t-start)/780),f=q*q*(3-2*q);lon=l+d*f;lat=m+(p[3]-m)*f;zoom=1;refresh();if(q<1)requestAnimationFrame(step);else descend()}
  requestAnimationFrame(step)
 }
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -56,7 +52,11 @@ let roads=[]
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
- for(const [name,lng,latitude] of [['Eiffel Tower · Tour Eiffel',2.2945,48.85826],['Notre-Dame',2.3499,48.853],['Louvre',2.3364,48.8606],['Arc de Triomphe',2.295,48.8738],['Sacré-Cœur',2.343,48.8865]]){
+ if(detail&&typeof LivingCity!=='undefined'&&['night','day','rain','clear','pause','play'].includes(q)){
+ let b=document.createElement('button');b.textContent='Scene · '+q
+ b.onclick=()=>{LivingCity.settings(q);list.replaceChildren();input.value='';input.blur()};list.append(b);found++
+ }
+ for(const [name,lng,latitude] of [['Eiffel Tower · Tour Eiffel',2.2945,48.85826],['Trocadéro · Fountains',2.28996,48.86118],['Notre-Dame',2.3499,48.853],['Louvre',2.3364,48.8606],['Arc de Triomphe',2.295,48.8738],['Sacré-Cœur',2.343,48.8865]]){
  if(q.length>=2&&norm(name).includes(q)){
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
  }}
@@ -72,7 +72,7 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  }
  if(!found)list.textContent='No match in this place index.'}
 input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='Escape')list.replaceChildren()}
-let detail=false,focused=true,level=4,mx=0,my=0
+let autoFlight=-1,detail=false,focused=true,level=4,mx=0,my=0
 const tiles=new Map(),points=new Map()
 const wrap=u=>u-Math.floor(u),limit=v=>Math.max(0,Math.min(1,v))
 const merc=degrees=>limit(.5-Math.asinh(Math.tan(Math.min(85.0511,Math.max(-85.0511,degrees))*rad))/(2*Math.PI))
@@ -80,21 +80,23 @@ function hint(text){$('#hint').textContent=text;$('#hint').hidden=!text}
 function enterMap(lng,latitude,z){
  flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
  document.body.classList.add('detail');$('#credit').hidden=false
- $('#home').textContent='Earth';pin.hidden=true;refresh()
+ pin.hidden=true;refresh()
 }
 function leaveMap(){
- if(typeof ParisCity!=='undefined')ParisCity.stop()
- $('#scene').hidden=true
+ if(typeof LivingCity!=='undefined')LivingCity.stop()
+
  flight++;detail=false;lon=(mx-.5)*360;lat=Math.atan(Math.sinh(Math.PI*(1-2*my)))/rad;zoom=1.8;focused=false
- document.body.classList.remove('detail');$('#credit').hidden=true;$('#home').textContent='Paris';hint('');refresh()
+ document.body.classList.remove('detail');$('#credit').hidden=true;input.placeholder='Search Earth';hint('');refresh()
 }
 function renderMap(){
- const city=typeof ParisCity!=='undefined'&&ParisCity.render(ctx,w,h,mx,my,level)
- $('#scene').hidden=!city
+ const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
+
  if(city){hint('');return}
- let z=Math.floor(level),count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
+ const flying=autoFlight===flight
+ const z=flying?(level<10?4:level<15?10:16):Math.min(19,Math.floor(level))
+ let count=2**z,size=256*2**(level-z),X=mx*count,Y=my*count
  let visible=0,failed=false
- ctx.fillStyle='#13283c';ctx.fillRect(0,0,w,h)
+
  for(let j=Math.max(0,Math.floor(Y-h/2/size));j<Math.min(count,Y+h/2/size);j++){
  for(let i=Math.floor(X-w/2/size);i<X+w/2/size;i++){
  let col=(i%count+count)%count,key=z+'/'+col+'/'+j
@@ -110,44 +112,65 @@ function renderMap(){
  for(let k=0;k<=z;k++){
  let f=2**k,img=k?tiles.get((z-k)+'/'+Math.floor(col/f)+'/'+Math.floor(j/f)):tile
  if(img?.naturalWidth){
+ if(!visible){ctx.fillStyle="#13283c";ctx.fillRect(0,0,w,h)}
  let sw=img.naturalWidth/f
  ctx.drawImage(img,col%f*sw,j%f*sw,sw,sw,x,y,size+.6,size+.6)
  visible++;break
  }}
  }}
- hint(failed?'Some tiles unavailable · Try Map or Districts':!visible?'Loading streets…':level===19?'Maximum street detail':'')
+ hint(failed?'Some map tiles are unavailable':!visible?'Loading streets…':'')
 }
 function scale(n,px=w/2,py=h/2){
  if(!Number.isFinite(n)||n<=0)return
  flight++
  if(detail){
- let next=Math.min(19,level+Math.log2(n))
+ let next=Math.min(20,level+Math.log2(n))
  if(next<3)return leaveMap()
  let delta=(2**(-level)-2**(-next))/256
  mx=wrap(mx+(px-w/2)*delta);my=limit(my+(py-h/2)*delta);level=next
  }else{
  zoom=Math.max(.7,zoom*n)
  if(zoom>=2.4){
- if(focused)enterMap(current[2],current[3],6)
+ const u=(px-cx)/r,v=(cy-py)/r
+ if(Math.hypot(u,v)<1&&(px!==w/2||py!==h/2)){
+ const a=lat*rad,d=Math.sqrt(1-u*u-v*v)
+ enterMap(lon+Math.atan2(u,Math.cos(a)*d-Math.sin(a)*v)/rad,Math.asin(Math.cos(a)*v+Math.sin(a)*d)/rad,4)
+ }else if(focused)enterMap(current[2],current[3],4)
  else enterMap(lon,lat,4)
  }}
  refresh()
 }
 function descend(){
- enterMap(current[2],current[3],15)
- let id=flight,start=performance.now()
+ input.placeholder=current[0]+', '+current[1]
+ if(typeof LivingCity!=='undefined')LivingCity.prepare(current[2],current[3])
+ const start=performance.now(), id=++flight
+ autoFlight=id
+ const l=lon,m=lat,d=((current[2]-lon)%360+540)%360-180
+ const initial=zoom
  function approach(t){
- if(id!==flight||!detail)return
- let p=Math.min(1,(t-start)/1600)
- level=15+3*p*p*(3-2*p);refresh()
- if(p<1)requestAnimationFrame(approach)
+ if(id!==flight)return
+ let p=Math.max(0,Math.min(1,(t-start)/2700))
+ if(p<.3){
+ const k=p/.3;lon=l+d*k;lat=m+(current[3]-m)*k;zoom=initial+(3-initial)*k
+ }else{
+ if(!detail){detail=true;mx=wrap(current[2]/360+.5);my=merc(current[3]);pin.hidden=true
+ document.body.classList.add('detail');$('#credit').hidden=false}
+ let k=(p-.3)/.7;level=4+14.5*(1-(1-k)**1.65)
+ }
+ if(p===1)autoFlight=-1;refresh();if(p<1)requestAnimationFrame(approach)
  }
  requestAnimationFrame(approach)
 }
 pin.onclick=descend
 $('#more').onclick=()=>scale(detail?2:1.55)
 $('#less').onclick=()=>scale(detail?.5:1/1.55)
-$('#home').onclick=()=>detail?leaveMap():choose(paris)
+canvas.ondblclick=e=>scale(2,e.clientX,e.clientY)
+document.onkeydown=e=>{
+ if(e.target===input)return
+ if(e.key==='+'||e.key==='=')scale(2)
+ if(e.key==='-')scale(.5)
+ if(e.key==='Escape'&&detail)leaveMap()
+}
 canvas.onpointerdown=e=>{flight++;list.replaceChildren();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
 canvas.onlostpointercapture=e=>{points.delete(e.pointerId);refresh()}
 canvas.onpointermove=e=>{
@@ -158,7 +181,7 @@ canvas.onpointermove=e=>{
  scale(dist(e)/Math.max(1,dist(o)),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2)
  }else{
  let dx=e.clientX-o.clientX,dy=e.clientY-o.clientY
- if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size)}
+ if(detail){let size=256*2**level;mx=wrap(mx-dx/size);my=limit(my-dy/size);input.placeholder='Search Earth'}
  else{if(dx||dy)focused=false;lon-=dx/r/rad;lat=Math.max(-90,Math.min(90,lat+dy/r/rad))}
  refresh()
  }
@@ -170,5 +193,3 @@ if(typeof location!=='undefined'){
  if(location.hash==='#paris')descend()
  if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)
 }
-
-$('#eiffel').onclick=()=>enterMap(2.2945,48.85826,16.7)
