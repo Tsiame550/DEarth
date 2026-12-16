@@ -34,3 +34,18 @@ const away=layers(1),toward=layers(-1)
 assert(away.indexOf('#251b16')>away.indexOf('#b87550'))
 assert(toward.indexOf('#251b16')<toward.lastIndexOf('#b87550'))
 console.log('Passed lane continuity, travel direction, vehicle faces, and pedestrian depth ordering')
+// A forward thigh used to be painted over the shirt as its depth changed.
+// Capture the two thigh strokes, the trouser waist and the coat at each pose.
+for(const [action,speed] of [['walk',1.25],['run',2.35],['commute',1.14],['sit',0]]){
+ for(let heading=0;heading<8;heading++)for(let frame=0;frame<48;frame++){
+ const events=[]
+ const g=new Proxy({
+ stroke(){if(Math.abs(this.lineWidth-.096*1.75)<1e-6)events.push('thigh')},
+ quadraticCurveTo(){events.push(this.fillStyle==='#736454'?'waist':'coat')}
+ },{get:(o,k)=>o[k]??(()=>{})})
+ const a=heading*Math.PI/4
+ walk(g,0,0,48,3,frame/36,Math.sin(a),Math.cos(a),1,speed,action)
+ assert.deepEqual(events,['thigh','thigh','waist','coat'],action+' '+heading+' '+frame)
+ }
+}
+console.log('Passed trouser and shirt layering in 1,536 pedestrian poses')

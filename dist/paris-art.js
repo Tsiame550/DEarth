@@ -195,9 +195,24 @@ function walker(g,u,v,q,seed,time,dx,dz,stretch=1,speed=1.25,action="walk"){
  g.scale(q*stretch*stature,q*stature)
  g.fillStyle='#19162135';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
  g.fillStyle='#15152145';g.beginPath();g.ellipse(0,0,.22,.04,0,0,Math.PI*2);g.fill()
- StreetHuman.human({part,limb},seed,action,time,speed,q>34)
- // Positive depth points away. Paint the far side first so hair hides a receding face.
- shape.sort((a,b)=>b[0]-a[0]);for(const [,draw] of shape)draw()
+ function paintLayer(){
+ // Positive depth points away. Sort within each clothing layer.
+ shape.sort((a,b)=>b[0]-a[0])
+ for(const [,draw] of shape)draw()
+ shape.length=0
+ }
+ function finishLegs(sway,hips,pant){
+ paintLayer()
+ // Follow the same pelvis anchor as the thigh joints. The hem covers the upper edge.
+ const [x,y]=project([sway,hips,0])
+ const r=Math.hypot(.18*dz,.13*dx)
+ g.fillStyle=color(pant)
+ g.beginPath();g.moveTo(x-r,y-.05);g.lineTo(x+r,y-.05)
+ g.lineTo(x+r,y+.086)
+ g.quadraticCurveTo(x,y+.157,x-r,y+.086);g.closePath();g.fill()
+ }
+ StreetHuman.human({part,limb,finishLegs},seed,action,time,speed,q>34)
+ paintLayer()
  g.restore()
 }
 

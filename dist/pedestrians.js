@@ -7,7 +7,7 @@ const dark=0x1e2328,white=0xe8e2d5
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 const gesture=(t,a,b)=>smooth((t-a)*1.5)*smooth((b-t)*1.7)
 const mix=(p,q,f)=>p.map((a,i)=>a+(q[i]-a)*f)
-export function human({part,limb},id,action,t,speed,detail){
+export function human({part,limb,finishLegs},id,action,t,speed,detail){
  const skin=tones[id%tones.length],shirt=action==='work'?0x29526a:action==='commute'?0x303e51:coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
  const seated=action==='sit'||action==='coffee'
  const running=action==='run',moving=speed>0
@@ -33,8 +33,6 @@ export function human({part,limb},id,action,t,speed,detail){
  const turn=.14*Math.sin(t*.91+id)+chat*.18
  const tilt=photo*.17+chat*.048*Math.sin(t*4)-look*.20-drink*.14
  part('shade',0x27262c,-.2,.011,-.18,.44,1,.265,0,-.7)
- part('oval',pant,sway,hips-.015,0,.175*clothesWidth,.125,.12)
- part('coat',shirt,sway,hips-.047,0,clothesWidth,1,1,lean)
  // Each planted ankle travels backwards in body coordinates during stance.
  // A two-link solve keeps the knee bent toward the direction of travel.
  for(const side of [-1,1]){
@@ -58,6 +56,10 @@ export function human({part,limb},id,action,t,speed,detail){
   part('oval',shoe,ankle[0],.069+lift,fwd+.054,.067,.058,.14,roll)
   if(detail)part('oval',id%2?0x544a40:white,ankle[0],.025+lift,fwd+.056,.069,.021,.141,roll)
  }
+ // The street renderer composites both legs under a single trouser waist.
+ if(finishLegs)finishLegs(sway,hips,pant)
+ else part('oval',pant,sway,hips-.015,0,.175*clothesWidth,.125,.12)
+ part('coat',shirt,sway,hips-.047,0,clothesWidth,1,1,lean)
  limb([sway,shoulder,lean*.4],[sway,head-.06,lean*.53],.065,skin)
  const hz=lean*.56+.022
  part('face',skin,sway,head,hz,1,1,1,tilt,turn)
