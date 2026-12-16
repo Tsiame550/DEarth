@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict')
 const widget=()=>({style:{},append(){},blur(){},replaceChildren(){}})
 const ui={canvas:{setPointerCapture(){},getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})}}
 Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
-eval(fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
+eval(fs.readFileSync('dist/paris-art.js','utf8')+';'+fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
 frame()
 assert(!pin.hidden&&!secondPin.hidden)
 const near=(a,b)=>assert(Math.abs(a-b)<1e-9,a+' vs '+b)
@@ -33,7 +33,7 @@ list.replaceChildren=()=>options.length=0
 input.value='Maseru';input.oninput();options[0].onclick();land()
 near(mx,tx);near(my,ty)
 maseruNames=require('./dist/maseru/names.json').map(a=>[...a,norm(a[1])])
-for(const name of ['Kingsway','Basotho Hat','Maseru Bridge']){
+for(const name of ['Kingsway','Basotho Hat','Maseru Bridge','Setsoto Stadium','Our Lady of Victories Cathedral']){
  input.value=name;input.oninput();options[0].onclick()
  assert(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)
 }

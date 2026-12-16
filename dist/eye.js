@@ -602,7 +602,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='basotho-hat'?19:45)){
  const [X,Y]=ParisSites.local(site,site.offset,site.d,M)
  camera={x:X,y:Y,a:Math.atan2(site.x-X,Y-site.y),M}
- aim=site.id==='louvre'?.04:site.id==='basotho-hat'?.045:.105
+ aim=site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
  }
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
@@ -875,7 +875,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
- if(site.id==='arc'||site.id==='basotho-hat')continue
+ if(site.id==='arc'||site.maseruName)continue
  const z=site.id==='louvre'?35:site.id==='montmartre'?51:88
  const visitor=(u,v,id,speed,action,dx,dz)=>{
  const p=view(...ParisSites.local(site,u,v,M))
@@ -1082,7 +1082,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  queue.push([center[1]-site.r*.6,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
  return p[1]>.5?[...pt(p,h),p[1]]:null
- },1)])
+ },1,(x,y)=>view(x,y)[1])])
  }
  queue.sort((a,b)=>b[0]-a[0])
  // Walk front to back to exclude completely occluded wall spans.

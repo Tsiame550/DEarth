@@ -104,6 +104,13 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
 
  if(q.length>=3&&q!=='maseru'){
  const local=q.replace(/^maseru /,'').replace(/ road$/,'')
+ if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
+ if(!name||name==='Basotho Hat')continue
+ if(local.length<3||!norm(name).includes(local))continue
+ const b=document.createElement('button');b.textContent=name+' · Maseru'
+ b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18)}
+ list.append(b);found++
+ }
  if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){
  const b=document.createElement('button');b.textContent=name+' · Maseru area'
  b.onclick=()=>{choose(maseru,false);input.placeholder=name+' · Maseru';enterMap(x,y,type==='area'?16.5:18)}
@@ -350,7 +357,7 @@ onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
  if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
- if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.id==='basotho-hat'?maseru:paris,false);input.placeholder=site.id==='basotho-hat'?'Basotho Hat · Maseru':'Paris, France';enterMap(site.lon,site.lat,18);setEye(true)}
+ if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+' · Maseru':'Paris, France';enterMap(site.lon,site.lat,18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris'){choose(paris,false);descend()}

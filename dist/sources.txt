@@ -95,3 +95,10 @@ Terrain tiles © Mapzen and contributors, including SRTM elevation data courtesy
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 The elevation samples inform hill shading and the distant skyline. The street surface is locally flat.
+
+Maseru landmark models
+The cathedral and stadium are located from the church polygon and the four grandstand polygons in OpenFreeMap tile 14/9443/9588. The hat shop uses tile 14/9442/9588. Historical exterior references consulted for modelling, with no photographs embedded
+https://commons.wikimedia.org/wiki/File:Roman_Catholic_Archdiocese_of_Maseru.jpg
+https://commons.wikimedia.org/wiki/File:Setsoto-Stadium_Lesotho.jpg
+https://commons.wikimedia.org/wiki/File:BasothoHatShop.jpg
+Heights, architectural details, plantings, stand profiles, track and field dimensions are estimated. The models may differ from current conditions.

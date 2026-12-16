@@ -41,3 +41,5 @@ At street level, pedestrians within 13 metres with at least 23 pixels per metre 
 Use /#maseru for the city centre, /#kingsway for the road and /#basotho-hat for street level. The globe and city share geographic coordinates. The hosted local layer covers approximately 10.7 km on each side, including part of South Africa. See dist/sources.txt for mapping and elevation limits.
 
 Run node check-maseru.cjs from the repository root to check globe alignment, navigation, search and tile integrity. To rebuild the hosted data, install mapbox-vector-tile, Shapely and Pillow. Supply an input folder containing OpenFreeMap planet zoom 14 tiles named X_Y.pbf (X 9440–9444, Y 9586–9590) and Mapzen Terrarium zoom 12 tiles named X_Y.png (X 2360–2361, Y 2396–2397). Run python3 maseru.py INPUT_FOLDER.
+
+Maseru landmark views are available via /#maseru-cathedral, /#setsoto and /#basotho-hat. Run node check-sites.cjs to verify the replacement of the corresponding map polygons and the projected geometry.

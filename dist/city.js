@@ -374,6 +374,7 @@ function render(ctx,w,h,mx,my,level){
  g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fffdf6';g.fillStyle='#203a3b'
  const rank={district:0,landmark:1,station:1,hospital:2,park:3,area:4,school:5,library:6,metro:7,bus:8,cafe:9,shop:10,grocery:11,restaurant:12}
  const labels=groups.poi.filter(f=>rank[f.type]<=(level<16?4:level<17?6:level<18?8:12))
+ for(const site of groups.sites)if(site.maseruName&&!labels.some(f=>f.name===site.maseruName))labels.push({type:'landmark',name:site.maseruName,l:site.x,t:site.y})
  labels.sort((a,b)=>rank[a.type]-rank[b.type]||Math.abs(a.l-x)+Math.abs(a.t-y)-Math.abs(b.l-x)-Math.abs(b.t-y))
  for(const f of labels){
  const u=(f.l-x)*z+w/2,v=(f.t-y)*z*pitch+h/2

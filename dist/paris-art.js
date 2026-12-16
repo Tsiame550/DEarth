@@ -292,22 +292,33 @@ function basothoHat(site,ring,M){
  const section=(a,b,y,Y,palette)=>{
  for(let j=0;j<n;j++)face(palette[j%palette.length],vertex(j,a,y),vertex(j+1,a,y),vertex(j+1,b,Y),vertex(j,b,Y))
  }
- section(R,R,3.22,3.58,['#59402d'])
- const radius=t=>R*(1-t)*(.99-.14*t)+.36*t
- for(let j=0;j<12;j++){
- const u=j/12,v=(j+1)/12
- section(radius(u),radius(v),3.58+h*u,3.58+h*v,
- j===1||j===7?['#725034','#69452a']:['#b08a56','#bd975f','#ad844c','#c09d64','#b89053'])
+ const thatch=['#6a6255','#736c60','#797064','#70695d','#696459','#7b7367','#756e63']
+ section(R,R,3.22,3.46,['#433b33'])
+ section(R,R*.9,3.46,5.42,thatch)
+ if(!main){section(R*.9,0,5.42,8.8,thatch);return}
+ // Recessed upper gallery between the two thatched eaves.
+ section(R*.9,R*.88,5.42,5.74,['#3c3736'])
+ section(R*.88,R*.79,5.74,5.92,['#948878'])
+ section(R*.73,R*.73,5.92,8.15,['#272829','#424039','#3c4140'])
+ section(R*.735,R*.735,7,7.09,['#987959'])
+ for(let j=0;j<n;j+=3){
+ const post=(i,y)=>vertex(i,R*.756,y)
+ face('#d8c6a8',post(j,5.85),post(j+.24,5.85),post(j+.24,8.2),post(j,8.2))
  }
- section(.36,0,h+3.58,h+3.82,['#59412c'])
- if(!main)return
+ section(R*.76,R*.76,8.1,8.32,['#453b31'])
+ for(let j=0;j<8;j++){
+ const r=t=>R*.76*(1-t)+.6*t
+ section(r(j/8),r((j+1)/8),8.32+j*1.33,8.32+(j+1)*1.33,thatch)
+ }
+ section(.6,0,18.96,19.45,['#433e39'])
+ h=15.95
  // Woven crown loops at the apex.
  for(let k=0;k<4;k++){
  const q=k*Math.PI/4
- const loop=(t,r)=>[r*Math.cos(t)*Math.cos(q),h+4.33+r*Math.sin(t),r*Math.cos(t)*Math.sin(q)]
+ const loop=(t,r)=>[1.35*r*Math.cos(t)*Math.cos(q),h+4.33+1.85*r*Math.sin(t),1.35*r*Math.cos(t)*Math.sin(q)]
  for(let i=0;i<20;i++){
  const a=i*Math.PI/10,b=a+Math.PI/10
- face('#6e4929',loop(a,1.03),loop(b,1.03),loop(b,.78),loop(a,.78))
+ face('#312f2c',loop(a,1.03),loop(b,1.03),loop(b,.92),loop(a,.92))
  }}
  }
  roof(14.6,-21.6,16.3,5,false)
@@ -317,12 +328,14 @@ function basothoHat(site,ring,M){
 // Local coordinates in metres. Positive z faces the main approach.
 const ParisSites=(()=>{
  const sites=[
- ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4],
+ ['maseru-cathedral',27.494927645,-29.316979415,1.97,60,25,-9,'Our Lady of Victories Cathedral'],
+ ['setsoto',27.501338124,-29.311048342,0,0,115,-18,'Setsoto Stadium'],
+ ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4,'Basotho Hat'],
  ['arc',2.29503,48.87378,-1.05,92,26,3],
  ['louvre',2.33586,48.861015,1.27,66,26,-10],
  ['notre-dame',2.34993,48.853,1.995,147,73,1],
  ['montmartre',2.34303,48.88649,-.08,98,46,1]
- ].map(([id,lon,lat,a,d,r,offset])=>({id,lon,lat,a,d,r,offset,c:Math.cos(a),s:Math.sin(a)}))
+ ].map(([id,lon,lat,a,d,r,offset,maseruName])=>({id,lon,lat,a,d,r,offset,maseruName,c:Math.cos(a),s:Math.sin(a)}))
  function local(site,x,z,M){
  return [site.x+(x*site.c-z*site.s)/M,site.y+(x*site.s+z*site.c)/M]
  }
@@ -331,6 +344,14 @@ const ParisSites=(()=>{
  for(const site of sites){
  ;[site.x,site.y]=project(site.lon,site.lat)
  if(Math.abs(x-site.x)>rx+150/M||Math.abs(y-site.y)>ry+160/M)continue
+ if(site.id==='maseru-cathedral'||site.id==='setsoto'){
+ // Replace only the mapped church or the four stand outlines. Match tile bounds in source units.
+ const bounds=site.id==='setsoto'?[[2404,960,2656,1040],[2388,1094,2424,1252],[2624,1110,2668,1238],[2411,1299,2654,1384]]:[[1287,2411,1375,2481]]
+ const X=(9443-8295)*4096,Y=(9588-5635)*4096
+ groups.b=groups.b.filter(f=>!bounds.some(([l,t,r,b])=>f.l===X+l&&f.r===X+r&&f.t===Y+t&&f.b===Y+b))
+ groups.sites.push(site)
+ continue
+ }
  if(site.id==='basotho-hat'){
  const building=groups.b.find(f=>f.l<=site.x&&f.r>=site.x&&f.t<=site.y&&f.b>=site.y&&f.rings[0].length===68)
  if(!building)continue
@@ -372,7 +393,114 @@ const ParisSites=(()=>{
  function cross(x,z,y){
  box(x,z,y,.45,.45,4,'#967342');box(x,z,y+2.6,2.5,.48,.39,'#967342')
  }
- if(id==='louvre'){
+ if(id==='maseru-cathedral'){
+ const sand='#c4a579',dark='#826648',cap='#e2c99e',window='#343338'
+ // Nave, transepts, clerestory and pitched roof, facing west-northwest.
+ box(0,0,0,16.3,41,10.7,sand)
+ box(0,-12.5,0,26,15,11.5,'#b4966e')
+ box(0,-20.8,0,10,5,10,sand)
+ box(0,0,10.7,10.6,41,4.2,'#d0b286')
+ for(const sign of [-1,1]){
+ const roof=(x,y,X,Y,z,d,c)=>face(c,[sign*x,y,z],[sign*X,Y,z],[sign*X,Y,z-d],[sign*x,y,z-d])
+ roof(0,18,5.8,14.75,21,42,sign===1?'#796e60':'#ad9d85')
+ roof(5.3,12.25,8.6,10.65,20.6,41.5,'#93836c')
+ for(let z=-17;z<18;z+=4.5){
+ box(sign*8.18,z,0,.68,.56,10.85,'#ae8b60')
+ box(sign*5.32,z,12.6,.1,1.65,1.78,window)
+ if(z>-5)box(sign*8.18,z+2.1,3.1,.1,1.35,5.9,'#51483c')
+ }
+ }
+ face(sand,[-5.3,14.9,20.55],[5.3,14.9,20.55],[0,18,20.55])
+ for(let i=0;i<26;i++)front(0,19.91,i*.57,10.5,.038,'#a78a66')
+ arch(0,20,0,2.05,3.5,dark);arch(0,20.1,0,1.65,3.35,'#53372b')
+ front(0,20.2,0,.08,4.9,cap)
+ arch(0,20.04,7,1.65,4.5,cap);arch(0,20.15,7.2,1.34,4.27,'#35475b')
+ for(let k=-2;k<=2;k++)front(k*.48,20.25,7.25,.105,5.36-k*k*.115,cap)
+ for(let k=0;k<5;k++)front(0,20.26,7.8+k*.96,2.6,.095,sand)
+ box(0,20.4,17.8,.36,.38,1.85,dark);box(0,20.4,18.85,1.35,.38,.32,dark)
+ for(const x of [-6.25,6.25]){
+ box(x,18.65,0,4.6,5.1,21.4,sand)
+ for(let k=0;k<36;k++)front(x,20.55,k*.59,4.58,.045,'#9f805a')
+ for(let side of [-1,1])box(x+side*2,21.23,0,.54,.48,21.6,'#d7b98d')
+ for(let j=-1;j<=1;j++){
+ const u=x+j*.91
+ for(let k=0;k<3;k++)front(u,20.65,3+k*4.5,.39,3.85,window)
+ arch(u,20.67,17,.29,2.15,window)
+ }
+ for(let y of [2.5,16.25,20.4,21.35])box(x,18.65,y,4.95,5.5,.27,cap)
+ box(x,18.65,21.55,3.12,3.4,2.75,'#b19772')
+ for(let j=-1;j<=1;j++)for(let y of [22,23.1])front(x+j*.87,19.75,y,.6,.75,window)
+ box(x,18.65,24.3,3.4,3.7,.28,cap)
+ box(x,18.65,24.58,1.28,1.3,2.15,dark)
+ box(x,18.65,26.73,1.6,1.65,.2,cap)
+ box(x,18.65,26.93,.15,.16,2.05,'#463b32');box(x,18.65,28.2,1.29,.17,.14,'#463b32')
+ }
+ // Palm silhouettes along the approach, based on the historic exterior photo.
+ for(const [x,z,h] of [[-12,27,8.3],[11,28,7.4],[15,22,6.4]]){
+ lathe(x,z,[[.4,0],[.27,h-.6],[.52,h]],'#755035',8)
+ for(let k=0;k<15;k++){
+ const a=k*2.4,r=2.6+k%4*.59
+ const leaf=(t,u)=>[x+r*t*Math.cos(a)+u*Math.sin(a),h+(2+k%3)*Math.sin(t*2.65)-t*t*(1+k%4),z+r*t*Math.sin(a)-u*Math.cos(a)]
+ for(let j=0;j<4;j++){
+ const t=j/4,v=t+.25,w=.42*Math.sin(t*Math.PI),W=.42*Math.sin(v*Math.PI)
+ face(['#435321','#626931','#384726','#767838'][k%4],leaf(t,w),leaf(v,W),leaf(v,-W),leaf(t,-w))
+ }
+ }
+ }
+ }else if(id==='setsoto'){
+ const quad=(x,z,X,Z,h,c)=>face(c,[x,h,z],[X,h,z],[X,h,Z],[x,h,Z])
+ // The pitch is divided into strips for near-plane clipping at field level.
+ for(let i=-9;i<9;i++){
+ const z=i*6.3
+ quad(-47,z,47,z+6.3,.04,i%2?'#77954c':'#809d51')
+ }
+ const white='#f6f2d9'
+ for(const side of [-1,1]){
+ for(const x of [34,20.16,9.16])quad(side*x-.1,side*(x===34?-52.5:x===20.16?36:47),side*x+.1,side*52.5,.1,white)
+ for(const [z,w] of [[52.5,34],[36,20.16],[47,9.16]])quad(-w,z*side-.1,w,z*side+.1,.11,white)
+ for(const x of [-3.66,3.66])box(x,side*52.5,0,.16,.16,2.44,white)
+ box(0,side*52.5,2.44,7.5,.17,.16,white)
+ }
+ quad(-34,-.1,34,.1,.12,white)
+ function arcBand(radius,width,z,angle,span,col,y,n){
+ const p=(i,r)=>[r*Math.sin(angle+span*i/n),y,z+r*Math.cos(angle+span*i/n)]
+ for(let i=0;i<n;i++)face(col,p(i,radius),p(i+1,radius),p(i+1,radius+width),p(i,radius+width))
+ }
+ arcBand(9.1,.18,0,0,Math.PI*2,white,.12,40)
+ for(let side of [-1,1]){
+ const a=side>0?0:Math.PI
+ arcBand(0,38,side*44,a-Math.PI/2,Math.PI,'#79994e',.01,36)
+ arcBand(38,10,side*44,a-Math.PI/2,Math.PI,'#a6604e',.08,36)
+ quad(side*38,-44,side*48,44,.08,'#a6604e')
+ for(let j=0;j<=8;j+=2){
+ const r=38+j*1.23
+ arcBand(r,.11,side*44,a-Math.PI/2,Math.PI,'#e2cbb8',.1,30)
+ quad(side*r,-44,side*(r+.11),44,.1,'#e2cbb8')
+ }
+ // Stepped seating blocks with concrete aisles and a central concourse.
+ for(const end of [false,true]){
+ const L=end?12:8
+ function p(i,d,y){
+ if(end){const t=(i/L-.5)*1.66;return [(88+d)*Math.sin(t),y,side*(3+(88+d)*Math.cos(t))]}
+ return [side*((side<0?52.6:51.5)+d),y,(i/L-.5)*(side<0?80:66)]
+ }
+ for(let i=0;i<L;i++){
+ const strip=(d,D,y,Y,c,j=i,k=i+1)=>face(c,p(j,d,y),p(k,d,y),p(k,D,Y),p(j,D,Y))
+ strip(0,0,0,1.5,'#988c79')
+ strip(19,19,0,12.9,'#887e6d')
+ for(let j=0;j<2;j++){
+ const d=j*10,h=1.5+j*6
+ strip(d,d+9,h,h+5.4,(i+j)%2?'#29456b':'#deba47',i+.04,i+.96)
+ strip(d,d+9,h,h+5.4,'#c2bdb0',i,i+.045)
+ strip(d,d+9,h,h+5.4,'#bcb6a9',i+.955,i+1)
+ strip(d+9,d+10,h+5.4,h+6,'#e5ddca')
+ for(let k=1;k<6;k++)strip(d+1.5*k,d+1.5*k+.13,h+.9*k,h+.9*k+.08,'#34343455')
+ }
+ for(let j of [i,i+1])face('#998f80',p(j,0,0),p(j,19,0),p(j,19,12.9),p(j,0,1.5))
+ }
+ }
+ }
+ }else if(id==='louvre'){
  for(let side=0;side<4;side++){
  const node=(i,j)=>{
  const u=17.7*(i-j)/12,v=17.7*(i+j)/12
@@ -456,12 +584,26 @@ const ParisSites=(()=>{
  }
  return faces
  }
- function draw(g,site,M,project,scale){
+ function draw(g,site,M,project,scale,depth){
  const faces=site.mesh??=build(site.id),list=[]
  for(let [color,points] of faces){
+ const ground=site.id==='setsoto'&&points.every(p=>p[1]<.2)
+ if(ground&&depth){
+ // Clip field markings and turf at the near plane when walking inside the stadium.
+ const clipped=[]
+ let a=points.at(-1),d=depth(...local(site,a[0],a[2],M))
+ for(const b of points){
+ const e=depth(...local(site,b[0],b[2],M))
+ if((d>.51)!==(e>.51))clipped.push(a.map((v,i)=>v+(b[i]-v)*(.51-d)/(e-d)))
+ if(e>.51)clipped.push(b)
+ a=b;d=e
+ }
+ if(clipped.length<3)continue
+ points=clipped
+ }
  const verts=points.map(([x,h,z])=>project(...local(site,x,z,M),h))
  if(verts.some(v=>!v))continue
- list.push([verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
+ list.push([ground?10000-points[0][1]:verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
  }
  list.sort((a,b)=>b[0]-a[0])
  for(let [,pts,color] of list){
