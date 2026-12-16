@@ -1,4 +1,4 @@
-# Earth Atlas
+# DEarth · Digital Earth
 
 Serve dist as a static site. Run python3 -m http.server 8000 --directory dist for local use.
 
