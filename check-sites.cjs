@@ -1,4 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
+const specs=eval(fs.readFileSync('dist/paris-art.js','utf8')+';GreaterMaseru')
 const sites=eval(fs.readFileSync('dist/paris-art.js','utf8')+';ParisSites')
 const group={b:[]}
 sites.prepare((x,y)=>[x*10000,y*10000],group,23400,488600,.393,2000,2000)
@@ -29,7 +30,8 @@ for(const site of sites.sites.filter(s=>s.maseruName)){
  const scene={b}
  sites.prepare(project,scene,x,y,M,200,200)
  assert(scene.sites.includes(site))
- assert.equal(b.length-scene.b.length,site.id==='limkokwing-mp'?7:site.id==='setsoto'?4:1)
+ const expected=scene.sites.reduce((n,o)=>n+(specs[o.id]?.keys.length??(o.id==='limkokwing-mp'?7:o.id==='setsoto'?4:1)),0)
+ assert.equal(b.length-scene.b.length,expected,site.id)
  let count=0
  const g={beginPath(){},lineTo(u,v){assert(Number.isFinite(u+v))},closePath(){},fill(){count++},stroke(){}}
  sites.draw(g,site,M,(u,v,h)=>[u,v-h,-v],1)

@@ -49,3 +49,9 @@ The /#pioneer-mall and /#maseru-mall links open the shopping centres at street l
 Search for vendors or open /#kingsway-vendors, /#market-road or /#pitso-road. Run node check-vendors.cjs to verify stall spacing and clearance against the local map tile. The overhead view draws simple umbrellas from level 17. The street view limits stalls to 64 metres and only draws detailed merchandise within 24 metres.
 
 Search Limkokwing or LUCT for both Maseru locations. Use /#limkokwing for Matlama Road and /#limkokwing-mp for the Moshoeshoe Road gate. Both links start at street level. See dist/sources.txt for the imagery dates.
+
+### Greater Maseru
+
+Direct street views include /#parliament, /#royal-palace, /#central-bank, /#library, /#justice, /#avani-lesotho, /#avani-maseru, /#lerotholi, /#lce, /#sefika, /#postbank, /#standard-bank and /#nedbank.
+
+Use /#maseru-bridge, /#bus-station, /#sefika-rank, /#metretaxi or /#long-distance for transport scenes. Searching by name opens the overhead view. These additions detail the existing map area. See dist/sources.txt for estimates and reference coverage.

@@ -117,8 +117,13 @@ https://dynamic-media-cdn.tripadvisor.com/media/photo-o/21/d6/9a/95/maseru-mall-
 The central mast, canopy underside, glazing, pavers and planting are interpreted from the photograph. The photo date and exact measurements are unknown. Seasonal promotions are omitted.
 
 Street vendors in Maseru
-Kingsway, Market Road and Pitso Road align with OpenStreetMap road segments in OpenFreeMap tile 14/9443/9588. Clusters of roadside canopies were checked visually in Google Maps satellite mode. The 49 simulated stalls, their positions, merchandise, hours, vendors and shoppers are illustrative. No satellite imagery is included.
+Kingsway, Market Road and Pitso Road align with OpenStreetMap road segments in OpenFreeMap tile 14/9443/9588. Clusters of roadside canopies were checked visually in Google Maps satellite mode. The 69 simulated stalls, their positions, merchandise, hours, vendors and shoppers are illustrative. No satellite imagery is included.
 
 Limkokwing University in Maseru
 OpenStreetMap via OpenFreeMap, tiles 14/9442/9587 and 14/9442/9588. The Matlama Road footprint joins four clipped sections. The MP model uses seven mapped building outlines. Google Maps satellite views and public campus listings were used for visual comparison. The northern garden and white and purple walls reference a visitor image dated August 2025. The MP entrance on Moshoeshoe Road references Google Street View from November 2012 and a June 2013 exterior photograph. No reference photography is embedded.
 These are exterior reconstructions. Campus boundaries, building use, materials, roof heights, signs, gate graphics, garden layout and pedestrian activity are approximate and may differ from current conditions.
+
+Greater Maseru
+Footprints, streets, stop positions and building associations use OpenStreetMap contributors via OpenFreeMap, especially zoom 14 tiles 9441–9443 / 9587–9589 (ODbL). Selected buildings were associated by proximity to named places. Campus coverage is partial. Grades use the local elevation grid in the direction of view. Trees, people, transport, road markings, signals, stalls, shadows and activities are simulated.
+Google Maps satellite and place photos were consulted for Parliament of the Kingdom of Lesotho, Royal Palace of Lesotho and Central Bank of Lesotho. Palace imagery and outlines appear to represent different stages. The curved rear wing of Parliament is estimated. Additional visual references include parliament.ls, the Parliament of Lesotho article on Wikipedia and the Avani Lesotho and Avani Maseru exterior galleries at avanihotels.com. No source photographs or satellite pixels are bundled.
+Dimensions, window patterns, entrances, roofs, finishes and landscaping are illustrative. Remaining sites use map geometry with estimated exteriors. No live traffic or occupancy data is shown.

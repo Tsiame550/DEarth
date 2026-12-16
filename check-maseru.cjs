@@ -43,6 +43,12 @@ for(const [query,id] of [['LUCT MP','limkokwing-mp'],['Limkokwing Matlama','limk
  const site=ParisSites.sites.find(s=>s.id===id)
  near(mx,site.lon/360+.5);near(my,merc(site.lat))
 }
+for(const place of [...MaseruTransit,...ParisSites.sites.filter(site=>GreaterMaseru[site.id])]){
+ input.value=place.name||place.maseruName;input.oninput()
+ assert(options.length,input.value)
+ options[0].onclick()
+ near(mx,place.lon/360+.5);near(my,merc(place.lat))
+}
 for(const name of ['Pioneer Mall','Maseru Mall','Kingsway','Basotho Hat','Maseru Bridge','Setsoto Stadium','Our Lady of Victories Cathedral']){
  input.value=name;input.oninput();options[0].onclick()
  assert(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)

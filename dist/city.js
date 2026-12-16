@@ -43,7 +43,7 @@ function ridges(g,camera,F,H,w,night){
  const base=elevation(camera.x,camera.y)
  if(base===null)return
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
- for(const [from,to,color] of [[2800,14500,night?'#243342':'#98a5ac'],[250,2800,night?'#182733':'#7a8979']]){
+ for(const [from,to,color] of [[2800,14500,night?'#243342':'#98a5ac'],[1050,2800,night?'#1e303e':'#879592'],[250,1050,night?'#182733':'#798369']]){
  g.beginPath();g.moveTo(0,H)
  for(let u=0;u<=w+4;u+=4){
  const k=(u-w/2)/F,dx=(s+c*k)/camera.M,dy=(-c+s*k)/camera.M
@@ -114,6 +114,24 @@ async function load(id){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
  tile.push({k,v,rings,l,r,t,b,left:local})}
+ if(local){
+ for(const [I,J,a,b] of [[9441,9587,1270,2485],[9441,9587,3431,3297],[9441,9587,3551,3315],[9441,9587,3544,3308],[9441,9587,3459,3311],[9441,9587,4064,3698],[9441,9589,3269,3451],[9442,9587,292,4006],[9442,9587,424,3420],[9442,9589,850,3043],[9442,9589,885,3000],[9442,9589,1481,330],[9442,9589,1249,27],[9443,9587,3282,2199],[9443,9588,897,2526],[9443,9588,156,2400],[9443,9588,150,2440],[9443,9588,1348,1151],[9443,9589,2226,3010],]){
+ if(i+8295===I&&j+5635===J)points.push(['bus','Bus stop',a,b])
+ }
+ // Scatter crowns only inside mapped woods. Cache positions with the tile.
+ for(const f of tile)if(f.k==='l'&&f.v==='wood'){
+ const random=ParisArt.rng(Math.floor(f.l+f.t))
+ for(let n=0;n<Math.min(150,(f.r-f.l)*(f.b-f.t)/610);n++){
+ const l=Math.round(f.l+random()*(f.r-f.l)),t=Math.round(f.t+random()*(f.b-f.t))
+ let inside=false
+ for(const ring of f.rings)for(let k=2;k<ring.length;k+=2){
+ const [x,y,u,v]=ring.slice(k-2,k+2)
+ if((y>t)!==(v>t)&&l<x+(u-x)*(t-y)/(v-y))inside=!inside
+ }
+ if(inside)tile.push({k:'tree',l,r:l,t,b:t,height:5+random()*8,circ:75,pine:random()<.15})
+ }
+ }
+ }
  for(const [type,name,a,b] of points){
  const l=a+i*T,t=b+j*T
  tile.push({k:'poi',type,name,l,r:l,t,b:t})
@@ -174,6 +192,12 @@ function street(g,life){
  if(car.kind==='train'){
  g.fillStyle='#285277';g.fillRect(-5.92,-1.42,11.84,2.84);g.fillStyle='#d7e3e9';g.fillRect(-5.63,-1.1,11.26,2.2)
  for(let j=-4;j<=4;j+=4){g.fillStyle='#657682';g.fillRect(j-.66,-.64,1.32,1.28)}
+ g.restore();continue
+ }
+ if(car.kind==='minibus'){
+ g.fillStyle='#d8a926';g.fillRect(-2.5,-1,5,2)
+ g.fillStyle='#f6f5ef';g.fillRect(-2.45,-.91,4.9,1.82)
+ g.fillStyle='#213745';g.fillRect(1.63,-.86,.56,1.72)
  g.restore();continue
  }
  if(car.kind==='bus'){
@@ -280,7 +304,7 @@ function render(ctx,w,h,mx,my,level){
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
  const maseru=inMaseru(mx*16384,my*16384)
- const groups={maseru,ridges:maseru?ridges:null,border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
+ const groups={maseru,elevation:maseru?elevation:null,ridges:maseru?ridges:null,border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  const angle=(fixedSun??(.15+time/480))*2*Math.PI
  const altitude=Math.sin(angle),sx=-Math.cos(angle),sy=.35+.4*altitude
  const dark=Math.min(1,Math.max(0,(.13-altitude)*2.7))
@@ -290,6 +314,12 @@ function render(ctx,w,h,mx,my,level){
  groups.hour=(6+angle*12/Math.PI)%24
  groups.lines=(corridors||[]).filter(f=>f.l<x+rx&&f.r>x-rx&&f.t<y+ry&&f.b>y-ry)
  for(let tile of tiles)collect(tile,groups,x,y,rx,ry)
+ if(maseru&&typeof MaseruTransit!=='undefined')for(const stop of MaseruTransit){
+ const [l,t]=project(stop.lon,stop.lat)
+ if(Math.abs(l-x)>rx||Math.abs(t-y)>ry)continue
+ groups.poi=groups.poi.filter(f=>Math.hypot(f.l-l,f.t-t)>2)
+ groups.poi.push({l,t,r:l,b:t,type:stop.id==='maseru-bridge'?'landmark':'bus',name:stop.name,transit:stop.id})
+ }
  groups.ships=groups.w.length&&!maseru?fleet(time):[]
  if(maseru&&level>=17&&typeof StreetMarkets!=='undefined')groups.stalls=StreetMarkets.near(x,y,rx,ry)
  ParisSites.prepare(project,groups,x,y,M,rx,ry)

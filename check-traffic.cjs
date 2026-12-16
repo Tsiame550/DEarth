@@ -49,3 +49,10 @@ for(let d=1;d<turn.length-1;d+=.1){
 }
 assert(prior.dz>.99)
 console.log('Connected turn and gradual lane change passed')
+
+const ringRoad={k:'s',left:true,v:8,l:0,t:0,r:60,b:60,rings:[[0,30,9,51,30,60,51,51,60,30,51,9,30,0,9,9,0,30]]}
+indexRoads([ringRoad])
+assert(ringRoad.circle)
+assert.equal(ringRoad.rings[0][3],9)
+const maseruPlan=plan({k:'s',left:true,v:10,l:0,t:0,rings:[[0,0,450,0]]},.521)
+assert(maseruPlan.cars.some(car=>car.kind==='minibus'))

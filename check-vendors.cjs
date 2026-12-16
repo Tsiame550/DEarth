@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict')
 const market=eval(fs.readFileSync('dist/paris-art.js','utf8')+';StreetMarkets')
 const [tile]=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync('dist/maseru/9443_9588.gz')))
-assert.equal(market.stalls.length,49)
+assert.equal(market.stalls.length,69)
 assert.equal(market.places.length,3)
 assert.equal(market.near(0,0,2000,2000).length,0)
 for(const f of market.stalls){
@@ -21,4 +21,4 @@ for(const f of market.stalls){
  if(k==='b'||k==='w')assert(!inside)
  }
 }
-console.log('49 stalls clear of each other, mapped buildings, water and modelled road widths')
+console.log('69 stalls clear of each other, mapped buildings, water and modelled road widths')
