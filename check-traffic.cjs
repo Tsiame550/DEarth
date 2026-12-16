@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const src=fs.readFileSync('dist/eye.js','utf8')
-const {indexRoads,phase,plan,advance,flow}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {indexRoads,phase,plan,advance,flow}')+';Eye')
+const {indexRoads,phase,plan,advance,flow,position}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {indexRoads,phase,plan,advance,flow,position}')+';Eye')
 const a={k:'s',v:8,rings:[[0,50,50,50,100,50]],l:0,t:50}
 const b={k:'s',v:8,rings:[[50,0,50,50,50,100]],l:50,t:0}
 indexRoads([a,b])
@@ -29,3 +29,22 @@ const pos=flow(groups,1,88).cars[0].p
 advance(route,88.2,new Map([[Math.floor(pos[0]/12)+','+Math.floor(pos[1]/12),[{p:[pos[0]+3,pos[1]]}]]]))
 assert.equal(car.v,0)
 console.log('Crossing, stopping, yielding and restart passed')
+const east={k:'s',v:10,l:0,t:0,rings:[[0,0,100,0]]}
+const south={k:'s',v:10,l:100,t:0,rings:[[100,0,100,110]]}
+indexRoads([east,south])
+const turn=plan(east,1)
+assert(turn.length>190)
+assert(position(turn,{d:50,id:1}).p[1]>3.4)
+assert(position(turn,{d:3,id:1}).p[1]<1.7)
+let prior
+for(let d=1;d<turn.length-1;d+=.1){
+ const at=position(turn,{d,id:1})
+ if(prior){
+ const dx=at.p[0]-prior.p[0],dy=at.p[1]-prior.p[1]
+ assert(dx*at.dx+dy*at.dz>0,'Forward heading through connected roads')
+ assert(Math.hypot(dx,dy)<.14,'No jump while turning')
+ }
+ prior=at
+}
+assert(prior.dz>.99)
+console.log('Connected turn and gradual lane change passed')

@@ -41,11 +41,11 @@ function pathLength(a){
  for(let i=2;i<a.length;i+=2)sum+=Math.hypot(a[i]-a[i-2],a[i+1]-a[i-1])
  return sum
 }
-function along(g,a,d,offset){
+function along(a,d){
  for(let i=2;i<a.length;i+=2){
  let u=a[i]-a[i-2],v=a[i+1]-a[i-1],len=Math.hypot(u,v)
  if(!len)continue
- if(d<=len){g.translate(a[i-2]+u*d/len,a[i-1]+v*d/len);g.rotate(Math.atan2(v,u));g.translate(0,offset);return true}
+ if(d<=len)return {p:[a[i-2]+u*d/len,a[i-1]+v*d/len],dx:u/len,dz:v/len}
  d-=len
  }
  return false
@@ -61,9 +61,19 @@ function street(g,life){
  }
  for(let car of life.cars){
  g.save();g.translate(...car.p);g.rotate(Math.atan2(car.dz,car.dx));g.scale(1/M,1/M)
+ if(car.kind==='bus'){
+ g.fillStyle='#237b76';g.fillRect(-4.3,-1.2,8.6,2.4)
+ g.fillStyle='#eee';g.fillRect(-4,-1,7.2,2);g.fillStyle='#254357';g.fillRect(3.2,-1,.8,2)
+ g.restore();continue
+ }
+ if(car.kind==='bike'||car.kind==='motorcycle'){
+ g.fillStyle='#263139';g.fillRect(-.95,-.14,1.9,.28);dot(g,0,0,.39,car.kind==='bike'?'#c25735':'#14212a')
+ g.restore();continue
+ }
  g.fillStyle=['#dde1df','#344959','#923b32','#b6ac98'][car.id%4];g.fillRect(-2,-.9,4.1,1.8)
  g.fillStyle='#304353';g.fillRect(-1.6,-.73,2.6,1.46);g.fillStyle='#bbc4c6';g.fillRect(-1,-.72,1.35,1.44)
- for(let y of [-.8,.45]){g.fillStyle=night?'#ffdf86':'#fff';g.fillRect(1.7,y,.4,.35);g.fillStyle=car.v<.2?'#ff1412':'#721c21';g.fillRect(-2,y,.3,.35)}
+ if(car.kind==='taxi'){g.fillStyle='#36af84';g.fillRect(-.32,-.38,.64,.76)}
+ for(let y of [-.8,.45]){g.fillStyle=night?'#ffdf86':'#fff';g.fillRect(1.7,y,.4,.35);g.fillStyle=car.v<.2&&car.kind!=='parked'?'#ff1412':'#721c21';g.fillRect(-2,y,.3,.35)}
  g.restore()
  }
  for(let a of life.people){
@@ -72,14 +82,16 @@ function street(g,life){
  }
 }
 const seine=[[2.2821,48.8503],[2.289,48.8563],[2.293,48.8608],[2.3008,48.8635],[2.306,48.8639],[2.3137,48.8638],[2.319,48.863],[2.326,48.8611],[2.333,48.8588]].flatMap(a=>project(...a))
-function boats(g,time){
+function fleet(time){
  const L=pathLength(seine)
- for(let i=0;i<10;i++){
- g.save()
- if(along(g,seine,(time*10+i*L/10)%L,0)){
+ return Array.from({length:10},(_,i)=>along(seine,(time*10+i*L/10)%L))
+}
+function boats(g,ships){
+ for(const ship of ships){
+ g.save();g.translate(...ship.p);g.rotate(Math.atan2(ship.dz,ship.dx))
  g.fillStyle='#ffffff90';g.beginPath();g.moveTo(-20,0);g.lineTo(-65,-16);g.lineTo(-65,16);g.fill()
  g.fillStyle='#f8f5e6';g.fillRect(-24,-6,48,12);g.fillStyle='#2b6177';g.fillRect(-17,-4,32,8)
- }g.restore()
+ g.restore()
  }
 }
 const [ex,ey]=project(2.2945,48.85826)
@@ -150,7 +162,9 @@ function render(ctx,w,h,mx,my,level){
  night=dark>.52
  groups.sun={angle,dark,warm,sx,sy,altitude}
  for(let tile of tiles)for(let f of tile)if(f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry)groups[f.k].push(f)
- if(eyeMode||z>=.25)groups.life=Eye.flow(groups,M,time)
+ groups.ships=groups.w.length?fleet(time):[]
+ ParisSites.prepare(project,groups,x,y,M,rx,ry)
+ if(!eyeMode&&z>=.25)groups.life=Eye.flow(groups,M,time)
  if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
  let g=ctx
  g.fillStyle='#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
@@ -178,11 +192,11 @@ function render(ctx,w,h,mx,my,level){
  const u=x-rx+(i*193.7+time*3)%(2*rx),v=y-ry+(i*47.1)%(2*ry)
  g.fillRect(u,v,4+3*Math.sin(i+time*2),.65)
  }
- boats(g,time);g.restore()}
+ boats(g,groups.ships);g.restore()}
  g.lineJoin='round';g.lineCap='round'
  for(let k of ['s','r','j'])for(let edge of [true,false])for(let f of groups[k]){
  if(f.v===2&&z<.24)continue
- path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':f.v>8?'#a59f94':'#bdb8ad';g.stroke()
+ path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':rain?'#707f88':f.v>8?'#a59f94':'#bdb8ad';g.stroke()
  }
  if(z>=.25&&Math.abs(ex-850-x)<rx+200&&Math.abs(ey-820-y)<ry+200)jets(g,time,pitch)
  if(z>=.25)street(g,groups.life)
@@ -216,6 +230,7 @@ function render(ctx,w,h,mx,my,level){
  path(f,u,v);fill(f.v<8?'#c4bbaa':f.v>35?'#71818b':'#a5adb0')
  if(z>.27){g.strokeStyle='#646c7080';g.lineWidth=.65/z;g.stroke()}
  }
+ for(let site of groups.sites)ParisSites.draw(g,site,M,(u,v,h)=>[u,v-h/M*Math.sqrt(1-pitch*pitch)/pitch,-v-h/M],1/z)
  if(Math.abs(ex-x)<rx+240&&Math.abs(ey-y)<ry+1100)tower(g,pitch)
  g.restore()
  g.fillStyle='rgba(246,125,41,'+warm*.19+')';g.fillRect(0,0,w,h)

@@ -46,7 +46,7 @@ function choose(p,animate=true){
  let q=Math.min(1,(t-start)/780),f=q*q*(3-2*q);lon=l+d*f;lat=m+(p[3]-m)*f;zoom=1;refresh();if(q<1)requestAnimationFrame(step);else descend()}
  requestAnimationFrame(step)
 }
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[-–]/g,' ')
 const keys=places.map(p=>norm(p[0]+' '+p[4]+' '+p[1]))
 let roads=[]
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
@@ -56,7 +56,7 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  let b=document.createElement('button');b.textContent='Scene · '+q
  b.onclick=()=>{LivingCity.settings(q);list.replaceChildren();input.value='';input.blur()};list.append(b);found++
  }
- for(const [name,lng,latitude] of [['Eiffel Tower · Tour Eiffel',2.2945,48.85826],['Trocadéro · Fountains',2.28996,48.86118],['Notre-Dame',2.3499,48.853],['Louvre',2.3364,48.8606],['Arc de Triomphe',2.295,48.8738],['Sacré-Cœur',2.343,48.8865]]){
+ for(const [name,lng,latitude] of [['Eiffel Tower · Tour Eiffel',2.2945,48.85826],['Trocadéro · Fountains',2.28996,48.86118],['Notre-Dame',2.3499,48.853],['Louvre · Pyramide',2.33586,48.861015],['Tuileries · Jardin',2.3267,48.8635],['Champs-Élysées',2.3042,48.8698],['Montmartre · Sacré-Cœur',2.34303,48.88649],['Arc de Triomphe',2.295,48.8738]]){
  if(q.length>=2&&norm(name).includes(q)){
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{choose(paris,false);enterMap(lng,latitude,name.startsWith('Eiffel')?16.7:18)};list.append(b);found++
  }}
@@ -231,8 +231,13 @@ canvas.onpointermove=e=>{
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
+ function openHash(){
+ if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){enterMap(site.lon,site.lat,18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris')descend()
  if(location.hash==='#eiffel')enterMap(2.2945,48.85826,16.7)
+ }
+ openHash()
+ if(typeof window!=='undefined')window.addEventListener('hashchange',openHash)
 }

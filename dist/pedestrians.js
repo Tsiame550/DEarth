@@ -9,7 +9,7 @@ const gesture=(t,a,b)=>smooth((t-a)*1.5)*smooth((b-t)*1.7)
 const mix=(p,q,f)=>p.map((a,i)=>a+(q[i]-a)*f)
 export function human({part,limb},id,action,t,speed,detail){
  const skin=tones[id%tones.length],shirt=coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
- const seated=action==='sit'
+ const seated=action==='sit'||action==='coffee'
  const running=action==='run',moving=speed>0
  const duration=running?.72:1.09
  const phase=(t/duration+id*.137)%1
@@ -25,9 +25,9 @@ export function human({part,limb},id,action,t,speed,detail){
  const photo=action==='photo'?gesture(clock,.4,5.6):0
  const call=action==='call'?gesture(clock,.2,7.85):0
  const look=action==='point'?gesture(clock,1.2,5.8):0
- const chat=seated||action==='chat'?gesture(clock,.1,3.5)+gesture(clock,4.2,6.6):0
+ const chat=seated||action==='chat'?gesture(clock,.1,2.1)+gesture(clock,5.3,7.7):0
  const wave=action==='wave'?gesture(clock,.5,4.9):0
- const drink=action==='drink'?gesture(clock,2.3,5.1):0
+ const drink=action==='drink'||action==='coffee'?gesture(clock,2.3,5.1):0
  const shoulder=hips+.414+breath
  const head=hips+.602+breath
  const turn=.14*Math.sin(t*.91+id)+chat*.18
@@ -72,11 +72,20 @@ export function human({part,limb},id,action,t,speed,detail){
   for(const side of [-1,1]){
    part('oval',skin,sway+side*.082,head-.015,hz,.017,.033,.02)
    const x=sway+side*.036+turn*.097
-   part('oval',dark,x,head+.004-tilt*.09,hz+.102-side*turn*.036,.012,.006,.008)
+   const blink=(t+id*.7)%3.9<.12
+   part('oval',dark,x,head+.004-tilt*.09,hz+.102-side*turn*.036,.012,blink?.0015:.006,.008)
+   if(!blink)part('oval',white,x-.004,head+.006-tilt*.09,hz+.11-side*turn*.036,.0025,.0025,.003)
+   if(id%7===1)part('oval',0x283444,x,head+.003-tilt*.09,hz+.117-side*turn*.036,.032,.021,.008)
+   if(id%4===0)part('oval',locks,sway+side*.064,head+.062,hz+.047,.031,.046,.036)
    part('oval',locks,x,head+.022-tilt*.09,hz+.099-side*turn*.036,.019,.004,.006)
   }
   part('oval',skin,sway+turn*.106,head-.019-tilt*.09,hz+.112,.014,.02,.015)
   part('oval',0x864837,sway+turn*.105,head-.054-tilt*.09,hz+.1,.023,.003+chat*.004,.006)
+  if(id%5===2){
+   part('oval',0x9c4233,sway,shoulder+.037,lean*.44,.147,.055,.132)
+   limb([sway+.065,shoulder+.03,.14+lean*.44],[sway+.092,shoulder-.226,.16+lean*.3],.04,0xbf6044)
+  }
+  if(id%4===0)for(let k=0;k<4;k++)part('oval',0xe9d2ae,sway,hips+.1+k*.075,.15+lean*.22,.01,.01,.009)
   part('block',dark,sway,hips+.171,.132+lean*.23,.01,.4,.009,lean)
   if(id%3===1){
    part('oval',0x604435,sway,hips+.207,-.15+lean*.23,.168,.235,.105)
@@ -103,7 +112,7 @@ export function human({part,limb},id,action,t,speed,detail){
    pose([.249,shoulder+.112,.265],[.219,shoulder+.229,.546],look)
    pose([.37,shoulder-.198,.147],[.239,shoulder-.104+Math.sin(5*t)*.084,.33],chat)
    pose([.435,shoulder+.153,.042],[.484+.11*Math.sin(6*t),shoulder+.444,.092],wave)
-   if(action==='drink'){
+   if(action==='drink'||action==='coffee'){
     elbow=[.25,shoulder-.237+.135*drink,.178]
     hand=[.17-.135*drink,shoulder-.153+.257*drink,.378-.174*drink]
     part('rod',0x99603c,...hand,.042,.122,.042,-drink*.88)

@@ -78,3 +78,4 @@ They are not a survey of individual addresses. The Eiffel lattice follows the
 profile of the project's landmark model. Street walkers use pedestrians.js.
 
 Signals, traffic, pedestrians, lighting, water reflections, street furniture, shop signs, doorway numbers and façade details are generated illustrations. They do not establish actual addresses, businesses, signal locations or live conditions.
+The Louvre pyramid, Arc de Triomphe, Notre-Dame and Sacré-Cœur use approximate custom geometry at map coordinates. Nearby structures can be simplified or omitted where the models replace overlapping atlas geometry. The road connections, lane changes, entrances, boat paths and varied vehicle types are simulated.

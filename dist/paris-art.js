@@ -3,7 +3,7 @@ const ParisArt=(()=>{
 const cache=new Map()
 function rng(seed){let s=seed+19;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)}
 function texture(key,w,h,paint){
- if(cache.has(key))return cache.get(key)
+ if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit}
  const cv=document.createElement('canvas');cv.width=w;cv.height=h
  paint(cv.getContext('2d'),w,h)
  if(cache.size>60)cache.delete(cache.keys().next().value)
@@ -105,6 +105,16 @@ function crown(seed,pine,night){
  g.lineWidth=d*.28;g.strokeStyle='#aa9472';g.beginPath();g.moveTo(x-d*.23,y);g.lineTo(u-d*.23,v);g.stroke()
  }
  limb(180,480,177,285,14);limb(177,290,174,140,10)
+ for(let i=0;i<6;i++){
+ const a=i*Math.PI/3
+ limb(180,445,180+19*Math.sin(a),480,4)
+ }
+ function fork(x,y,a,L,d){
+ const u=x+L*Math.sin(a),v=y-L*Math.cos(a)
+ limb(x,y,u,v,d)
+ if(d>1.7)for(let sign of [-1,1])fork(u,v,a+sign*(.18+rnd()*.43),L*.67,d*.66)
+ }
+ for(let sign of [-1,1])for(let i=0;i<3;i++)fork(178,340-i*22,sign*(.34+rnd()*.65),51+rnd()*19,7)
  let clusters=[]
  for(let i=0;i<42;i++){
  const a=rnd()*6.28,r=Math.sqrt(rnd()),v=185+Math.sin(a)*r*137,u=180+Math.cos(a)*r*(pine?v*.35:125)
@@ -145,13 +155,24 @@ function walker(g,u,v,q,seed,time,dx,dz,stretch=1,speed=1.25,action="walk"){
  if(type==='block'){a/=2;b/=2;d/=2}
  let radius=Math.hypot(a*dz,d*dx)
  shape.push([D,()=>{
- g.fillStyle=color(c);g.beginPath();g.ellipse(U,V,radius,b,0,0,Math.PI*2);g.fill()
+ g.fillStyle=color(c)
+ if(q>50&&radius>.07&&type!=='block'){
+ const grad=g.createLinearGradient(U-radius,0,U+radius,0)
+ grad.addColorStop(0,color(c));grad.addColorStop(.35,color(c));grad.addColorStop(1,color((c>>1)&0x7f7f7f))
+ g.fillStyle=grad
+ }
+ if(type==='block')g.fillRect(U-radius,V-b,2*radius,2*b)
+ else if(type==='coat'){
+ g.beginPath();g.moveTo(U-radius,V-.18)
+ g.quadraticCurveTo(U,V-.36,U+radius,V-.18)
+ g.lineTo(U+radius*.92,V+.24);g.lineTo(U-radius*.92,V+.24);g.fill()
+ }else{g.beginPath();g.ellipse(U,V,radius,b,0,0,Math.PI*2);g.fill()}
  if(type==='coat'){
  g.fillStyle='#ffffff1c';g.fillRect(U-radius*.65,V-.15,radius*.21,.29)
  }
  }])
  }
- g.save();g.translate(u,v);const stature=action==='sit'?1:seed%13===0?.79:.94+.025*(seed%5)
+ g.save();g.translate(u,v);const stature=action==='sit'||action==='coffee'?1:seed%13===0?.79:.94+.025*(seed%5)
  g.scale(q*stretch*stature,q*stature)
  g.fillStyle='#19162152';g.beginPath();g.ellipse(.14,0,.46,.08,.08,0,Math.PI*2);g.fill()
  StreetHuman.human({part,limb},seed,action,time,speed,q>34)
@@ -211,3 +232,154 @@ function ironwork(g,view,pt,line,poly,ex,ey,M,F,night,time=0){
  }}
  for(let [a,b,w] of [[278,288,12],[288,300,6],[300,316,2],[316,330,.85]])beam(point(0,a,0),point(0,b,0),w,deep)
 }
+
+// Local coordinates in metres. Positive z faces the main approach.
+const ParisSites=(()=>{
+ const sites=[
+ ['arc',2.29503,48.87378,-1.05,92,26,3],
+ ['louvre',2.33586,48.861015,1.27,66,26,-10],
+ ['notre-dame',2.34993,48.853,1.995,147,73,1],
+ ['montmartre',2.34303,48.88649,-.08,98,46,1]
+ ].map(([id,lon,lat,a,d,r,offset])=>({id,lon,lat,a,d,r,offset,c:Math.cos(a),s:Math.sin(a)}))
+ function local(site,x,z,M){
+ return [site.x+(x*site.c-z*site.s)/M,site.y+(x*site.s+z*site.c)/M]
+ }
+ function prepare(project,groups,x,y,M,rx,ry){
+ groups.sites=[]
+ for(const site of sites){
+ ;[site.x,site.y]=project(site.lon,site.lat)
+ if(Math.abs(x-site.x)>rx+150/M||Math.abs(y-site.y)>ry+160/M)continue
+ groups.sites.push(site)
+ groups.b=groups.b.filter(f=>{
+ const dx=((f.l+f.r)/2-site.x)*M,dy=((f.t+f.b)/2-site.y)*M
+ return Math.abs(dx*site.c+dy*site.s)>(site.id==='notre-dame'?34:site.r)||Math.abs(dy*site.c-dx*site.s)>site.r
+ })
+ }}
+ function build(id){
+ const faces=[],stone='#dfceb0',trim='#f8e8cb',shade='#a59580',slate='#526274',glass='#324459'
+ function face(col,...points){faces.push([col,points])}
+ function box(x,z,y,w,d,h,col=stone){
+ const l=x-w/2,r=x+w/2,b=z-d/2,f=z+d/2,t=y+h
+ face(col,[l,y,f],[r,y,f],[r,t,f],[l,t,f])
+ face(col,[r,y,b],[l,y,b],[l,t,b],[r,t,b])
+ for(const [a,k] of [[l,-1],[r,1]])face(col===stone?shade:col,[a,y,z+k*d/2],[a,y,z-k*d/2],[a,t,z-k*d/2],[a,t,z+k*d/2])
+ face(col===stone?trim:col,[l,t,f],[r,t,f],[r,t,b],[l,t,b])
+ }
+ function front(x,z,y,w,h,col){
+ z+=.7;face(col,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z])
+ }
+ function arch(x,z,y,r,h,col){
+ front(x,z,y,2*r,h,col);z+=.7
+ for(let i=0;i<16;i++){
+ const p=k=>[x+r*Math.cos(k*Math.PI/16),y+h+r*Math.sin(k*Math.PI/16),z]
+ face(col,[x,y+h,z],p(i),p(i+1))
+ }}
+ function lathe(x,z,profile,col,n=20){
+ const p=([r,h],i)=>[x+r*Math.sin(i*2*Math.PI/n),h,z+r*Math.cos(i*2*Math.PI/n)]
+ for(let j=1;j<profile.length;j++)for(let i=0;i<n;i++){
+ let a=profile[j-1],b=profile[j]
+ face(i>n/2&&col===trim?stone:col,p(a,i),p(a,i+1),p(b,i+1),p(b,i))
+ }}
+ function cross(x,z,y){
+ box(x,z,y,.45,.45,4,'#967342');box(x,z,y+2.6,2.5,.48,.39,'#967342')
+ }
+ if(id==='louvre'){
+ for(let side=0;side<4;side++){
+ const node=(i,j)=>{
+ const u=17.7*(i-j)/12,v=17.7*(i+j)/12
+ return [[u,v],[-v,u],[-u,-v],[v,-u]][side].flatMap((a,k)=>k?[a]:[a,21.6*(1-(i+j)/12)])
+ }
+ for(let i=0;i<12;i++)for(let j=0;j<12-i;j++){
+ let pts=[node(i,j),node(i+1,j)]
+ if(i+j<11)pts.push(node(i+1,j+1))
+ pts.push(node(i,j+1))
+ face(['#548297b8','#a8cdd5be','#6192a5ab','#84a7b9b8'][(i*7+j*3+side)%4],...pts)
+ }
+ }
+ for(let z of [-1])for(let i=-6;i<=6;i++){
+ const x=i*7
+ box(x,z*86,0,7,12,20)
+ for(let h of [7,14,20])box(x,z*86,h,7,13,.5,trim)
+ box(x,z*86,20,7,11,4,slate)
+ for(let h of [0,8,15])for(let u of [-1.6,1.6])arch(x+u,z*79,h,1.1,3.5,glass)
+ }
+ for(let x of [-27,27])for(let z of [-18,18])box(x,z,.06,14,17,.22,'#6aa7aa')
+ }else if(id==='arc'){
+ for(let sign of [-1,1]){
+ box(sign*14.75,0,0,15,22,1.4)
+ box(sign*14.75,0,1.4,15,22,36)
+ for(let z of [-11.2,11.2]){
+ front(sign*14.75,z,7,11,18,shade)
+ for(let i=-4;i<=4;i++)arch(sign*14.75+i,z*1.08,8,.65,8+4*Math.cos(i),i%2?stone:'#bfac90')
+ front(sign*14.75,z,27,12,5,trim)
+ for(let i=-5;i<=5;i++)front(sign*14.75+i,z*1.07,28,.55,3,shade)
+ }}
+ for(let i=0;i<32;i++){
+ const p=(k,z)=>[7.25*Math.cos(k*Math.PI/32),22+7.25*Math.sin(k*Math.PI/32),z]
+ for(let z of [-11,11])face(i%2?stone:'#d7c2a4',p(i,z),p(i+1,z),[p(i+1,z)[0],37.5,z],[p(i,z)[0],37.5,z])
+ face(shade,p(i,-11),p(i,11),p(i+1,11),p(i+1,-11))
+ }
+ box(0,0,37,45,22,13)
+ for(let y of [37,40,42,49])box(0,0,y,46,23,.8,trim)
+ for(let i=-21;i<=21;i+=2){front(i,11.1,43,1.5,4,shade);front(i,11.8,43.3,1.2,3.5,stone);front(i,11.15,38,1.2,1.5,'#816f5d')}
+ }else if(id==='notre-dame'){
+ box(0,-4,0,38,118,27)
+ box(0,0,0,49,17,35)
+ box(0,0,26,18,111,9)
+ for(let sign of [-1,1]){
+ face(slate,[0,45,-58],[0,45,56],[sign*11,34,56],[sign*11,34,-58])
+ for(let z=-50;z<49;z+=8){
+ box(20*sign,z,0,2,2,24);box(20*sign,z,24,1,1,4,trim)
+ face(stone,[10*sign,34,z],[21*sign,22,z],[21*sign,19,z],[10*sign,31,z])
+ }
+ box(sign*13,54,0,14,16,69)
+ for(let j of [-3,3]){arch(sign*13+j,62.1,47,2.1,16,glass);front(sign*13+j,62.2,47,.33,18,shade)}
+ for(let y of [19,23,39,44,68])box(sign*13,54,y,15,17,1,trim)
+ }
+ box(0,54,0,13,16,43)
+ for(let i=-19;i<20;i+=2){arch(i,62.5,39,.6,3,glass);arch(i,62.5,20,.75,2,shade)}
+ for(let x of [-13,0,13])for(let r=5;r>=3;r-=.5)arch(x,63-r*.1,0,r,8,r===3?glass:r%1?shade:stone)
+ for(let x of [-19,-7,7,19])box(x,63,0,1.5,2,46,trim)
+ for(let i=0;i<24;i++){
+ const p=(j,r)=>[r*Math.cos(j*Math.PI/12),31+r*Math.sin(j*Math.PI/12),64.1]
+ face(i%2?glass:'#64879b',p(i,0),p(i,5.4),p(i+1,5.4))
+ face(trim,p(i,0),p(i,5.4),p(i+.15,5.4))
+ }
+ lathe(0,0,[[5,43],[4,60],[2,67],[.15,92]],slate,8);cross(0,0,92)
+ }else{
+ box(0,-4,0,42,60,24,trim);box(0,0,0,69,23,23,trim)
+ for(let k=0;k<9;k++)box(0,35-k*.7,k*.28,39,12-k*.85,.3)
+ for(let x of [-11,0,11]){
+ arch(x,32,2,5,9,shade);arch(x,32.1,2,4,9,glass)
+ for(let u of [-4.6,4.6])lathe(x+u,32.5,[[.8,2],[.6,11],[1,12]],trim,8)
+ }
+ box(0,29,2,34,6,14,trim)
+ face(trim,[-18,16,32],[18,16,32],[0,26,32]);cross(0,31,25)
+ for(let [x,z,k] of [[-21,15,.56],[21,15,.56],[-20,-14,.5],[20,-14,.5],[0,0,1]]){
+ lathe(x,z,[[14,20],[14,23],[12,24],[12,38],[13,39],[12,41],[11,48],[8,55],[4,60],[2,61],[2,65],[0,67]].map(([r,y])=>[r*k,20+(y-20)*k]),trim)
+ for(let j=0;j<16;j++){
+ let a=j*Math.PI/8
+ lathe(x+Math.sin(a)*12*k,z+Math.cos(a)*12*k,[[.75*k,20+5*k],[.65*k,20+19*k]],stone,6)
+ }
+ cross(x,z,20+47*k)
+ }
+ lathe(14,-31,[[7,20],[7,63],[8,65],[6,69],[2,78],[0,80]],stone);cross(14,-31,80)
+ }
+ return faces
+ }
+ function draw(g,site,M,project,scale){
+ const faces=site.mesh??=build(site.id),list=[]
+ for(let [color,points] of faces){
+ const verts=points.map(([x,h,z])=>project(...local(site,x,z,M),h))
+ if(verts.some(v=>!v))continue
+ list.push([verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
+ }
+ list.sort((a,b)=>b[0]-a[0])
+ for(let [,pts,color] of list){
+ g.beginPath();for(let [u,v] of pts)g.lineTo(u,v)
+ g.closePath();g.fillStyle=color;g.fill()
+ g.strokeStyle=site.id==='louvre'?'#2e505c':'#64564235';g.lineWidth=scale*(site.id==='louvre'?.72:.48);g.stroke()
+ }
+ }
+ return {sites,prepare,draw,local}
+})()

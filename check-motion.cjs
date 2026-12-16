@@ -26,7 +26,7 @@ for(const dir of [1,-1])assert(colors(dir,0).includes('#9aa2a6'))
 // Record draw order for a dark-haired pedestrian and compare hair against skin.
 function layers(dz){
  let fills=[]
- const g=new Proxy({fill(){fills.push(this.fillStyle)}},{get:(o,k)=>o[k]??(()=>{})})
+ const g=new Proxy({createLinearGradient(){return {addColorStop(t,c){if(t===0)this.base=c}}},fill(){fills.push(this.fillStyle.base||this.fillStyle)}},{get:(o,k)=>o[k]??(()=>{})})
  walk(g,0,0,80,0,.5,0,dz)
  return fills
 }
