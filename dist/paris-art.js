@@ -339,7 +339,7 @@ function mallModel(site,ring,M){
  if(!L)continue
  const P=(t,y,d=0)=>[x+t*dx+d*dz/L,y,z+t*dz-d*dx/L]
  const wall=(a,b,y,h,c,d=0)=>face(c,P(a,y,d),P(b,y,d),P(b,h,d),P(a,h,d))
- const front=dx<-.65*L&&z>-10,gate=front&&(pioneer?z>58&&L<9:Math.abs(x)<10&&L>15)
+ const front=dx<-.65*L&&z>-10
  const n=Math.ceil(L/(front?4.6:15))
  for(let j=0;j<n;j++){
  const a=j/n,b=(j+1)/n,l=a+.07/n,r=b-.07/n
@@ -347,25 +347,82 @@ function mallModel(site,ring,M){
  wall(a,b,0,H-.48,j%2?stone:pioneer?'#b6aea4':'#d5bb98')
  }else{
  wall(a,l,0,4.7,stone);wall(r,b,0,4.7,stone)
- wall(l,r,0,.27,gate?'#807a70':'#635e5a')
+ wall(l,r,0,.27,'#635e5a')
  wall(l,r,.27,3.6,j%2?'#384955':'#33414a')
  wall(l,r,3.6,4.7,'#79939d')
  wall(l,r,3.47,3.61,'#26383e',.05)
  wall((a+b)/2-.016/n,(a+b)/2+.016/n,.25,4.7,'#acb8b3',.06)
- wall(a,b,4.7,H-.48,gate?'#557688':stone)
- const e=gate?4:2.3
+ wall(a,b,4.7,H-.48,stone)
+ const e=2.3
  face('#877f73',P(a,4.72),P(b,4.72),P(b,4.72,e),P(a,4.72,e))
  wall(a,b,4.64,5,trim,e)
  wall(a,a+.075/n,0,4.68,'#797571',e-.15)
- if(gate){
- if(!site.signs)site.signs=[]
- if(j===0)site.signs.push([P(1,H-.2,.36),P(0,H-.2,.36),P(1,H+1.06,.36)])
- wall(a,b,5.12,H+.95,'#476371',.15)
- wall(l,r,5.12,H+.85,'#7897a3',.21)
- wall(a,b,H+.85,H+1.28,trim,.28)
- }
  }
  wall(a,b,H-.48,H,trim)
+ }
+ }
+ // Coordinates in the entrance plane, positive depth towards the car park.
+ const at=(u,h,d)=>pioneer?[30-u,h,-71.8-d]:[-2.5+u,h,10.2+d]
+ const panel=(a,b,y,Y,d,c)=>face(c,at(a,y,d),at(b,y,d),at(b,Y,d),at(a,Y,d))
+ const brace=(a,y,b,Y,d,w,c)=>{
+ const k=w/Math.hypot(b-a,Y-y)/2,u=(Y-y)*k,v=(a-b)*k
+ face(c,at(a+u,y+v,d),at(b+u,Y+v,d),at(b-u,Y-v,d),at(a-u,y-v,d))
+ }
+ const steel='#343e42',ivory='#ede7d6'
+ site.signs=[]
+ if(pioneer){
+ // Pioneer Road, entrance 1. Sloping fascia with a diagonal two-tone panel.
+ for(let i=-7;i<7;i++){
+ const u=i*4.8
+ panel(u,u+4.8,0,8.95,.45,ivory)
+ panel(u,u+4.8,5.05,6.63,.56,'#b5785e')
+ panel(u,u+4.8,6.63,8.95,.56,'#53565a')
+ panel(u+.23,u+4.57,.47,4.5,.58,i%2?'#38434a':'#445159')
+ for(let j=1;j<=4;j++)panel(u+.865*j,u+.865*j+.12,.47,4.5,.61,'#ddd9cf')
+ panel(u+.23,u+4.57,3.86,4.05,.62,'#c8c8bd')
+ }
+ const outline=[[-5.1,0],[5.1,0],[7.6,15.4],[-7.6,14.6]]
+ for(let k of [-1,1]){
+ face('#8c897e',at(k*5.1,0,0),at(k*5.1,0,3),at(k*7.6,15+k*.4,3),at(k*7.6,15+k*.4,0))
+ }
+ face(ivory,...outline.map(([u,h])=>at(u,h,3)))
+ face('#bdc4c6',at(-5.1,0,3.02),at(5.1,0,3.02),at(6.76,10,3.02),at(-6,6.1,3.02))
+ brace(-6,6.1,6.76,10,3.1,.23,'#76766b')
+ for(let k of [-1,1])brace(k*5.1,0,k*7.6,15+.4*k,3.18,.57,'#4f514c')
+ brace(-8.5,14.55,8.5,15.45,3.24,.86,'#40423d')
+ panel(-3.8,3.8,0,5.1,3.12,'#332929')
+ panel(-3.35,3.35,0,4.44,3.17,'#223137')
+ for(let i=-2;i<=2;i++)panel(i*1.55-.08,i*1.55+.08,0,4.44,3.23,'#736e64')
+ panel(-.08,.1,5.46,6.21,3.22,'#27272a')
+ site.signs.push([at(-4.5,10.1,3.28),at(4.5,10.1,3.28),at(-4.5,12.6,3.28)])
+ }else{
+ // Raised central canopy, tubular columns and exposed cross-bracing.
+ for(let j=-2;j<2;j++){
+ const u=j*5
+ panel(u,u+5,0,6.9,.32,'#2d3334')
+ panel(u,u+5,4.2,5.45,.48,j<0?'#96332b':'#464649')
+ panel(u,u+5,5.45,7.6,.48,'#aaa99f')
+ for(let i=0;i<4;i++)panel(u+i*1.25,u+i*1.25+.08,0,4.2,.56,'#92887a')
+ }
+ for(let i=-5;i<5;i++){
+ const u=i*3
+ face(i%2?'#b4b2a6':'#a19f97',at(u,9,0),at(u+3,9,0),at(u+3,10,10),at(u,10,10))
+ face(steel,at(u,8.8,0),at(u+.15,8.8,0),at(u+.15,9.8,10),at(u,9.8,10))
+ }
+ for(const d of [3,9.9]){
+ panel(-15,15,8.6+d*.1,9+d*.1,d,steel)
+ for(let j=-29;j<30;j++)panel(j*.5,j*.5+.24,8.7+d*.1,8.9+d*.1,d+.02,'#8b8d86')
+ }
+ for(const k of [-1,1]){
+ const u=k*8
+ for(let j=0;j<7;j++){
+ const point=(i,h)=>at(u+.61*Math.cos(i*Math.PI/7),h,6+.61*Math.sin(i*Math.PI/7))
+ face(['#515a60','#636c72','#707980','#848a8c','#92999a','#a2a8a9','#858e93'][j],point(j,0),point(j+1,0),point(j+1,9.55),point(j,9.55))
+ }
+ panel(u-.78,u+.78,4.32,4.75,6.7,steel)
+ for(let n of [-1,1])brace(u,4.6,u+n*6.8,9.55,6.55,.21,steel)
+ brace(k*11,.15,k*12.6,8.9,7.4,.36,'#8f644b')
+ panel(k*11-.57,k*11+.57,0,.89,7.5,'#b1a899')
  }
  }
  // Separate the roof from the street faces so the entire concave outline
@@ -394,8 +451,8 @@ function mallModel(site,ring,M){
 // Local coordinates in metres. Positive z faces the main approach.
 const ParisSites=(()=>{
  const sites=[
- ['pioneer-mall',27.4781102,-29.3170168,-.7,94,165,40,'Pioneer Mall'],
- ['maseru-mall',27.4836946,-29.3358976,Math.PI,47,270,-4,'Maseru Mall'],
+ ['pioneer-mall',27.4781102,-29.3170168,-.7,-108,165,31,'Pioneer Mall'],
+ ['maseru-mall',27.4836946,-29.3358976,Math.PI,40,270,-9,'Maseru Mall'],
  ['maseru-cathedral',27.494927645,-29.316979415,1.97,60,25,-9,'Our Lady of Victories Cathedral'],
  ['setsoto',27.501338124,-29.311048342,0,0,115,-18,'Setsoto Stadium'],
  ['basotho-hat',27.4784213,-29.3130083,Math.PI,34,14,4,'Basotho Hat'],
@@ -664,7 +721,7 @@ const ParisSites=(()=>{
  const faces=site.mesh??=build(site.id),list=[]
  for(let i=0;i<faces.length;i++){
  let [color,points]=faces[i]
- const roof=i>=site.roofStart
+ const roof=site.roofStart!==undefined&&i>=site.roofStart
  if(roof&&depth)continue
  const ground=site.id==='setsoto'&&points.every(p=>p[1]<.2)
  if(ground&&depth){
@@ -696,10 +753,11 @@ const ParisSites=(()=>{
  const w=b[0]-a[0],h=a[1]-c[1]
  if(h<=0)continue
  g.save()
- g.transform(w/160,(b[1]-a[1])/160,0,h/21,a[0],c[1])
- g.fillStyle='#253d48';g.fillRect(0,0,160,21)
- g.fillStyle='#fff9e7';g.font='bold 16px sans-serif';g.textAlign='center'
- g.fillText(site.maseruName.toUpperCase(),80,16,148)
+ g.transform(w/160,(b[1]-a[1])/160,0,h/44,a[0],c[1]+h*.23)
+ g.fillStyle='#993e32';g.font='bold 24px sans-serif';g.textAlign='center'
+ g.fillText('pioneer',62,15,100)
+ g.fillStyle='#884535';g.fillRect(113,2,23,16)
+ g.fillStyle='#e9c782';g.fillRect(114,11,10,7)
  g.restore()
  }
  }
