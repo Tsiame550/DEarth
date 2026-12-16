@@ -7,7 +7,7 @@ const dark=0x1e2328,white=0xe8e2d5
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 const gesture=(t,a,b)=>smooth((t-a)*1.5)*smooth((b-t)*1.7)
 const mix=(p,q,f)=>p.map((a,i)=>a+(q[i]-a)*f)
-export function human({part,limb,finishLegs},id,action,t,speed,detail){
+export function human({part,limb,finishLegs,rig},id,action,t,speed,detail){
  const skin=tones[id%tones.length],shirt=action==='work'?0x29526a:action==='commute'?0x303e51:coats[(id*3)%coats.length],pant=bottoms[(id*5)%bottoms.length],locks=hair[(id*7)%hair.length]
  const seated=action==='sit'||action==='coffee'
  const running=action==='run',moving=speed>0
@@ -32,6 +32,7 @@ export function human({part,limb,finishLegs},id,action,t,speed,detail){
  const head=hips+.602+breath
  const turn=.14*Math.sin(t*.91+id)+chat*.18
  const tilt=photo*.17+chat*.048*Math.sin(t*4)-look*.20-drink*.14
+ if(rig)Object.assign(rig,{skin,shirt,pant,locks,shoe,hips,sway,lean,clothesWidth,shoulder,head,turn,tilt,seated,chat,phase,breath})
  part('shade',0x27262c,-.2,.011,-.18,.44,1,.265,0,-.7)
  // Each planted ankle travels backwards in body coordinates during stance.
  // A two-link solve keeps the knee bent toward the direction of travel.
@@ -49,6 +50,7 @@ export function human({part,limb,finishLegs},id,action,t,speed,detail){
   const dy=hip[1]-ankle[1],len=Math.hypot(dy,fwd)
   const bend=Math.sqrt(Math.max(.0001,.445**2-len**2/4))
   const knee=seated?[side*.11,.53,.43]:[(hip[0]+ankle[0])/2,(hip[1]+ankle[1])/2+bend*fwd/len,fwd*.5+bend*dy/len]
+  if(rig)rig.legs.push({side,hip,knee,ankle,lift})
   limb(hip,knee,.096,pant)
   limb(knee,ankle,.072,pant)
   part('oval',pant,...knee,.075,.078,.079)
@@ -121,6 +123,7 @@ export function human({part,limb,finishLegs},id,action,t,speed,detail){
     part('rod',white,hand[0],hand[1]+.064-.023*drink,hand[2]-.051*drink,.045,.016,.045,-drink*.88)
    }
   }
+  if(rig)rig.arms.push({side:s,start,elbow,hand})
   part('oval',shirt,...start,.077,.075,.083)
   limb(start,elbow,.076,shirt)
   part('oval',shirt,...elbow,.067,.066,.067)

@@ -710,7 +710,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(p[1]>.6&&p[1]<260&&Math.abs(p[0])*F<w*p[1]*.55+F*5)queue.push([p[1],paint,wall])
  }
  function pedestrian(p,seed,dx,dz,speed,action){
- if(p[1]<2.2)return
+ if(p[1]<.92)return
  if(p[1]>46){
  add(p,()=>{
  const [u,v]=pt(p),q=F/p[1]
@@ -722,6 +722,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  add(p,()=>{
  let [u,v]=pt(p),q=F/p[1]
+ if(p[1]<13&&q>=23&&StreetHuman.drawCitizen){StreetHuman.drawCitizen(g,p,dx,dz,F,H,w,h,seed,time,speed,action,night);return}
  // Turn the body relative to the ray through its feet, including at the edges.
  const r=Math.hypot(...p)
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
