@@ -69,3 +69,11 @@ if(location.hash==='#trocadero')map.once('load',()=>visit(square))
 if(location.hash==='#champs')map.once('load',()=>visit(champs))
 
 for(const site of east)if(location.hash==='#'+site.view)map.once('load',()=>visit(site))
+const target=location.hash.match(/^#place=(\d+)$/)
+if(target&&places[target[1]]){
+ const [name,country,lon,lat]=places[target[1]]
+ panel('WORLD MAP',name+', '+country,'Drag to explore. Zoom in to inspect mapped buildings.')
+ button('Earth',()=>location.href='index.html')
+ if(name==='Paris'&&country==='France')button('Districts',()=>location.href='districts.html')
+ map.once('load',()=>map.flyTo({center:[lon,lat],zoom:15.6,pitch:52,duration:2800}))
+}

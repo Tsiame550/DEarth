@@ -49,3 +49,8 @@ l landcover, s surface way, j bridge, r rail, n name. See extract.py.
 Tile clipping may split buildings and roads. Vector tile detail varies.
 Heights use render_height including defaults, widths use road class estimates.
 Facades, roofs, colours and shading are illustrative. Underground routes excluded.
+
+World surface image https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg
+Place names and coordinates from Natural Earth, 1:10m populated places (public domain)
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/
+Base map by OpenFreeMap using OpenStreetMap contributors and Natural Earth.

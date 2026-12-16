@@ -1,106 +1,12 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Paris · Districts</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Earth Atlas · World</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#e6e2d4;color:#163636;font:14px system-ui}canvas{display:block;touch-action:none}header,footer,aside,#status{position:fixed}header,footer{left:14px;width:min(365px,calc(100vw - 28px));padding:12px;background:#fffcf5f5;border-radius:16px;box-shadow:0 4px 24px #2222}header{top:14px}footer{bottom:32px}b{letter-spacing:3px;font-size:11px}a{color:inherit}header a{float:right}select,input,button{font:inherit;color:inherit;border:0;background:#eeeade;border-radius:8px;padding:9px}select,input{width:100%;margin-top:8px}select{font:23px Georgia;background:none;padding:0}aside{right:14px;bottom:136px;display:grid;gap:5px}button{background:#153b3b;color:white;min-width:44px;min-height:42px}#status{bottom:4px;right:5px;background:#fffefaed;padding:3px;font-size:11px}footer div{display:flex;justify-content:space-between;align-items:center}#distance{border:solid;border-width:0 1px 2px;text-align:center;font-size:11px}small{display:block;margin-top:6px}#msg{font-size:12px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#10293e,#030912 75%);color:#f4f8ff;font:15px system-ui;overflow:hidden}
+canvas{display:block;touch-action:none}header,main,aside{position:fixed;left:50%;transform:translateX(-50%);width:min(90vw,460px)}header{top:4vh;z-index:2}b,small{font-size:11px;letter-spacing:3px;color:#99dded}input,button,a{font:inherit;color:inherit;border:1px solid #7892a652;background:#102032;border-radius:13px;padding:12px;text-decoration:none;cursor:pointer}input{width:100%;margin-top:12px;background:#0b1929ed;font-size:16px}input::placeholder{color:#b5c6d7}#results button{width:100%;text-align:left}#results{max-height:40vh;overflow:auto}main{bottom:4vh;background:#0d1c2ce8;border:1px solid #ffffff24;border-radius:22px;padding:17px}h1{font:32px Georgia;margin:6px 0 12px}nav{display:flex;gap:8px;flex-wrap:wrap}nav a:first-child{background:#b4ebed;color:#0b2230;font-weight:600}aside{top:3vh;text-align:right;z-index:3;pointer-events:none}aside button{pointer-events:auto;padding:6px 12px}#pin{position:fixed;background:#fff;color:#112432;font-weight:600;border-radius:20px;padding:4px 10px;transform:translate(-50%,-145%);pointer-events:none}#pin[hidden]{display:none}
+@media(max-height:520px){main{left:10px;transform:none;width:220px;padding:8px}header,aside{left:10px;transform:none;width:220px}h1{font-size:20px}nav a{padding:6px}small{letter-spacing:1px}}
 </style>
-<canvas></canvas><header><a href="tower.html#jets">Landmarks ↗</a><b>PARIS　/　DISTRICTS</b><select aria-label="Destination"></select><input type=search placeholder="Find a street or path…" list=names aria-label="Find a street"><datalist id=names></datalist><div id=msg role=status></div></header>
-<aside><button id=plus>＋</button><button id=minus>−</button><button id=tilt>2D</button><button id=north>↑ N</button></aside>
-<footer><div><span id=distance></span><span id=coords></span></div><small>Drag to move · Pinch to zoom · Heights estimated</small></footer>
-<div id=status>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · OpenFreeMap · ODbL</div>
-<noscript><p style="position:fixed;top:30%;padding:20px">Open this file in a browser with JavaScript enabled to explore Paris.</p></noscript>
-<script>
-const $=q=>document.querySelector(q),cv=$('canvas'),ctx=cv.getContext('2d'),menu=$('select'),field=$('input'),msg=$('#msg')
-const places=[['Île de la Cité',2.345,48.8552],['Notre-Dame',2.3499,48.853],['Tour Eiffel',2.2945,48.85826],['Trocadéro',2.288,48.8629],['Arc de Triomphe',2.295,48.8738],['Champs-Élysées',2.3076,48.8698],['Grand Palais',2.3125,48.8661],['Invalides',2.3125,48.8566],['Musée d’Orsay',2.3266,48.86],['Louvre',2.3364,48.8606],['Opéra Garnier',2.3316,48.872],['Jardin du Luxembourg',2.3372,48.8464],['Panthéon',2.346,48.8462],['Place des Vosges',2.3655,48.8556],['Passy',2.277,48.857],['Montparnasse',2.3219,48.8421],['Bastille',2.369,48.853]]
-const T=4096,M=.393,W=5*T,H=3*T,tiles=[],names=new Map()
-let x,y,z=.47,pitch=.72,A=0,w,h,tick=false
-function jump(lon,lat){x=((lon+180)/360*16384-8295)*T;y=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T;z=Math.max(.38,Math.min(innerWidth/890,.96));refresh()}
-function refresh(){x=Math.min(W,Math.max(0,x));y=Math.min(H,Math.max(0,y));z=Math.min(3,Math.max(.085,z));if(!tick){tick=true;requestAnimationFrame(draw)}}
-function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,1.6);cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);refresh()}
-function add(data,i,j){
- let tile=[]
- for(let [k,v,...rings] of data){
- let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
- for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
- if(k==='n'){let s=names.get(v);if(!s||s.length<rings[0].length)names.set(v,rings[0])}
- tile.push({k,v,rings,l,r,t,b})}
- tiles.push(tile);refresh()
-}
-function draw(){
- tick=false
- let c=Math.cos(A),s=Math.sin(A),dx=(w+8)/2/z,dy=h/2/z/pitch+240,rx=dx*Math.abs(c)+dy*Math.abs(s),ry=dy*Math.abs(c)+dx*Math.abs(s)
- const groups={l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
- for(let tile of tiles)for(let f of tile)if(f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry)groups[f.k].push(f)
- let g=ctx
- g.fillStyle='#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
- function path(f,u=0,v=0){g.beginPath();for(let a of f.rings){g.moveTo(a[0]+u,a[1]+v);for(let q=2;q<a.length;q+=2)g.lineTo(a[q]+u,a[q+1]+v)}}
- function fill(col){g.fillStyle=col;g.fill('evenodd')}
- for(let f of groups.l){path(f);fill('#98b582')}
- for(let f of groups.w){path(f);fill('#63a4ad')}
- g.lineJoin='round';g.lineCap='round'
- for(let k of ['s','r','j'])for(let edge of [true,false])for(let f of groups[k]){
- if(f.v===2&&z<.24)continue
- path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':f.v>8?'#fff6dc':'#fffdf4';g.stroke()
- }
- let buildings=groups.b.filter(f=>(f.r-f.l+f.b-f.t)*z>3)
- for(let f of buildings){f.depth=(f.l+f.r)*s+(f.t+f.b)*c;f.height=Math.min(f.v,220)/M*Math.sqrt(1-pitch*pitch)/pitch}
- if(pitch<1){
- buildings.sort((a,b)=>a.depth-b.depth)
- for(let f of buildings){path(f,(.46*c+.38*s)*f.height,(.38*c-.46*s)*f.height);fill('#43362933')}
- }
- for(let f of buildings){
- let u=-s*f.height,v=-c*f.height
- if(pitch<1)for(let a of f.rings)for(let i=2;i<a.length;i+=2){
- let X=a[i-2],Y=a[i-1],U=a[i],V=a[i+1]
- if((U-X)*c-(V-Y)*s>=0)continue
- g.beginPath();g.moveTo(X,Y);g.lineTo(U,V);g.lineTo(U+u,V+v);g.lineTo(X+u,Y+v);g.closePath();fill((V-Y)*c+(U-X)*s>0?'#b59f84':'#eedabc')
- }
- path(f,u,v);fill(f.v<8?'#c4bbaa':f.v>35?'#71818b':'#a5adb0')
- if(z>.27){g.strokeStyle='#646c7080';g.lineWidth=.65/z;g.stroke()}
- }
- g.restore()
- let occupied=[]
- g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fffdf6';g.fillStyle='#203a3b'
- for(let f of groups.n){
- let a=f.rings[0],q=2*Math.floor(a.length/4),X=a[q]-x,Y=a[q+1]-y,U=(X*c-Y*s)*z+w/2,V=(X*s+Y*c)*z*pitch+h/2
- if(U<35||V<35||U>w-35||V>h-35||occupied.some(([p,r])=>Math.abs(U-p)<166&&Math.abs(V-r)<73))continue
- if(Math.hypot(f.r-f.l,f.b-f.t)*z<110)continue
- let du=a[q]-a[q-2],dv=a[q+1]-a[q-1],angle=Math.atan2((du*s+dv*c)*pitch,du*c-dv*s)
- occupied.push([U,V]);g.save();g.translate(U,V);g.rotate(Math.abs(angle)>Math.PI/2?angle+Math.PI:angle);g.strokeText(f.v,0,0,155);g.fillText(f.v,0,0,155);g.restore()
- }
- let m=[10,20,50,100,200,500].find(n=>n*z/M>=48)||500
- $('#distance').style.width=m*z/M+'px';$('#distance').textContent=m+' m'
- $('#coords').textContent=(Math.atan(Math.sinh(Math.PI*(1-(5635+y/T)/8192)))*180/Math.PI).toFixed(5)+'° N　'+((8295+x/T)*360/16384-180).toFixed(5)+'° E'
-}
-function pan(u,v){x-=(u*Math.cos(A)+v*Math.sin(A)/pitch)/z;y-=(v*Math.cos(A)/pitch-u*Math.sin(A))/z;refresh()}
-const fingers=new Map()
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)}
-cv.onlostpointercapture=e=>fingers.delete(e.pointerId)
-cv.onpointermove=e=>{
- const old=fingers.get(e.pointerId);if(!old)return
- const other=[...fingers.values()].find(p=>p!==old)
- if(other){let d=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY);z*=Math.max(1,d(e))/Math.max(1,d(old));refresh()}
- else pan(e.clientX-old.clientX,e.clientY-old.clientY)
- fingers.set(e.pointerId,e)
-}
-cv.onwheel=e=>{e.preventDefault();z*=Math.exp(-e.deltaY*.001);refresh()}
-$('#plus').onclick=()=>{z*=1.5;refresh()};$('#minus').onclick=()=>{z/=1.5;refresh()}
-$('#tilt').onclick=e=>{pitch=pitch===1?.72:1;e.target.textContent=pitch===1?'3D':'2D';refresh()}
-$('#north').onclick=e=>{A=(A+Math.PI/2)%(2*Math.PI);e.target.textContent=['↑ N','→ N','↓ N','← N'][Math.round(A*2/Math.PI)%4];refresh()}
-places.forEach(([n],i)=>menu.add(new Option(n,i)))
-menu.onchange=()=>{field.value='';jump(...places[menu.value].slice(1))}
-field.oninput=()=>{let a=names.get(field.value);if(!a)return;let q=2*Math.floor(a.length/4);x=a[q];y=a[q+1];z=.86;menu.selectedIndex=-1;refresh()}
-resize();onresize=resize;menu.onchange()
-async function start(){
- let ids=Array.from({length:15},(_,i)=>''+Math.floor(i/3)+i%3).sort((a,b)=>Math.hypot(a[0]-3,a[1]-1)-Math.hypot(b[0]-3,b[1]-1))
- for(let id of ids){
- msg.textContent='Loading districts · '+tiles.length+'/15'
- try{
- let res=await fetch('atlas/'+id+'.gz')
- let data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
- add(data,+id[0],+id[1])
- }catch(err){console.error(err)}
- }
- msg.textContent=tiles.length===15?'':(15-tiles.length)+' districts unavailable. Open in recent Chrome or Safari.'
- for(let n of [...names.keys()].sort())$('#names').append(new Option(n,n))
-}
-start()
-</script></html>
+<canvas aria-label="Drag to rotate Earth. Pinch to zoom."></canvas><div id=pin hidden></div>
+<header><b>EARTH ATLAS</b><input type=search placeholder="Find a city on Earth" aria-label="Find a city" autocomplete=off><div id=results></div></header>
+<aside><button id=home>Paris</button> <button id=less aria-label="Zoom out">−</button> <button id=more aria-label="Zoom in">+</button></aside>
+<main><small id=kind>CITY 01 · IN PROGRESS</small><h1 id=city>Paris, France</h1><nav><a href="districts.html">Districts</a><a href="tower.html#city">Landmarks</a></nav></main>
+<noscript>Open this file in a browser with JavaScript enabled.</noscript>
+<script src="places.js"></script><script src="earth.js"></script></html>
