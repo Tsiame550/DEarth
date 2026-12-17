@@ -6,7 +6,7 @@ def ll(x,y):return [round(x/67108864*360-180,7),round(math.degrees(math.atan(mat
 G=defaultdict(dict);count=Counter()
 for name in json.load(open('lesotho-coverage.json')):
  x,y=[int(i)*4096 for i in name.split('_')]
- rows,poi=json.load(gzip.open('dist/maseru/'+name+'.gz'))
+ rows,poi,*_=json.load(gzip.open('dist/maseru/'+name+'.gz'))
  for k,w,r,*_ in rows:
   count[k]+=1
   if k not in ('s','j') or w<4:continue

@@ -30,8 +30,8 @@ function render(){
  halo.addColorStop(0,'#56bdffe0');halo.addColorStop(.13,'#348cff40');halo.addColorStop(1,'#042d6500');ctx.fillStyle=halo;ctx.fillRect(0,0,w,h)
  let a=lat*rad,S=Math.sin(a),C=Math.cos(a)
  if(tex){
- let size=Math.min(940,Math.ceil(2*r),points.size?355:940)
- surface.width=surface.height=size
+ let size=Math.min(940,Math.ceil(2*r),points.size?(w<650?252:355):940)
+ if(surface.width!==size||surface.height!==size)surface.width=surface.height=size
  let img=sc.createImageData(size,size),d=img.data
  for(let j=0;j<size;j++){
  let Y=1-2*(j+.5)/size
@@ -65,7 +65,7 @@ function choose(p,animate=true){
  let q=Math.min(1,(t-start)/780),f=q*q*(3-2*q);lon=l+d*f;lat=m+(p[3]-m)*f;zoom=1;refresh();if(q<1)requestAnimationFrame(step);else descend()}
  requestAnimationFrame(step)
 }
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[-–]/g,' ')
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[-–]/g,' ').replace(/['’]/g,'')
 const keys=places.map(p=>norm(p[0]+' '+p[4]+' '+p[1]))
 let maseruNames=[]
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('maseru/names.json').then(r=>r.json()).then(rows=>{
@@ -80,17 +80,25 @@ function openLocal([type,name,x,y],walk=false){
  enterMap(...cityPoint(x,y),type==='district'&&!walk?16.6:18.5)
  if(walk)setEye(true)
 }
-if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('neighborhoods.json').then(r=>r.json()).then(data=>{
+let searchPending=false
+function loadParisSearch(){
+ if(searchPending||typeof location==='undefined'||location.protocol==='file:')return
+ searchPending=true
+ Promise.all([fetch('neighborhoods.json').then(r=>r.json()).then(data=>{
  neighborhoods=data.map(a=>[...a,norm(a[1])])
  if(input.value)input.oninput()
  if(/^#paris-\d+$/.test(location.hash))openDistrict()
-}).catch(()=>{})
+}),fetch('streets.json').then(r=>r.json()).then(data=>{
+ roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()
+ })]).catch(()=>{searchPending=false})
+}
+input.onfocus=loadParisSearch
+if(typeof location!=='undefined'&&/^#paris-/.test(location.hash))loadParisSearch()
 function openDistrict(){
  const n=Number(location.hash.slice(7))
  const district=neighborhoods.find(a=>a[0]==='district'&&parseInt(a[1])===n)
  if(district)openLocal(district)
 }
-if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
 let activeRoad=null,routeLines
 const destinations={roma:'Roma',airport:'Moshoeshoe I International Airport',morija:'Morija',teyateyaneng:'Teyateyaneng'}
 async function showRoute(id){
@@ -123,10 +131,10 @@ function paintRoute(){
  ctx.restore()
 }
 function visitMarket(place){
- choose(maseru,false);input.placeholder=place.name+(['morija','teyateyaneng','pasture','rondavels'].includes(place.id)?' · Lesotho':' · Maseru')
+ choose(maseru,false);input.placeholder=place.name+(['morija','teyateyaneng','pasture','rondavels','highland-road','stone-house','maputsoe','hlotse','semonkong','maletsunyane-falls','mafeteng','mohales-hoek','butha-buthe'].includes(place.id)?' · Lesotho':' · Maseru')
  enterMap(place.lon,place.lat,19);setEye(true)
 }
-input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
+input.oninput=()=>{if(input.value&&document.activeElement===input&&!searchPending)loadParisSearch();let q=norm(input.value.trim());list.replaceChildren();if(!q)return
  let found=0
  if(detail&&typeof LivingCity!=='undefined'&&['morning','evening','night','day','sunset','auto','rain','clear','pause','play'].includes(q)){
  let b=document.createElement('button');b.textContent='Scene · '+q
@@ -151,7 +159,7 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  if(typeof LesothoAreas!=='undefined')for(const place of LesothoAreas){
  if(!norm(place.name).includes(q))continue
  const b=document.createElement('button');b.textContent=place.name+' · Lesotho'
- b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(place.lon,place.lat,18)}
+ b.onclick=()=>{if(['maletsunyane-falls','highland-road','stone-house'].includes(place.id))return visitMarket(place);choose(maseru,false);input.placeholder=b.textContent;enterMap(place.lon,place.lat,18)}
  list.append(b);found++
  }
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit){
@@ -171,9 +179,9 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18)}
  list.append(b);found++
  }
- if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)&&!modeledNames.has(a[1])).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){
- const b=document.createElement('button');b.textContent=name+' · Maseru area'
- b.onclick=()=>{choose(maseru,false);input.placeholder=name+' · Maseru';enterMap(x,y,type==='area'?16.5:name==='Maseru Mall'?16.6:name==='Pioneer Mall'?17.35:18)}
+ if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)&&!modeledNames.has(a[1])&&(typeof LesothoAreas==='undefined'||!LesothoAreas.some(p=>norm(p.name)===a[4]))).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){
+ const b=document.createElement('button');b.textContent=name+' · Lesotho'
+ b.onclick=()=>{choose(maseru,false);input.placeholder=name+' · Lesotho';enterMap(x,y,type==='area'?16.5:name==='Maseru Mall'?16.6:name==='Pioneer Mall'?17.35:18)}
  list.append(b);found++
  }
  }
@@ -264,7 +272,7 @@ function leaveMap(){
 }
 function renderMap(){
  const terrainCredit=$('#terrainCredit')
- if(terrainCredit)terrainCredit.hidden=!(mx*16384>=9440&&mx*16384<9456&&my*16384>=9578&&my*16384<9606)
+ if(terrainCredit)terrainCredit.hidden=!(typeof LivingCity!=='undefined'&&LivingCity.inMaseru?.(mx*16384,my*16384))
  const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
 
  $('#angle').hidden=!(eyeMode||city&&level>=16)
@@ -415,6 +423,7 @@ canvas.onpointermove=e=>{
  points.set(e.pointerId,e)
 }
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)}
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)refresh()})
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){

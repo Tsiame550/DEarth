@@ -26,12 +26,13 @@ export function human({part,limb,finishLegs,rig},id,action,t,speed,detail){
  const call=action==='call'?gesture(clock,.2,7.85):0
  const look=action==='point'?gesture(clock,1.2,5.8):0
  const chat=seated||action==='chat'?gesture(clock,.1,2.1)+gesture(clock,5.3,7.7):0
+ const inspect=action==='shop'&&!moving?gesture(clock,1.6,4.9):0
  const wave=action==='wave'?gesture(clock,.5,4.9):0
  const drink=action==='drink'||action==='coffee'?gesture(clock,2.3,5.1):0
  const shoulder=hips+.414+breath
  const head=hips+.602+breath
- const turn=.14*Math.sin(t*.91+id)+chat*.18
- const tilt=photo*.17+chat*.079*Math.sin(t*4+id)-look*.20-drink*.14
+ const turn=.14*Math.sin(t*.91+id)+chat*.18-inspect*.32+(moving?.052*Math.sin(p):0)
+ const tilt=photo*.17-inspect*.21+chat*.079*Math.sin(t*4+id)-look*.20-drink*.14
  if(rig)Object.assign(rig,{skin,shirt,pant,locks,shoe,hips,sway,lean,clothesWidth,shoulder,head,turn,tilt,seated,chat,phase,breath})
  part('shade',0x27262c,-.2,.011,-.18,.44,1,.265,0,-.7)
  // Each planted ankle travels backwards in body coordinates during stance.
@@ -109,6 +110,10 @@ export function human({part,limb,finishLegs,rig},id,action,t,speed,detail){
   if(action==='photo'){
    pose([s*.244,shoulder-.139,.222],[s*.074,head-.021,.31],photo)
    if(s>0)part('block',0x242930,hand[0]-.065*photo,hand[1],hand[2]+.02,.142,.076,.014,0,0,(1-photo)*1.57)
+  }
+  if(s<0){
+   pose([-.26,shoulder-.21,.17],[-.17,shoulder-.14,.42],inspect)
+   pose([-.27,shoulder-.21,.11],[-.29,shoulder-.19+.06*Math.cos(4*t),.32],chat*.75)
   }
   if(s>0){
    pose([.253,shoulder-.17,.205],[.137,head+.003,.02],call)

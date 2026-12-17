@@ -6,7 +6,7 @@ let fixedSun=null,scheduled,night=false,rain=false,motion=true,tilt=true,active=
 const project=(lon,lat)=>[((lon+180)/360*16384-8295)*T,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T]
 function key(i,j){return i>=0&&i<5&&j>=0&&j<3?''+i+j:(i+8295)+'_'+(j+5635)}
 // Mapzen Terrarium z12, 512 x 512 samples at pixel centres, metres above sea level.
-const localTiles=new Set(["9440_9586","9440_9587","9440_9588","9440_9589","9440_9590","9441_9586","9441_9587","9441_9588","9441_9589","9441_9590","9442_9586","9442_9587","9442_9588","9442_9589","9442_9590","9443_9583","9443_9584","9443_9585","9443_9586","9443_9587","9443_9588","9443_9589","9443_9590","9443_9591","9443_9592","9443_9604","9443_9605","9444_9583","9444_9584","9444_9585","9444_9586","9444_9587","9444_9588","9444_9589","9444_9590","9444_9591","9444_9592","9444_9593","9444_9594","9444_9595","9444_9596","9444_9597","9444_9598","9444_9604","9444_9605","9445_9583","9445_9584","9445_9585","9445_9586","9445_9587","9445_9588","9445_9589","9445_9590","9445_9591","9445_9592","9445_9593","9445_9594","9445_9595","9445_9596","9445_9597","9445_9598","9445_9600","9445_9601","9445_9602","9445_9603","9445_9604","9446_9583","9446_9584","9446_9585","9446_9586","9446_9587","9446_9588","9446_9589","9446_9590","9446_9591","9446_9592","9446_9593","9446_9594","9446_9595","9446_9596","9446_9597","9446_9598","9446_9599","9446_9600","9446_9601","9446_9602","9446_9603","9446_9604","9447_9582","9447_9583","9447_9584","9447_9585","9447_9586","9447_9590","9447_9591","9447_9592","9447_9593","9447_9594","9447_9595","9447_9596","9447_9597","9447_9598","9448_9581","9448_9582","9448_9583","9448_9584","9448_9585","9448_9586","9448_9590","9448_9591","9448_9593","9448_9595","9448_9596","9448_9597","9448_9598","9449_9580","9449_9581","9449_9582","9449_9583","9449_9584","9449_9585","9449_9586","9449_9590","9449_9591","9449_9592","9449_9593","9449_9594","9450_9580","9450_9581","9450_9582","9450_9583","9450_9584","9450_9585","9450_9591","9450_9593","9450_9594","9451_9579","9451_9580","9451_9581","9451_9582","9451_9583","9451_9584","9451_9585","9451_9593","9451_9594","9451_9595","9452_9579","9452_9580","9452_9581","9452_9582","9452_9583","9452_9584","9452_9594","9452_9595","9453_9579","9453_9580","9453_9581","9453_9582","9453_9583","9453_9594","9453_9595","9453_9596","9454_9579","9454_9580","9454_9581","9454_9582","9454_9583","9454_9595","9455_9579","9455_9580","9455_9581","9455_9582"])
+const localTiles=new Set(["9430_9614","9430_9615","9430_9616","9431_9614","9431_9615","9431_9616","9432_9614","9432_9615","9432_9616","9440_9586","9440_9587","9440_9588","9440_9589","9440_9590","9441_9586","9441_9587","9441_9588","9441_9589","9441_9590","9441_9631","9441_9632","9441_9633","9442_9586","9442_9587","9442_9588","9442_9589","9442_9590","9442_9631","9442_9632","9442_9633","9443_9583","9443_9584","9443_9585","9443_9586","9443_9587","9443_9588","9443_9589","9443_9590","9443_9591","9443_9592","9443_9604","9443_9605","9443_9631","9443_9632","9443_9633","9444_9583","9444_9584","9444_9585","9444_9586","9444_9587","9444_9588","9444_9589","9444_9590","9444_9591","9444_9592","9444_9593","9444_9594","9444_9595","9444_9596","9444_9597","9444_9598","9444_9604","9444_9605","9445_9583","9445_9584","9445_9585","9445_9586","9445_9587","9445_9588","9445_9589","9445_9590","9445_9591","9445_9592","9445_9593","9445_9594","9445_9595","9445_9596","9445_9597","9445_9598","9445_9600","9445_9601","9445_9602","9445_9603","9445_9604","9446_9583","9446_9584","9446_9585","9446_9586","9446_9587","9446_9588","9446_9589","9446_9590","9446_9591","9446_9592","9446_9593","9446_9594","9446_9595","9446_9596","9446_9597","9446_9598","9446_9599","9446_9600","9446_9601","9446_9602","9446_9603","9446_9604","9447_9582","9447_9583","9447_9584","9447_9585","9447_9586","9447_9590","9447_9591","9447_9592","9447_9593","9447_9594","9447_9595","9447_9596","9447_9597","9447_9598","9448_9581","9448_9582","9448_9583","9448_9584","9448_9585","9448_9586","9448_9590","9448_9591","9448_9593","9448_9595","9448_9596","9448_9597","9448_9598","9449_9580","9449_9581","9449_9582","9449_9583","9449_9584","9449_9585","9449_9586","9449_9590","9449_9591","9449_9592","9449_9593","9449_9594","9450_9580","9450_9581","9450_9582","9450_9583","9450_9584","9450_9585","9450_9591","9450_9593","9450_9594","9451_9579","9451_9580","9451_9581","9451_9582","9451_9583","9451_9584","9451_9585","9451_9593","9451_9594","9451_9595","9452_9579","9452_9580","9452_9581","9452_9582","9452_9583","9452_9584","9452_9594","9452_9595","9453_9579","9453_9580","9453_9581","9453_9582","9453_9583","9453_9594","9453_9595","9453_9596","9454_9579","9454_9580","9454_9581","9454_9582","9454_9583","9454_9595","9455_9579","9455_9580","9455_9581","9455_9582","9460_9565","9460_9566","9460_9567","9461_9565","9461_9566","9461_9567","9462_9565","9462_9566","9462_9567","9467_9564","9467_9565","9467_9566","9467_9614","9467_9615","9467_9616","9467_9617","9467_9618","9468_9564","9468_9565","9468_9566","9468_9614","9468_9615","9468_9616","9468_9617","9468_9618","9469_9564","9469_9565","9469_9566","9469_9614","9469_9615","9469_9616","9469_9617","9469_9618","9476_9558","9476_9559","9476_9560","9477_9558","9477_9559","9477_9560","9478_9558","9478_9559","9478_9560"])
 const inMaseru=(x,y)=>localTiles.has(Math.floor(x)+'_'+Math.floor(y))
 const reliefX=(9440-8295)*T,reliefY=(9584-5635)*T
 let dem,shading,terrainPending=false
@@ -21,7 +21,7 @@ async function loadHeights(){
  try{
  const arr=new Uint16Array(await (await compressed('maseru/relief.gz')).arrayBuffer())
  if(arr.length!==512*512)return
- dem=arr
+ dem=arr;terrainVersion++
  shading=document.createElement('canvas');shading.width=shading.height=512
  const g=shading.getContext('2d'),im=g.createImageData(512,512)
  for(let y=1;y<511;y++)for(let x=1;x<511;x++){
@@ -33,17 +33,29 @@ async function loadHeights(){
  if(active)refresh()
  }catch{}finally{terrainPending=false}
 }
-const terrain=new Map()
-const regionalGrids=new Set(["2360_2395", "2360_2398", "2360_2401", "2361_2395", "2361_2398", "2361_2399", "2361_2400", "2361_2401", "2362_2394", "2362_2395", "2362_2396", "2362_2397", "2362_2398", "2362_2399", "2363_2394", "2363_2395", "2363_2396", "2363_2398", "2363_2399"])
+let terrainVersion=0,ridgeKey='',ridgeLayers=[],slopes=[]
+const terrain=new Map(),reliefTiles=new Map()
+function reliefTile(id,data){
+ const cv=document.createElement('canvas');cv.width=cv.height=256
+ const ctx=cv.getContext('2d'),im=ctx.createImageData(256,256)
+ for(let j=1;j<255;j++)for(let i=1;i<255;i++){
+ const n=j*256+i,d=data[n+1]-data[n-1]+data[n+256]-data[n-256]
+ im.data.set(d>0?[255,248,212,Math.min(115,d*3)]:[49,39,34,Math.min(132,-d*3)],4*n)
+ }
+ ctx.putImageData(im,0,0);reliefTiles.set(id,cv)
+}
+const regionalGrids=new Set(["2357_2403","2357_2404","2358_2403","2358_2404","2360_2395","2360_2398","2360_2401","2360_2407","2360_2408","2361_2395","2361_2398","2361_2399","2361_2400","2361_2401","2362_2394","2362_2395","2362_2396","2362_2397","2362_2398","2362_2399","2363_2394","2363_2395","2363_2396","2363_2398","2363_2399","2365_2391","2366_2391","2366_2403","2366_2404","2367_2391","2367_2403","2367_2404","2369_2389","2369_2390"])
 async function loadRegion(i,j){
  const x=Math.floor(i/4),y=Math.floor(j/4)
- for(let u=x-1;u<=x+1;u++)for(let v=y-1;v<=y+1;v++){
+ // Request the local elevation grid before the surrounding horizon.
+ for(const [du,dv] of [[0,0],[-1,0],[1,0],[0,1],[0,-1],[-1,1],[1,1],[-1,-1],[1,-1]]){
+ const u=x+du,v=y+dv
  const id=u+'_'+v
  if(!regionalGrids.has(id)||terrain.has(id))continue
  terrain.set(id,null)
  try{
  const data=new Uint16Array(await (await compressed('maseru/dem'+id+'.gz')).arrayBuffer())
- if(data.length===65536)terrain.set(id,data)
+ if(data.length===65536){terrain.set(id,data);terrainVersion++;reliefTile(id,data)}else terrain.delete(id)
  if(active)refresh()
  }catch{terrain.delete(id)}
  }
@@ -62,10 +74,12 @@ function elevation(x,y){
 function ridges(g,camera,F,H,w,night){
  const base=elevation(camera.x,camera.y)
  if(base===null)return
+ const key=[terrainVersion,camera.x,camera.y,camera.a,F,w,camera.M].join('/')
+ if(key!==ridgeKey){
+ ridgeKey=key;ridgeLayers=[];slopes=[]
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
- for(const [from,to,color] of [[2800,14500,night?'#243342':'#98a5ac'],[1050,2800,night?'#1e303e':'#879592'],[250,1050,night?'#182733':'#798369']]){
- const cliffs=[]
- g.beginPath();g.moveTo(0,H)
+ for(const [from,to,day,dark] of [[2800,14500,'#98a5ac','#243342'],[1050,2800,'#879592','#1e303e'],[250,1050,'#798369','#182733']]){
+ const profile=[]
  for(let u=0;u<=w+4;u+=4){
  const k=(u-w/2)/F,dx=(s+c*k)/camera.M,dy=(-c+s*k)/camera.M
  let highest=0,last,steep=0
@@ -79,15 +93,54 @@ function ridges(g,camera,F,H,w,night){
  }
  last={z,d}
  }
- g.lineTo(u,H-F*highest)
- if(steep>.28&&highest>.014)cliffs.push([u,H-F*highest,Math.min(20,steep*F*.07)])
+ profile.push([u,F*highest,steep>.28&&highest>.014?Math.min(20,steep*F*.07):0])
  }
+ ridgeLayers.push({profile,day,dark})
+ }
+ }
+ // In the highlands render near slopes as a depth-sorted elevation mesh.
+ // Cache projected vertices and shading while the observer is stationary.
+ if(camera.x>(9465-8295)*T&&camera.y>(9612-5635)*T){
+ const s=Math.sin(camera.a),c=Math.cos(camera.a)
+ let prior
+ for(let d=1500;d>145;d*=.895){
+ const row=[]
+ for(let u=0;u<=w+16;u+=16){
+ const k=(u-w/2)/F
+ const z=elevation(camera.x+d*(s+c*k)/camera.M,camera.y+d*(-c+s*k)/camera.M)
+ row.push(z===null?null:[u,F*(base+1.68-z)/d,z])
+ }
+ if(prior)for(let j=1;j<row.length;j++){
+ const pts=[prior[j-1],prior[j],row[j],row[j-1]]
+ if(pts.some(p=>!p)||pts.every(p=>p[1]>0))continue
+ const slope=(pts[1][2]-pts[0][2])*F/(16*d)
+ const steep=Math.abs(pts[2][2]-pts[1][2])/(d*.117)
+ const l=Math.round(Math.min(57,Math.max(24,39+12*slope+d*.006)))
+ slopes.push([pts,steep>.48?'hsl(31,19%,'+l+'%)':'hsl(74,20%,'+l+'%)'])
+ }
+ prior=row
+ }
+ }
+ for(const {profile,day,dark} of ridgeLayers){
+ const color=night?dark:day
+ g.beginPath();g.moveTo(0,H)
+ for(const [u,y] of profile)g.lineTo(u,H-y)
  g.lineTo(w+4,H+1);g.closePath();g.fillStyle=color;g.fill()
- if(!night)for(const [u,v,r] of cliffs){
+ if(!night)for(const [u,y,r] of profile){
+ if(!r)continue
+ const v=H-y
  const edge=Math.min(H,v+r)
  g.fillStyle='#94795e65';g.fillRect(u,v+1,4,Math.max(0,edge-v-1))
  g.fillStyle='#dbc6a272';g.fillRect(u,v+1,4,1)
  }
+ }
+ if(slopes.length){
+ g.save();g.beginPath();g.rect(0,0,w,H+1);g.clip()
+ for(const [pts,color] of slopes){
+ g.beginPath();for(const [u,v] of pts)g.lineTo(u,H+v)
+ g.closePath();g.fillStyle=g.strokeStyle=night?'#202b32':color;g.lineWidth=.7;g.fill();g.stroke()
+ }
+ g.restore()
  }
 }
 let corridors
@@ -128,14 +181,15 @@ async function load(id){
  pending.add(id)
  try{
  const [i,j]=id.includes('_')?id.split('_').map((n,k)=>Number(n)-[8295,5635][k]):[+id[0],+id[1]]
- let data,points=[]
+ let data,points=[],tags
  const local=inMaseru(i+8295,j+5635)&&typeof location!=='undefined'&&location.protocol!=='file:'
  if(local){
- loadHeights()
- loadRegion(i+8295,j+5635)
+
  try{
  const payload=await (await compressed('maseru/'+id+'.gz')).json()
- data=payload[0];points=payload[1]
+ data=payload[0];points=payload[1];tags=payload[2]
+ if(Math.abs(i+8295-9444)<=8&&Math.abs(j+5635-9588)<=8)loadHeights()
+ loadRegion(i+8295,j+5635)
  }catch{data=await WorldTiles.load(i+8295,j+5635)}
  }else if(i>=-2&&i<=8&&j>=-2&&j<=4){
  const response=await fetch('atlas/'+id+'.gz')
@@ -146,7 +200,7 @@ async function load(id){
  for(let [k,v,...rings] of data){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(let a of rings)for(let q=0;q<a.length;q+=2){let u=a[q]+=i*T,f=a[q+1]+=j*T;l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,f);b=Math.max(b,f)}
- tile.push({k,v,rings,l,r,t,b,left:local})}
+ tile.push({k,v,rings,l,r,t,b,left:local,use:tags?.[tile.length]})}
  if(local){
  for(const [I,J,a,b] of [[9441,9587,1270,2485],[9441,9587,3431,3297],[9441,9587,3551,3315],[9441,9587,3544,3308],[9441,9587,3459,3311],[9441,9587,4064,3698],[9441,9589,3269,3451],[9442,9587,292,4006],[9442,9587,424,3420],[9442,9589,850,3043],[9442,9589,885,3000],[9442,9589,1481,330],[9442,9589,1249,27],[9443,9587,3282,2199],[9443,9588,897,2526],[9443,9588,156,2400],[9443,9588,150,2440],[9443,9588,1348,1151],[9443,9589,2226,3010],]){
  if(i+8295===I&&j+5635===J)points.push(['bus','Bus stop',a,b])
@@ -334,7 +388,7 @@ function render(ctx,w,h,mx,my,level){
  }
  }
  const time=motion?performance.now()/1000-paused:stopped
- if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
+ if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,eyeMode&&w<650?42:75)}
  const c=1,s=0
  const maseru=inMaseru(mx*16384,my*16384)
  const groups={maseru,elevation:maseru?elevation:null,ridges:maseru?ridges:null,hut:[],herd:[],brook:[],air:[],yard:[],border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
@@ -347,6 +401,14 @@ function render(ctx,w,h,mx,my,level){
  groups.hour=(6+angle*12/Math.PI)%24
  groups.lines=(corridors||[]).filter(f=>f.l<x+rx&&f.r>x-rx&&f.t<y+ry&&f.b>y-ry)
  for(let tile of tiles)collect(tile,groups,x,y,rx,ry)
+ if(maseru){
+ const [hx,hy]=project(28.07195663,-29.87476438)
+ groups.highlandRoad=Math.hypot(x-hx,y-hy)*M<5
+ const [u,v]=project(28.046566844,-29.876671503)
+ if(Math.hypot(x-u,y-v)*M<620){
+ groups.falls=[u,v];groups.poi.push({l:u,t:v,r:u,b:v,type:'landmark',name:'Maletsunyane Falls'})
+ }
+ }
  if(maseru&&typeof MaseruTransit!=='undefined')for(const stop of MaseruTransit){
  const [l,t]=project(stop.lon,stop.lat)
  if(Math.abs(l-x)>rx||Math.abs(t-y)>ry)continue
@@ -356,7 +418,7 @@ function render(ctx,w,h,mx,my,level){
  groups.ships=groups.w.length&&!maseru?fleet(time):[]
  if(maseru&&level>=17&&typeof StreetMarkets!=='undefined')groups.stalls=StreetMarkets.near(x,y,rx,ry)
  ParisSites.prepare(project,groups,x,y,M,rx,ry)
- if(!eyeMode&&z>=.25)groups.life=Eye.flow(groups,M,time)
+ if(!eyeMode&&z>=.25){groups.rural=maseru&&groups.b.length<12;groups.life=Eye.flow(groups,M,time)}
  if(eyeMode){Eye.render(ctx,w,h,x,y,M,groups,time,night,rain,ex,ey);return true}
  let g=ctx
  g.fillStyle=maseru?'#d6c6ab':'#ded9c9';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z*pitch);g.rotate(A);g.translate(-x,-y)
@@ -377,6 +439,10 @@ function render(ctx,w,h,mx,my,level){
  }g.restore()
  }
 }
+ if(maseru)for(const [id,cv] of reliefTiles){
+ const [i,j]=id.split('_').map(Number),u=(i*4-8295)*T,v=(j*4-5635)*T
+ if(u<x+rx&&u+4*T>x-rx&&v<y+ry&&v+4*T>y-ry)g.drawImage(cv,u,v,T*4,T*4)
+ }
  if(maseru&&shading)g.drawImage(shading,reliefX,reliefY,T*8,T*8)
  for(let f of groups.w){path(f);fill('#63a4ad')}
  if(level>=16&&groups.w.length){g.save();g.beginPath();for(let f of groups.w)for(let a of f.rings){g.moveTo(a[0],a[1]);for(let q=2;q<a.length;q+=2)g.lineTo(a[q],a[q+1])}g.clip('evenodd')
@@ -504,7 +570,7 @@ function render(ctx,w,h,mx,my,level){
  return true
 }
 let paused=0,stopped=0
-return {render,prepare(lon,lat){const [x,y]=project(lon,lat);load(key(Math.floor(x/T),Math.floor(y/T)))},stop(){active=false;clearTimeout(scheduled)},settings(mode){
+return {render,inMaseru,prepare(lon,lat){const [x,y]=project(lon,lat);load(key(Math.floor(x/T),Math.floor(y/T)))},stop(){active=false;clearTimeout(scheduled)},settings(mode){
  if(['morning','day','evening','night','sunset','auto'].includes(mode))fixedSun=({morning:.09,day:.23,evening:.46,night:.75,sunset:.485})[mode]??null
  if(mode==='rain'||mode==='clear')rain=mode==='rain'
  if(mode==='pause'&&motion){stopped=performance.now()/1000-paused;motion=false}

@@ -112,9 +112,10 @@ import glob
 areas=[(27.4777669,-29.3271522),(27.4736631,-29.3331758),(27.5075287,-29.3084616),(27.5063753,-29.3391524),(27.459619,-29.2997559),(27.4468625,-29.337843)]
 areas.extend([(27.5237292,-29.2829225),(27.5428963,-29.35261),(27.5363088,-29.3690486),
               (27.531395,-29.3787721),(27.5740528,-29.2695914),(27.4940479,-29.3083259)])
+areas.extend([(27.23883032798767, -29.82244837051125), (27.477010488510132, -30.151630725730808), (27.897956371307373, -28.886870267429817), (28.043219447135925, -28.870988659769356), (28.05110514163971, -29.840011067483548), (28.250248432159424, -28.76710893123999)])
 centers=[((x+180)/360*16384,(1-math.asinh(math.tan(math.radians(y)))/math.pi)*8192)for x,y in areas]
 counts=[0]*len(areas)
-for path in glob.glob('dist/maseru/94*.gz'):
+for path in glob.glob('dist/maseru/9*_*.gz'):
  id=path.split('/')[-1][:-3];x,y=map(int,id.split('_'))
  if (x,y) not in tiles:continue
  data,poi=json.load(gzip.open(path));data=[row for row in data if row[0]!='yard']
@@ -155,3 +156,32 @@ for path in glob.glob('dist/maseru/94*.gz'):
    data.append(['herd',int(point.x+point.y),[round(point.x),round(point.y)]])
  if any(row[0] in ('yard','herd','hut') for row in data):(dest/(id+'.gz')).write_bytes(gzip.compress(encoded([data,poi]),6,mtime=0))
 print(counts)
+
+# Only assign a use where the mapped point falls inside the building.
+# Run after frontages are complete so the indices refer to the final tile.
+from shapely.geometry import Point
+uses=Counter()
+for X,Y in tiles:
+    path=dest/f'{X}_{Y}.gz'
+    rows,pois=json.load(gzip.open(path))[:2]
+    sites=[p for p in pois if p[0] in ('school','grocery','shop')]
+    source=mapbox_vector_tile.decode((src/f'{X}_{Y}.pbf').read_bytes(),default_options={'y_coord_down':True})
+    for f in source.get('poi',{}).get('features',[]):
+        p=f['properties']
+        if p.get('class')!='place_of_worship' or p.get('subclass')!='christian' or f['geometry']['type']!='Point':continue
+        u,v=f['geometry']['coordinates']
+        if 0<=u<4096 and 0<=v<4096:sites.append(['church',p.get('name',''),u,v])
+    if not sites:continue
+    tree=STRtree([Point(a,b) for _,_,a,b in sites])
+    tags={}
+    for i,(kind,_,r,*holes) in enumerate(rows):
+        if kind!='b':continue
+        footprint=Polygon(list(zip(r[::2],r[1::2])),[list(zip(h[::2],h[1::2])) for h in holes])
+        matches=tree.query(footprint,predicate='contains')
+        if not len(matches):continue
+        tag=sites[min(matches)]
+        tags[i]=tag[:2]
+        uses[tag[0]]+=1
+        if tag[0]=='church' and tag[1]:pois.append(tag)
+    if tags:path.write_bytes(gzip.compress(encoded([rows,pois,tags]),6,mtime=0))
+print(uses)

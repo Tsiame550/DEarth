@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict')
 const widget=()=>({style:{},append(){},blur(){},replaceChildren(){}})
 const ui={canvas:{setPointerCapture(){},getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})}}
-Object.assign(global,{innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
+Object.assign(global,{Eye:{start(){}},innerWidth:390,innerHeight:740,Image:class{naturalWidth=256},requestAnimationFrame:f=>global.frame=f,document:{body:{classList:{add(){},remove(){}}},querySelector:q=>ui[q]??=widget(),createElement:t=>t==='canvas'?ui.canvas:widget()}})
 eval(fs.readFileSync('dist/paris-art.js','utf8')+';'+fs.readFileSync('dist/places.js','utf8')+fs.readFileSync('dist/earth.js','utf8')+`
 frame()
 assert(!pin.hidden&&!secondPin.hidden)
@@ -64,16 +64,23 @@ for(let i=9440;i<=9444;i++)for(let j=9586;j<=9590;j++){
  for(const [k] of features)layers.add(k)
 }
 for(const layer of ['b','s','w','border'])assert(layers.has(layer))
-let yards=0
+let yards=0,matched=0
 for(const id of require('./lesotho-coverage.json')){
- for(const [type,,ring] of JSON.parse(read(id))[0])if(type==='yard'){
+ const [features,,tags={}]=JSON.parse(read(id))
+ for(const [index,[kind]] of Object.entries(tags)){
+ assert.equal(features[index][0],'b')
+ assert(['school','church','shop','grocery'].includes(kind))
+ matched++
+ }
+ for(const [type,,ring] of features)if(type==='yard'){
  assert.equal(ring.length,8)
  assert(ring.every(Number.isFinite))
  assert(Math.abs(Math.hypot(ring[2]-ring[0],ring[3]-ring[1])-20)<.02)
  yards++
  }
 }
-assert.equal(yards,6139)
+assert.equal(matched,345)
+assert.equal(yards,8228)
 for(const i of [2361,2363])for(const j of [2398,2399])assert.equal(read('dem'+i+'_'+j).length,256*256*2)
 const air=new Set()
 for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
@@ -83,4 +90,4 @@ for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
  for(const [k,v] of features)if(k==='air')air.add(v)
 }
 assert.deepEqual(air,new Set(['apron','runway','taxiway']))
-console.log('Lesotho navigation, search, terrain, 172 tiles and',yards,'frontages passed')
+console.log('Lesotho navigation, search, terrain, 232 tiles and',yards,'frontages passed')

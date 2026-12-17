@@ -336,7 +336,7 @@ function position(route,car){
  let room=Math.min(d,length-d)
  for(const u of route.merge)room=Math.min(room,Math.abs(u-d))
  const f=Math.max(0,Math.min(1,(room-12)/22))
- const shift=(route.left?-1:1)*(car.kind==='bike'?2.1:car.id%2?1.92:0)*f*f*(3-2*f)/lane.M
+ const shift=(route.left?-1:1)*(route.left?(car.kind==='bike'?2.4:car.kind==='minibus'?2.2:0):car.kind==='bike'?2.1:car.id%2?1.92:0)*f*f*(3-2*f)/lane.M
  t.p[0]-=shift*t.dz;t.p[1]+=shift*t.dx
  return t
  }
@@ -355,7 +355,27 @@ function advance(route,time,obstacles){
  cars.sort((a,b)=>b.d-a.d)
  for(let i=0;i<cars.length;i++){
  const car=cars[i]
- let room=cars.length===1?Infinity:(i?cars[i-1].d:cars.at(-1).d+length)-car.d-2-half(car)-half(cars[i-1]||cars.at(-1))
+ let room=Infinity
+ // On a wide, straight left-driving road the inner lane may pass a
+ // slower curb vehicle. Require clearance through the whole maneuver.
+ for(let k=1;k<cars.length;k++){
+ const lead=cars[(i-k+cars.length)%cars.length]
+ const gap=(lead.d-car.d+length)%length
+ const pass=route.left&&route.wide&&gap<35&&car.kind!=='bike'&&car.kind!=='minibus'&&
+ (lead.kind==='bike'||lead.kind==='minibus'&&lead.v<1)&&car.d>34&&lead.d>car.d&&lead.d+48<length&&
+ !route.merge.some(d=>d>car.d-34&&d<lead.d+48)
+ if(pass)continue
+ room=gap-2-half(car)-half(lead);break
+ }
+ // Pull over briefly at a clear curb section, away from stop lines and bends.
+ if(route.wide&&route.left&&car.kind==='minibus'&&length>120){
+ const bay=length*.5
+ if(!route.merge.some(d=>Math.abs(bay-d)<42)){
+ if(car.d<bay-1)car.depart=null
+ if(car.d>=bay-.05&&car.d<=bay+.05&&car.depart==null)car.depart=time+4
+ if(car.d<=bay&&(!car.depart||time<car.depart))room=Math.min(room,bay-car.d)
+ }
+ }
  for(const stop of stops){
  const gap=stop.d-2-half(car)-car.d
  const light=phase(time+stop.stamp,stop.axis)
@@ -520,7 +540,7 @@ function flow(groups,M,time){
  }
  }
  }}
- const n=Math.min(20,Math.max(1,Math.floor(L/14)))
+ const n=groups.rural?Math.floor(Math.min(2,L/175)):Math.min(20,Math.max(1,Math.floor(L/14)))
  for(let j=0;j<n;j++){
  const id=seed+j,dir=j%2?-1:1,offset=f.v<4?.36*dir:dir*(r+.8)
  const lane=laneFor(a,offset,M)
@@ -532,12 +552,22 @@ function flow(groups,M,time){
  const {p,dx,dz}=pose(lane,dir>0?d:lane.length-d,identity)
  person(p,dx*dir,dz*dir,id,speed,action)
  }
- if(f.circle)continue
+ if(f.circle||groups.rural)continue
  if(f.v>=9&&L>32&&f.k==='s'){
  const curb=laneFor(a,(f.left?-1:1)*(-r+1.1),M)
  if(curb)for(let d=14;d<L-12;d+=32){
  if(f.plan?.stops.some(o=>Math.abs(o.d-d)<12))continue
  const at=pose(curb,d/L*curb.length,identity)
+ // A short parallel parking maneuver in alternate clear curb bays.
+ if(f.left&&d+10<L&&f.v>=10&&(seed+d)%3===0&&!f.plan?.merge.some(x=>Math.abs(x-d)<15)){
+ const clock=(time+seed+d)%42
+ const t=Math.min(1,Math.max(0,(Math.min(clock,42-clock)-2)/5)),ease=t*t*(3-2*t)
+ const angle=.23*Math.sin(t*Math.PI),c=Math.cos(angle),s=Math.sin(angle)
+ const back=(1-ease)*6,side=(1-ease)*1.1
+ const {dx,dz}=at
+ at.p[0]+=(dx*back+dz*side)/M;at.p[1]+=(dz*back-dx*side)/M
+ at.dx=c*dx+s*dz;at.dz=c*dz-s*dx
+ }
  result.cars.push({...at,dx:-at.dx,dz:-at.dz,id:seed+Math.floor(d),d,v:0,kind:'parked'})
  }
  }
@@ -649,7 +679,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(Math.hypot(x-u,y-v)*M<.3){camera={x:u,y:v+(features===groups.herd?10:14)/M,a:0,M};aim=.02}
  }
  const nearArea=LesothoAreas.some(({lon,lat,id})=>{
- if(id==='rondavels'||id==='pasture')return false
+ if(['rondavels','pasture','highland-road','stone-house','maputsoe','hlotse','semonkong','mafeteng','mohales-hoek','butha-buthe','maletsunyane-falls'].includes(id))return false
  const u=((lon+180)/360*16384-8295)*4096,v=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*4096
  return Math.hypot(x-u,y-v)*M<5
  })
@@ -670,6 +700,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  camera={x:f.l+(bridge?31:2)/M,y:f.t+(bridge?26:9)/M,a:bridge?-.938:-.22,M}
  aim=.015
  }
+ if(groups.highlandRoad){
+ camera.a+=Math.PI
+ }
+ if(groups.falls&&Math.hypot(x-groups.falls[0],y-groups.falls[1])*M<75){
+ camera={x:groups.falls[0]+245/M,y:groups.falls[1]-18/M,a:Math.atan2(-245,-18),M}
+ aim=-.24
+ }
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
  }
@@ -683,7 +720,8 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  return p[1]+radius>0&&p[1]-radius<range&&Math.abs(p[0])<radius+(p[1]+radius)*w/(2*F)
  }
  roads=roads.filter(f=>visible(f,260,10))
- groups.life=flow({x,y,stalls:groups.stalls,rx:groups.rx,ry:groups.ry,lines:groups.lines,poi:groups.poi.filter(f=>visible(f,90,10)),hour:groups.hour,s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
+ const rural=groups.maseru&&groups.b.length<12
+ groups.life=flow({x,y,rural,stalls:groups.stalls,rx:groups.rx,ry:groups.ry,lines:groups.lines,poi:groups.poi.filter(f=>visible(f,90,10)),hour:groups.hour,s:roads.filter(f=>visible(f,f.v>=6?210:110,25)),j:[]},M,time)
  groups.b=groups.b.filter(f=>visible(f,460,6))
  // Fit one local plane to the DEM so feet, wheels and road markings share a grade.
  let grade=0
@@ -732,8 +770,11 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.globalAlpha=1
  }
  if(rain){g.fillStyle=ParisArt.gradient(g,0,0,0,H,'#324460c9','#9aa9b599');g.fillRect(0,0,w,H)}
+ if(rural){
+ g.fillStyle=night?'#293031':'#a19b65';g.fillRect(0,H,w,h-H)
+ }
  if(groups.ridges)groups.ridges(g,camera,F,H,w,night)
- if(grade>0){g.fillStyle=night?'#26323b':'#c8bfac';g.fillRect(0,horizon,w,H-horizon+1)}
+ if(grade>0){g.fillStyle=night?'#26323b':rural?'#a19b65':'#c8bfac';g.fillRect(0,horizon,w,H-horizon+1)}
  if(paris)for(let f of groups.b){
  const p=view((f.l+f.r)/2,(f.t+f.b)/2)
  if(p[1]<260||p[1]>460||f.v>56)continue
@@ -821,8 +862,8 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(p[1]>.6&&p[1]<260&&Math.abs(p[0])*F<w*p[1]*.55+F*5)queue.push([p[1],paint,wall])
  }
  function pedestrian(p,seed,dx,dz,speed,action){
- if(p[1]<.92)return
- if(p[1]>46){
+ if(p[1]<.92||Math.abs(p[0])>p[1]*w/(2*F)+.82)return
+ if(p[1]>(w<650?35:46)){
  add(p,()=>{
  const [u,v]=pt(p),q=F/p[1]
  g.fillStyle='#3c4550';g.fillRect(u-.16*q,v-.86*q,.32*q,.86*q)
@@ -839,8 +880,81 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
  }
+ // The waterfall and pool are anchored to the mapped drop. Project the
+ // surrounding ravine in metres from the overlook, with independent spray.
+ if(groups.falls){
+ const p=view(...groups.falls)
+ if(p[1]>24&&Math.abs(p[0])<p[1]*w/(2*F)+175){
+ // Surface paths on the opposite rim must stay behind the chasm.
+ roads=roads.filter(f=>f.v>=4||!visible(f,240,5))
+ const [X,Y]=pt(p,0),scale=F/p[1]
+ g.save();g.translate(X,Y);g.scale(scale,scale)
+ const rand=ParisArt.rng(762)
+ const rimHeight=(H-Y)/scale
+ if(rimHeight<6){
+ g.fillStyle=night?'#2c332d':'#888961'
+ g.fillRect(-390,rimHeight,780,9-rimHeight)
+ for(let i=0;i<150;i++){
+ const u=rand()*660-330,v=rand()*(7-rimHeight)+rimHeight
+ line([u,v],[u+rand()*24,v],'#45472d4a',.95)
+ }
+ poly([[-4,rimHeight],[1,rimHeight],[8,0],[-6,0]],'#81979c')
+ }
+ const cliff=ParisArt.gradient(g,0,-8,0,200,'#756958','#443d3b','#282f31','#525955')
+ const ledge=(u,k)=>Math.sin(u*.037+k)*6+Math.cos(u*.111+k)*2
+ for(let layer=0;layer<3;layer++){
+ for(let side of [-1,1]){
+ g.save();g.scale(side,1)
+ const edge=layer===0?0:layer===1?39:105
+ for(let i=edge;i<390;i+=8){
+ const y=ledge(i,layer)+layer*15+rand()*4
+ const d=layer?Math.max(0,(i-edge)*.45):0
+ const x=i-d
+ const foot=layer?209+layer*17+ledge(i,layer):200
+ const a=[x,y],b=[x+12,y+ledge(i+8,layer)-ledge(i,layer)]
+ poly([a,b,[i+12,foot],[i,foot]],cliff)
+ poly([a,b,[i+8,foot],[i,foot]],rand()<.48?'#171e2438':'#b8a07835')
+ for(let j=0;j<15;j++){
+ const t=j/15,r=rand()*6
+ const u=x+d*t,v=y+(foot-y)*t
+ poly([[u,v],[u+10,v-1],[u+9,v+r],[u+2,v+r+3]],j<2||rand()<.12?'#66743d99':rand()<.5?'#160f163b':'#d4a47a32')
+ }
+ poly([a,b,[x+9,y+4+rand()*6],[x,y+2]],layer?'#707b41':'#878e52')
+ }
+ g.restore()
+ }
+ if(layer===0){
+ g.fillStyle='#344a49';g.fillRect(-235,198,470,250)
+ for(let i=0;i<160;i++){
+ const x=rand()*210-105,y=200+rand()*84
+ line([x,y],[x+2+rand()*13,y],'#b4cccd66',.65)
+ }
+ }
+ }
+ for(const side of [-1,1])for(let i=0;i<350;i++){
+ const y=rand()*222,x=side*(46+y*.21+rand()*150),k=rand()*10
+ poly([[x,y],[x+side*k*2,y-2],[x+side*k,y+k],[x-side*3,y+k*.31]],rand()<.4?'#67824166':'#322b275c')
+ }
+ for(let i=0;i<76;i++){
+ const u=rand()*13-6.5,t=(time*.49+rand())%1
+ const z=192*t*t,x=u*(1+t*.72)+Math.sin(i+time*2)*t*2
+ line([u,-1],[x,193],'#deedfa45',1.1)
+ line([x,z],[x+t*.45,z+3+t*14],'#ffffffae',.45+rand())
+ }
+ for(let i=0;i<42;i++){
+ const t=(time*.46+rand())%1
+ const x=(rand()-.5)*(46+44*t),y=195-26*t*rand(),r=9+19*t
+ const mist=g.createRadialGradient(x,y,0,x,y,r)
+ mist.addColorStop(0,'rgba(235,245,255,'+(.58*(1-t))+')');mist.addColorStop(1,'#efffff00')
+ disc(x,y,r,mist)
+ }
+ if(night){g.fillStyle='#0e193c99';g.fillRect(-400,-18,800,480)}
+ g.restore()
+ }
+ }
  // Stream centerlines carry moving highlights independent of the camera.
  for(const f of groups.brook||[]){
+ if(groups.falls&&Math.hypot(camera.x-groups.falls[0],camera.y-groups.falls[1])*M<350)continue
  const a=f.rings[0]
  for(let i=2;i<a.length;i+=2){
  const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)
@@ -867,8 +981,17 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const col=Math.sin(a)<-.35?'#bd9169':Math.sin(a)>.3?'#926749':'#dcba86'
  const panel=(lo,hi,color)=>poly([rim(i,r,lo),rim(i+1,r,lo),rim(i+1,r,hi),rim(i,r,hi)],color)
  panel(0,2.55,col);panel(0,.36,'#804b3e')
+ if(hut.t>(9613-5635)*4096&&hut.l>(9465-8295)*4096&&p[1]<50){
+ panel(0,2.55,'#b6a798')
+ for(let j=0;j<8;j++){
+ const h=j*.31,w=.05*Math.sin(i+j)
+ poly([rim(i,r,h+.04),rim(i+1,r,h+.05+w),rim(i+1,r,h+.26),rim(i,r,h+.28+w)],['#796659','#877970','#685c59','#71554d'][(j*7+i)%4])
+ }
+ }
  if(i===N/2||i===N/2-1)panel(0,1.94,'#342f29')
- if(i===N/2+3||i===N/2-4)panel(.93,1.67,'#384246')
+ if(i===N/2+3||i===N/2-4){
+ panel(.83,1.84,'#efe2bb');panel(.91,1.77,night?'#f9cf80':'#384246');panel(1.4,1.45,'#e6d6b6')
+ }
  }else{
  const A=rim(i,r+.38,2.38),B=rim(i+1,r+.38,2.38)
  poly([A,B,top],Math.cos(a)<0?'#c19860':'#9b7949')
@@ -1041,7 +1164,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const y of [.45,1.13])line(pt(a,y),pt(b,y),'#8b9290',Math.max(1,.095*F/a[1]))
  })
  }
- if(Math.min(A[1],B[1])<45)for(let j=(2-base%2)%2;j<len;j+=2){
+ if(!rural&&Math.min(A[1],B[1])<45)for(let j=(2-base%2)%2;j<len;j+=2){
  const P=mix(A,B,j/len)
  if(P[1]<1||P[1]>45||Math.abs(P[0])>P[1]*w/F+r+2)continue
  const slab=(u,v,d,L,color)=>{
@@ -1061,6 +1184,11 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  add(post,()=>{
  let [u,v]=pt(post),q=F/post[1]
  g.save();g.translate(u,v);g.scale(q,q)
+ if(rural){
+ g.fillStyle='#eee7d2';g.fillRect(-.07,-1.1,.14,1.1)
+ g.fillStyle='#992e24';g.fillRect(-.07,-1,.14,.18)
+ g.restore();return
+ }
  if(night){
  const glow=g.createRadialGradient(0,-4.9,0,0,-4.9,1.8)
  glow.addColorStop(0,'#ffd887cb');glow.addColorStop(1,'#ffd88700')
@@ -1391,12 +1519,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  for(const actor of groups.life.people){
  const p=view(...actor.p)
- if(p[1]<2||p[1]>110)continue
+ if(p[1]<2||p[1]>110||Math.abs(p[0])>p[1]*w/(2*F)+.8)continue
  pedestrian(p,actor.id,...normal(actor),actor.speed,actor.action)
  }
  for(const car of groups.life.cars){
  const p=view(...car.p)
- if(p[1]>half(car)+.6)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind))
+ if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind))
  }
  for(const light of groups.life.signals){
  const p=view(...light.p),[dx,dz]=normal(light),r=light.r
@@ -1547,10 +1675,10 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const C=view((f.l+f.r)/2,(f.t+f.b)/2)
  if(C[1]>.6){
  const roof=['#944b36','#728189','#b8ada2','#555f69'][seed%4]
- const peak=pt(C,height+1.35+seed%3*.32)
+ const peak=pt(C,height+.64+seed%4*.4)
  poly([pt(L,height-.42),pt(R,height-.42),peak],roof)
  if(i%4)poly([pt(L,height-.42),pt(R,height-.42),peak],'#1b20273d')
- if(p[1]<32)for(let k=0;k<7;k++)line(pt(mix(L,R,k/7),height-.42),peak,'#ffffff24',.6)
+ if(p[1]<32)for(let k=0;k<14;k++)line(pt(mix(L,R,k/14),height-.42),peak,'#ffffff24',.6)
  }
  }
  panel(-.006,1.006,0,height,night?'#414854':face)
@@ -1565,7 +1693,50 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  panel(.21,.79,y+.49,y+2.6,'#f8f0db')
  panel(.25,.75,y+.63,y+2.49,night&&(floor+seed+j)%3?'#ffda87':'#415662')
  panel(.49,.51,y+.63,y+2.49,'#d7d4c8')
+ if(groups.maseru&&p[1]<48){
+ panel(.24,.76,y+1.98,y+2.04,'#d9d8c9')
+ panel(.19,.81,y+.42,y+.52,'#756452')
+ panel(.19,.81,y+.52,y+.59,'#e9dbba')
+ if(seed%3===1)for(let n=0;n<5;n++)panel(.27+n*.11,.28+n*.11,y+.62,y+2.49,'#25282b')
+ if(!floor&&seed%3===0){
+ panel(0,1,2.46,2.75,'#574b41')
+ panel(0,1,2.72,2.86,'#b98461')
+ panel(.02,.05,0,2.5,'#685e51')
+ }
+ }
  if(floor===0&&j%3===0){panel(.17,.83,0,2.5,'#201f1a');panel(.17,.83-door*.64,0,2.5,'#29473f');panel(.05,.95,2.3,2.7,'#914836')}
+ }
+ if(f.use&&p[1]<65){
+ const [type,name]=f.use
+ if(type==='church'){
+ panel(.32,.68,.8,2.6,'#e4d3ac')
+ panel(.35,.65,.9,2.57,'#41546b')
+ panel(.48,.52,.91,2.58,'#e4d3ac')
+ panel(.32,.68,1.97,2.04,'#e4d3ac')
+ if(j===Math.floor(n/2)){
+ panel(.465,.535,height-.2,height+1.32,'#56463c')
+ panel(.35,.65,height+.8,height+.99,'#56463c')
+ }
+ }else if(type==='school'){
+ panel(0,1,0,.52,'#325957')
+ panel(.12,.88,.96,2.32,'#304452')
+ for(let k=0;k<=5;k++)panel(.12+k*.15,.14+k*.15,.96,2.32,'#dedac6')
+ panel(.12,.88,1.91,1.96,'#dedac6')
+ }else{
+ panel(.05,.95,.14,2.25,night?'#edb666':'#3a535c')
+ for(let k=0;k<=3;k++)panel(.045+k*.3,.066+k*.3,.14,2.25,'#c5c7b9')
+ for(let k=0;k<9;k++)panel(k/9,(k+1)/9,2.24,2.62,k%2?'#e9dcc4':'#a54330')
+ }
+ if(name&&j===Math.floor(n/2)&&p[1]<40){
+ const [x1,y1]=pt(L,2.9),[x2,y2]=pt(R,2.9),width=Math.abs(x2-x1)
+ if(width>32){
+ panel(.01,.99,2.64,3.18,'#234448')
+ g.save();g.translate((x1+x2)/2,(y1+y2)/2);g.rotate(Math.atan((y2-y1)/(x2-x1)))
+ g.fillStyle='#fff7de';g.textAlign='center';g.textBaseline='middle'
+ g.font='bold '+Math.max(5,F*.29/p[1])+'px sans-serif'
+ g.fillText(name.toUpperCase(),0,0,width*.92);g.restore()
+ }
+ }
  }
  },wall)
  }

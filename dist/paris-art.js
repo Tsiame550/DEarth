@@ -1082,5 +1082,14 @@ const LesothoAreas=[
  ['qoaling','Qoaling',27.5063753,-29.3391524],
  ['rondavels','Morija rondavel',27.490056753,-29.627334584],
  ['pasture','Morija pasture',27.488077283,-29.624881779],
+ ["mafeteng", "Mafeteng", 27.23883032798767, -29.82244837051125],
+ ["mohales-hoek", "Mohale's Hoek", 27.477010488510132, -30.151630725730808],
+ ["maputsoe", "Maputsoe", 27.897956371307373, -28.886870267429817],
+ ["hlotse", "Hlotse", 28.043219447135925, -28.870988659769356],
+ ["semonkong", "Semonkong", 28.05110514163971, -29.840011067483548],
+ ["maletsunyane-falls", "Maletsunyane Falls", 28.04656684398651, -29.876671502552227],
+ ["butha-buthe", "Butha-Buthe", 28.250248432159424, -28.76710893123999],
+ ['highland-road','Semonkong mountain road',28.07195663,-29.87476438],
+ ['stone-house','Semonkong stone rondavel',28.0505231,-29.84622056],
  ['hoohlo','Ha Hoohlo',27.459619,-29.2997559]
 ].map(([id,name,lon,lat])=>({id,name,lon,lat}))

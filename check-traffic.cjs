@@ -56,3 +56,24 @@ assert(ringRoad.circle)
 assert.equal(ringRoad.rings[0][3],9)
 const maseruPlan=plan({k:'s',left:true,v:10,l:0,t:0,rings:[[0,0,450,0]]},.521)
 assert(maseruPlan.cars.some(car=>car.kind==='minibus'))
+
+// A passing car stays on the inner side of a left-hand road while
+// a minibus pulls up at the curb, waits and then rejoins the flow.
+const road=plan({k:'s',left:true,v:10,l:0,t:0,rings:[[0,0,300,0]]},1)
+const taxi={d:142,v:4,id:4,kind:'minibus'},driver={d:125,v:6,id:2,kind:'car'}
+road.cars=[taxi,driver]
+let stopped=0,passed=false
+for(let i=0;i<=100;i++){
+ const obstacles=new Map()
+ for(const car of road.cars){
+ const {p}=position(road,car),key=Math.floor(p[0]/12)+','+Math.floor(p[1]/12)
+ if(!obstacles.has(key))obstacles.set(key,[])
+ obstacles.get(key).push({p,car})
+ }
+ advance(road,i/10,obstacles)
+ if(taxi.v===0&&Math.abs(taxi.d-150)<.1)stopped++
+ if(Math.abs(driver.d-taxi.d)<4.6)assert(Math.abs(position(road,driver).p[1]-position(road,taxi).p[1])>2)
+ if(driver.d>taxi.d)passed=true
+}
+assert(stopped>=37&&taxi.d>152&&passed)
+console.log('Minibus stop, passing clearance and departure passed')

@@ -119,6 +119,12 @@ export function mesh(id,action,t,speed,fine=true){
  // Woven shoulder wrap with two contrasting border stripes.
  loft([[0,.094,-.012,.218,.165],[0,.12,-.01,.218,.163,0xe6c283],[0,.143,-.01,.214,.163,coatDark],[0,.162,-.01,.212,.16,0xe6c283],[0,.386,0,.232,.151,shirt],[0,.471,0,.102,.105,coatDark]],shirt,N,body)
  }
+ if(fine&&id%3===2&&!short){
+ for(const sign of [-1,1]){
+ tube(body([sign*.12,.418,.088]),body([sign*.038,.344,.15]),.029,.016,muted(shirt,1.16),6)
+ }
+ for(let j=0;j<4;j++)oval(0xd9cdb2,0,.148+.056*j,.149,.006,.006,.005,body,5)
+ }
  if(hood)oval(coatDark,0,.385,-.119,.151,.119,.101,body,9)
  if(fine){
  if(!short){
@@ -184,12 +190,16 @@ export function mesh(id,action,t,speed,fine=true){
  tube(skull([x,.082,-.08]),skull([x*1.28,-length,-.12+.012*sin(t*3+j)]),.016,.009,locks,6)
  }
  }else if(!capStyle&&id%5===3)oval(locks,0,.145,-.065,.071,.071,.074,skull,9)
+ if(id%4===2)for(const side of [-1,1]){
+ oval(muted(skin,.92),side*.053,-.032,.077,.028,.019,.011,skull,6)
+ oval(0xe6bd72,side*.091,-.041,-.004,.006,.012,.006,skull,6)
+ }
  const blink=(t+id*.7)%3.9<.12
  for(const side of [-1,1]){
  const x=side*.035
  oval(skin,.087*side,-.014,-.007,.017,.03,.018,skull)
  oval(locks,side*.08,.038,0,.017,.054,.057,skull)
- oval(locks,x,.024,.094,.025,.005,.006,skull)
+ oval(locks,x,.024+.005*chat,.094,.025,.005,.006,skull)
  oval(0x634035,x,.004,.095,.021,.009,.006,skull)
  if(!blink){
  oval(0xc5b49b,x,.004,.099,.015,.006,.005,skull)
@@ -224,7 +234,7 @@ export function drawCitizen(g,p,dx,dz,F,H,w,h,id,t,speed,action,night=false){
  left=Math.max(0,Math.floor(left)-1);right=Math.min(w,Math.ceil(right)+1)
  top=Math.max(0,Math.floor(top)-1);bottom=Math.min(h,Math.ceil(bottom)+1)
  if(right<=left||bottom<=top)return
- const S=Math.min(2,480/Math.max(right-left,bottom-top))
+ const S=Math.min(w<650?1.35:2,480/Math.max(right-left,bottom-top))
  const width=Math.ceil((right-left)*S),rows=Math.ceil((bottom-top)*S)
  if(!scratch){
  scratch=document.createElement('canvas');scratch.width=scratch.height=480

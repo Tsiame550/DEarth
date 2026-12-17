@@ -67,3 +67,9 @@ Search for `routes` to explore four highlighted roads from Maseru. Direct links 
 Street links include /#khubetsoana, /#lithabaneng, /#ha-matala, /#ha-abia, /#ha-foso, /#sea-point, /#morija, /#teyateyaneng, /#rondavels and /#pasture. Building details and street activity are illustrative.
 
 Use Shapely 2. Supply each OpenFreeMap z14 X_Y.pbf listed in lesotho-coverage.json and the corresponding Terrarium z12 X_Y.png using both tile indices divided by four and rounded down. Run python3 maseru.py INPUT_FOLDER followed by python3 lesotho-routes.py. Run node check-maseru.cjs and node check-sites.cjs after regeneration.
+
+## Lesotho towns and highlands
+
+Open /#maputsoe, /#hlotse, /#butha-buthe, /#mafeteng, /#mohales-hoek or /#semonkong. These open street views at mapped town centres. Search also finds the overhead views. Explore /#highland-road, /#stone-house and /#maletsunyane-falls near Semonkong. The 232 tiles are local coverage areas. The globe uses the general map between them.
+
+The optional third tile field maps building indices to a category and name when a mapped point falls inside the footprint. Run node check-mobile.cjs to verify deferred index loading and node check-traffic.cjs for signals, crossing, passing and minibus stops. Rebuild the pedestrian bundle with esbuild dist/citizens.js --bundle --minify --global-name=StreetHuman --target=es2020 --outfile=dist/walk.js.
