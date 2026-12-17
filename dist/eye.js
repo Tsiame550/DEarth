@@ -609,6 +609,20 @@ function flow(groups,M,time){
  return result
 }
 
+// Only a selection on the drop itself opens the east overlook. The
+// nearby road passes within 36 m of the drop and must retain its camera.
+function overlook(groups,x,y,M){
+ if(!groups.falls||!groups.lookouts)return null
+ const [u,v]=groups.falls
+ const close=([a,b])=>Math.hypot(x-a,y-b)*M<8
+ const spot=close(groups.falls)?groups.lookouts[0]:groups.lookouts.find(close)
+ if(!spot)return null
+ return {x:spot[0],y:spot[1],a:Math.atan2(u-spot[0],spot[1]-v),M}
+}
+function fallsVisible(groups,cam,p,w,F){
+ if(!groups.lookouts||p[1]<=0||Math.abs(p[0])*F>p[1]*w/2+8*F)return false
+ return groups.lookouts.some(([u,v])=>Math.hypot(cam.x-u,cam.y-v)*cam.M<14)
+}
 function start(){camera=null;aim=0}
 function drag(dx,dy){
  if(!camera)return
@@ -703,10 +717,8 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(groups.highlandRoad){
  camera.a+=Math.PI
  }
- if(groups.falls&&Math.hypot(x-groups.falls[0],y-groups.falls[1])*M<75){
- camera={x:groups.falls[0]+245/M,y:groups.falls[1]-18/M,a:Math.atan2(-245,-18),M}
- aim=-.24
- }
+ const lookout=overlook(groups,x,y,M)
+ if(lookout){camera=lookout;aim=-.16}
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
  }
@@ -882,9 +894,10 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  // The waterfall and pool are anchored to the mapped drop. Project the
  // surrounding ravine in metres from the overlook, with independent spray.
- if(groups.falls){
- const p=view(...groups.falls)
- if(p[1]>24&&Math.abs(p[0])<p[1]*w/(2*F)+175){
+ const drop=groups.falls&&view(...groups.falls)
+ const showingFalls=drop&&fallsVisible(groups,camera,drop,w,F)
+ if(showingFalls){
+ const p=drop
  // Surface paths on the opposite rim must stay behind the chasm.
  roads=roads.filter(f=>f.v>=4||!visible(f,240,5))
  const [X,Y]=pt(p,0),scale=F/p[1]
@@ -924,7 +937,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.restore()
  }
  if(layer===0){
- g.fillStyle='#344a49';g.fillRect(-235,198,470,250)
+ g.fillStyle='#344a49';g.fillRect(-390,198,780,125)
  for(let i=0;i<160;i++){
  const x=rand()*210-105,y=200+rand()*84
  line([x,y],[x+2+rand()*13,y],'#b4cccd66',.65)
@@ -948,13 +961,24 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  mist.addColorStop(0,'rgba(235,245,255,'+(.58*(1-t))+')');mist.addColorStop(1,'#efffff00')
  disc(x,y,r,mist)
  }
- if(night){g.fillStyle='#0e193c99';g.fillRect(-400,-18,800,480)}
- g.restore()
+ // The near rim hides the base of the projected pool.
+ const rim=[]
+ for(let i=-390;i<=390;i+=10){
+ const y=295-85*Math.min(1,Math.abs(i)/240)+ledge(i*.53,2)+rand()*6
+ rim.push([i,y])
  }
+ poly([...rim,[390,345],[-390,345]],night?'#293031':'#a19b65')
+ for(let i=1;i<rim.length;i++){
+ const [x,y]=rim[i-1],[u,v]=rim[i],depth=rand()*22+6
+ poly([[x,y],[u,v],[u+3,v+depth],[x-3,y+depth*.7]],night?'#263032':rand()<.5?'#655947':'#786a52')
+ poly([[x,y],[u,v],[u+2,v+4],[x,y+5]],night?'#384235':'#788042')
+ }
+ if(night){g.fillStyle='#0e193c99';poly([[-390,-18],[390,-18],...rim.slice().reverse()],g.fillStyle)}
+ g.restore()
  }
  // Stream centerlines carry moving highlights independent of the camera.
  for(const f of groups.brook||[]){
- if(groups.falls&&Math.hypot(camera.x-groups.falls[0],camera.y-groups.falls[1])*M<350)continue
+ if(showingFalls)continue
  const a=f.rings[0]
  for(let i=2;i<a.length;i+=2){
  const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)

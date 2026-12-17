@@ -405,8 +405,11 @@ function render(ctx,w,h,mx,my,level){
  const [hx,hy]=project(28.07195663,-29.87476438)
  groups.highlandRoad=Math.hypot(x-hx,y-hy)*M<5
  const [u,v]=project(28.046566844,-29.876671503)
- if(Math.hypot(x-u,y-v)*M<620){
- groups.falls=[u,v];groups.poi.push({l:u,t:v,r:u,b:v,type:'landmark',name:'Maletsunyane Falls'})
+ if(Math.hypot(x-u,y-v)*M<500){
+ groups.falls=[u,v]
+ // Mapped east and northeast lookout points, separate from the drop.
+ groups.lookouts=[project(28.05107832,-29.87643428),project(28.04925978,-29.87475042)]
+ groups.poi.push({l:u,t:v,r:u,b:v,type:'landmark',name:'Maletsunyane Falls'})
  }
  }
  if(maseru&&typeof MaseruTransit!=='undefined')for(const stop of MaseruTransit){
