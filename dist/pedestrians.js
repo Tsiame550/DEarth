@@ -17,8 +17,8 @@ export function human({part,limb,finishLegs,rig},id,action,t,speed,detail){
  const breath=Math.sin(t*2.1+id)*.006
  const stride=speed*duration
  const hips=seated?.56:moving?(running?.896:.924)-Math.cos(2*p)*.026:.973
- const sway=moving?Math.sin(p)*.021:Math.sin(t*1.3+id)*.012
- const lean=(running?.12:moving?.048:0)+(moving?.009*Math.sin(p*2):0)
+ const sway=moving?Math.sin(p)*.021:Math.sin(t*1.3+id)*.012+(seated?.014:.022)*Math.sin(t*.61+id)
+ const lean=(running?.12:moving?.048:seated?.067+.026*Math.sin(t*1.7+id):0)+(moving?.009*Math.sin(p*2):0)
  const clothesWidth=.91+(id%4)*.054
  const shoe=id%3?dark:0xdfd8cc
  const clock=(t+id*.56)%8
@@ -31,7 +31,7 @@ export function human({part,limb,finishLegs,rig},id,action,t,speed,detail){
  const shoulder=hips+.414+breath
  const head=hips+.602+breath
  const turn=.14*Math.sin(t*.91+id)+chat*.18
- const tilt=photo*.17+chat*.048*Math.sin(t*4)-look*.20-drink*.14
+ const tilt=photo*.17+chat*.079*Math.sin(t*4+id)-look*.20-drink*.14
  if(rig)Object.assign(rig,{skin,shirt,pant,locks,shoe,hips,sway,lean,clothesWidth,shoulder,head,turn,tilt,seated,chat,phase,breath})
  part('shade',0x27262c,-.2,.011,-.18,.44,1,.265,0,-.7)
  // Each planted ankle travels backwards in body coordinates during stance.

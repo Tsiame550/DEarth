@@ -643,8 +643,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  aim=-.018
  }
  // Start neighborhood links looking across the street toward a mapped home.
- if(groups.maseru&&groups.yard?.length&&typeof LesothoAreas!=='undefined'){
- const nearArea=LesothoAreas.some(({lon,lat})=>{
+ if(groups.maseru&&typeof LesothoAreas!=='undefined'){
+ for(const features of [groups.herd,groups.hut])for(const f of features||[]){
+ const u=(f.l+f.r)/2,v=(f.t+f.b)/2
+ if(Math.hypot(x-u,y-v)*M<.3){camera={x:u,y:v+(features===groups.herd?10:14)/M,a:0,M};aim=.02}
+ }
+ const nearArea=LesothoAreas.some(({lon,lat,id})=>{
+ if(id==='rondavels'||id==='pasture')return false
  const u=((lon+180)/360*16384-8295)*4096,v=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*4096
  return Math.hypot(x-u,y-v)*M<5
  })
@@ -653,7 +658,8 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const f of groups.yard){
  const [a,b,c,d,u,v,U,V]=f.rings[0],L=Math.hypot(U-u,V-v)
  const dx=(U-u)/L,dz=(V-v)/L
- const X=U+(6*dx-3*dz)/M,Y=V+(6*dz+3*dx)/M
+ const side=(f.v%2?1:-1)*(4+f.v%10)
+ const X=U+(5*dx-side*dz)/M,Y=V+(5*dz+side*dx)/M
  const score=Math.hypot(X-x,Y-y)*M+Math.abs(L*M-12)
  if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(u-X,Y-v),M};aim=.018}
  }
@@ -755,6 +761,20 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  poly(water,k==='l'?(groups.maseru?f.v==='wood'?'#7b8c4f':'#b0a463':'#819752'):ParisArt.gradient(g,0,H,0,h,night?'#445267':warm>.5?'#d9906b':'#86b3c3','#305b67','#173d48'))
  if(k==='l'){
  g.save();g.clip()
+ if(groups.maseru&&f.v==='farmland'){
+ // Align the furrows to the longest field edge and clip to the mapped boundary.
+ let angle=0,longest=0
+ for(let i=2;i<a.length;i+=2){
+ const dx=a[i]-a[i-2],dy=a[i-1]-a[i],len=Math.hypot(dx,dy)
+ if(len>longest){angle=Math.atan2(dy,dx);longest=len}
+ }
+ const u=Math.cos(angle),v=Math.sin(angle),offset=((camera.x-a[0])*v+(camera.y-a[1])*u)*M
+ const field=(d,t)=>[(u*t-v*d)*c-(v*t+u*d)*s,(u*t-v*d)*s+(v*t+u*d)*c]
+ for(let i=-42;i<=42;i++){
+ const d=i*1.8+offset%1.8
+ poly(clip([field(d,-100),field(d,100),field(d+.6,100),field(d+.6,-100)]).map(p=>pt(p)),night?'#34392942':'#70512b45')
+ }
+ }
  const lawn=ParisArt.texture('lawn',160,160,cg=>{
  const rand=ParisArt.rng(313)
  for(let i=0;i<4800;i++){
@@ -818,6 +838,76 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const r=Math.hypot(...p)
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
+ }
+ // Stream centerlines carry moving highlights independent of the camera.
+ for(const f of groups.brook||[]){
+ const a=f.rings[0]
+ for(let i=2;i<a.length;i+=2){
+ const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)
+ if(L<.1||Math.max(A[1],B[1])<.5||Math.min(A[1],B[1])>250)continue
+ const side=(p,d)=>[p[0]+dy*d/L,p[1]-dx*d/L]
+ for(const r of [f.v*.5+.6,f.v*.5])poly(clip([side(A,-r),side(A,r),side(B,r),side(B,-r)]).map(p=>pt(p)),r>f.v*.5?'#81765c':night?'#213b49':'#598396')
+ for(let j=(time*1.4+i)%4;j<L;j+=4){
+ const p=mix(A,B,j/L)
+ if(p[1]>1&&p[1]<85)line(pt(p),pt(side(p,f.v*.28)),'#ecfffaaa',.85)
+ }
+ }
+ }
+ for(const hut of groups.hut||[]){
+ const p=view((hut.l+hut.r)/2,(hut.t+hut.b)/2),r=(hut.r-hut.l+hut.b-hut.t)*M/4
+ if(p[1]<r+.6||p[1]>190)continue
+ const N=p[1]>65?12:28
+ const rim=(i,k,y)=>pt([p[0]+k*Math.sin(i*2*Math.PI/N),p[1]+k*Math.cos(i*2*Math.PI/N)],y)
+ add(p,()=>{
+ const top=pt(p,2.55+r*.77)
+ for(const roof of [false,true])for(let i=0;i<N;i++){
+ const a=i*2*Math.PI/N
+ if(!roof){
+ if(Math.cos(a+Math.PI/N)>0)continue
+ const col=Math.sin(a)<-.35?'#bd9169':Math.sin(a)>.3?'#926749':'#dcba86'
+ const panel=(lo,hi,color)=>poly([rim(i,r,lo),rim(i+1,r,lo),rim(i+1,r,hi),rim(i,r,hi)],color)
+ panel(0,2.55,col);panel(0,.36,'#804b3e')
+ if(i===N/2||i===N/2-1)panel(0,1.94,'#342f29')
+ if(i===N/2+3||i===N/2-4)panel(.93,1.67,'#384246')
+ }else{
+ const A=rim(i,r+.38,2.38),B=rim(i+1,r+.38,2.38)
+ poly([A,B,top],Math.cos(a)<0?'#c19860':'#9b7949')
+ line(A,B,'#654b31',Math.max(1,F*.14/p[1]))
+ if(p[1]<48)for(let j=0;j<4;j++)line(mix(A,B,j/4),top,j%2?'#714b264d':'#fae7a542',.8)
+ }
+ }
+ })
+ }
+ // Grazing animals move within the field clearance checked at tile build time.
+ for(const f of groups.herd||[]){
+ const p=view(f.l,f.t)
+ if(p[1]<2||p[1]>95)continue
+ for(let i=0;i<3;i++){
+ const t=time*.53+f.v+i*5,dir=i===1?-1:1
+ const pos=[p[0]+3*(i-1)+Math.sin(t*.23),p[1]+Math.sin(i*3+f.v)*2]
+ if(pos[1]<1.8)continue
+ add(pos,()=>{
+ const [x,y]=pt(pos),q=F/pos[1]*(i===2?.71:1)
+ const wool=f.v%2===0,col=wool?'#e4ddc7':i===0?'#673f2d':'#a76643'
+ g.save();g.translate(x,y);g.scale(dir*q,q)
+ const oval=(a,b,r,h,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(a,b,r,h,0,0,Math.PI*2);g.fill()}
+ oval(0,0,.97,.085,'#21180f55')
+ for(let j=0;j<4;j++){
+ const X=[-.52,-.4,.43,.52][j],d=.08*Math.sin(t+j*2)
+ line([X,-.8],[X+d,-.34],'#58443a',.105);line([X+d,-.34],[X+.06,0],'#352820',.072)
+ }
+ oval(0,-.87,.77,.39,col)
+ oval(-.08,-.69,.57,.15,'#23191127')
+ const nod=.5+.5*Math.sin(t)
+ line([.48,-.93],[.89,-.29-.65*nod],col,.31)
+ oval(.96,-.26-.65*nod,.19,.24,wool?'#514335':col)
+ oval(1.07,-.14-.65*nod,.12,.09,'#322924')
+ oval(1.01,-.31-.65*nod,.025,.026,'#1c1412')
+ oval(.83,-.44-.65*nod,.11,.047,'#493227')
+ line([-.65,-.93],[-.8+.07*Math.sin(4*t),-.35],'#45312a',.035)
+ g.restore()
+ })
+ }
  }
  // Keep the apron and runway separate from the road graph.
  for(const f of groups.air||[]){
@@ -894,6 +984,28 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  })
  poly(pts,k===1?'#a7a199':rain?'#97afbf':'#514f49')
  }
+ }
+ }
+ if(f.left&&f.k==='s'&&f.v>=6&&!f.circle){
+ let previous
+ for(let j=(38-base%38)%38;j<len;j+=38){
+ const p=side(mix(A,B,j/len),r+1.5)
+ if(p[1]<1||p[1]>135){previous=null;continue}
+ const last=previous
+ previous=p
+ add(p,()=>{
+ const tip=pt(p,7.4),q=F/p[1]
+ line(pt(p),tip,'#5a493c',Math.max(1,.17*q))
+ line([tip[0]-q,tip[1]+.28*q],[tip[0]+q,tip[1]+.28*q],'#45372d',Math.max(1,q*.12))
+ if(last)for(const u of [-.72,.72]){
+ g.beginPath()
+ for(let k=0;k<=10;k++){
+ const t=k/10,a=mix(last,p,t),b=pt(a,7.22-2.9*t*(1-t))
+ g.lineTo(b[0]+u*F/a[1],b[1])
+ }
+ g.strokeStyle='#20272aaf';g.lineWidth=.82;g.stroke()
+ }
+ })
  }
  }
  if(rain&&f.v>=6&&Math.min(A[1],B[1])<36){
@@ -1055,22 +1167,41 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }
  }
+ if(groups.maseru)for(const f of groups.n){
+ const a=f.rings[0],l=a[0],t=a[1],u=a[2]-l,v=a[3]-t,L=Math.hypot(u,v)
+ if(!L||!f.v)continue
+ const p=view(l-v/L*6/M,t+u/L*6/M)
+ if(p[1]<2||p[1]>55)continue
+ add(p,()=>{
+ const [x,y]=pt(p,2.6),q=F/p[1]
+ line(pt(p),[x,y],'#78766b',Math.max(1,q*.065))
+ g.fillStyle='#185946';g.fillRect(x-q*1.42,y-q*.29,q*2.84,q*.54)
+ g.strokeStyle='#f4efd7';g.lineWidth=.8;g.strokeRect(x-q*1.4,y-q*.27,q*2.8,q*.5)
+ g.textAlign='center';g.font='bold '+q*.26+'px sans-serif';g.fillStyle='#fff';g.fillText(f.v,x,y+.06*q,q*2.62)
+ })
+ }
  for(const f of groups.poi){
  const metro=f.type==='metro',bus=f.type==='bus'
  if(!metro&&!bus)continue
  const p=view(f.l,f.t)
  if(f.transit&&p[1]>4&&p[1]<65){
  // Ease into a bay, hold while passengers walk up, then leave.
- const clock=time%24
+ const clock=time%28
  const ease=t=>t*t*(3-2*t)
- const travel=clock<6?-11*(1-ease(clock/6)):clock>16?11*ease((clock-16)/8):0
+ const travel=clock<6?-11*(1-ease(clock/6)):clock>20?11*ease((clock-20)/8):0
  const bus=view(f.l+(-5+.25*travel)/M,f.t+(-5+.968*travel)/M)
- if(bus[1]>3)add(bus,()=>vehicle(g,pt,poly,bus,...normal({dx:.25,dz:.968}),0,travel,night,clock>=6&&clock<=16,'minibus'))
+ if(bus[1]>3)add(bus,()=>vehicle(g,pt,poly,bus,...normal({dx:.25,dz:.968}),0,travel,night,clock>=6&&clock<=20,'minibus'))
  for(let j=0;j<3;j++){
- const t=Math.max(0,(clock-6-j*1.9)/4.8)
+ const t=Math.max(0,(clock-10-j*1.7)/4.8)
  if(t>=1)continue
  const x=-3+j*.77,z=1.4,dx=-3.85-x,dz=-4.36-z,L=Math.hypot(dx,dz)
  pedestrian(view(f.l+(x+t*dx)/M,f.t+(z+t*dz)/M),390+j,...normal({dx:dx/L,dz:dz/L}),t?L/4.8:0,t?'commute':'idle')
+ }
+ for(let j=0;j<2;j++){
+ const t=(clock-6-j*1.5)/7
+ if(t<0||t>1)continue
+ const dx=-7+j*2,dz=3.8,L=Math.hypot(dx,dz)
+ pedestrian(view(f.l+(-3.85+t*dx)/M,f.t+(-4.36+t*dz)/M),415+j,...normal({dx:dx/L,dz:dz/L}),L/7,'shop')
  }
  for(let i=1;i<3;i++){
  const q=view(f.l+(i*3.5-5)/M,f.t-5/M)
@@ -1353,12 +1484,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(Math.min(x1,x2)>=w||Math.max(x1,x2)<=0)continue
  const wall={a,i,lo:Math.max(0,Math.floor(Math.min(x1,x2))),hi:Math.min(cover.length-1,Math.floor(Math.max(x1,x2))),top:Math.min(pt(L,height)[1],pt(R,height)[1]),edge:Math.max(pt(L,height)[1],pt(R,height)[1])}
  const variant=(seed%4)*3+j%3
- if(variant%4===3&&p[1]<42)visibleWalls.get(a).add(i)
+ if((variant%4===3||groups.maseru&&j===0&&i===2)&&p[1]<42)visibleWalls.get(a).add(i)
  wall.variant=variant
  wall.bottom=Math.max(pt(L)[1],pt(R)[1]);wall.roof=Math.min(pt(L,height+1.6)[1],pt(R,height+1.6)[1])
  // Coordinate the door opening and a short approach from the pavement.
  let door=0
- if(paris&&variant%4===3&&height>=5&&p[1]>3&&p[1]<42&&Math.abs(p[0])<p[1]*w/F){
+ if((paris&&variant%4===3||groups.maseru&&j===0&&i===2)&&height>=5&&p[1]>3&&p[1]<42&&Math.abs(p[0])<p[1]*w/F){
  const dx=R[0]-L[0],dz=R[1]-L[1],len=Math.hypot(dx,dz)
  if(len>2.2){
  const k=night?23:(time+(seed+i*3+j*7)%24)%24
@@ -1434,7 +1565,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  panel(.21,.79,y+.49,y+2.6,'#f8f0db')
  panel(.25,.75,y+.63,y+2.49,night&&(floor+seed+j)%3?'#ffda87':'#415662')
  panel(.49,.51,y+.63,y+2.49,'#d7d4c8')
- if(floor===0&&j%3===0){panel(.17,.83,0,2.5,'#29473f');panel(.05,.95,2.3,2.7,'#914836')}
+ if(floor===0&&j%3===0){panel(.17,.83,0,2.5,'#201f1a');panel(.17,.83-door*.64,0,2.5,'#29473f');panel(.05,.95,2.3,2.7,'#914836')}
  }
  },wall)
  }

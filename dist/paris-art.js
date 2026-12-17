@@ -1068,9 +1068,19 @@ const MaseruTransit=[
 ].map(([id,name,lon,lat])=>({id,name,lon,lat}))
 
 const LesothoAreas=[
+ ['khubetsoana','Khubetsoana',27.5237292,-29.2829225],
+ ['lithabaneng','Lithabaneng',27.5428963,-29.35261],
+ ['ha-matala','Ha Matala',27.5363088,-29.3690486],
+ ['ha-abia','Ha Abia',27.531395,-29.3787721],
+ ['ha-foso','Ha Foso',27.5740421,-29.2695914],
+ ['sea-point','Sea Point',27.4940479,-29.3083259],
+ ['morija','Morija',27.514261,-29.6250077],
+ ['teyateyaneng','Teyateyaneng',27.742753,-29.1519739],
  ['hillsview','Hillsview',27.4777669,-29.3271522],
  ['thetsane','Lower Thetsane',27.4736631,-29.3331758],
  ['maseru-east','Maseru East',27.5075287,-29.3084616],
  ['qoaling','Qoaling',27.5063753,-29.3391524],
+ ['rondavels','Morija rondavel',27.490056753,-29.627334584],
+ ['pasture','Morija pasture',27.488077283,-29.624881779],
  ['hoohlo','Ha Hoohlo',27.459619,-29.2997559]
 ].map(([id,name,lon,lat])=>({id,name,lon,lat}))

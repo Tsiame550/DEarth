@@ -91,8 +91,39 @@ function openDistrict(){
  if(district)openLocal(district)
 }
 if(typeof location!=='undefined'&&location.protocol!=='file:')fetch('streets.json').then(r=>r.json()).then(data=>{roads=data.map(a=>[...a,norm(a[0])]);if(input.value)input.oninput()}).catch(()=>{})
+let activeRoad=null,routeLines
+const destinations={roma:'Roma',airport:'Moshoeshoe I International Airport',morija:'Morija',teyateyaneng:'Teyateyaneng'}
+async function showRoute(id){
+ choose(maseru,false)
+ input.placeholder='Maseru to '+destinations[id]
+ const request=++flight
+ try{
+ routeLines??=await (await fetch('maseru/routes.json')).json()
+ if(request!==flight)return
+ const road=routeLines[id]
+ const xs=road.map(a=>a[0]),ys=road.map(a=>a[1])
+ const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys)
+ const z=Math.min(14,18+Math.log2(Math.min(w*.76/(r-l),h*.64/(b-t))))
+ enterMap((l+r)/2/67108864*360-180,Math.atan(Math.sinh(Math.PI*(1-(t+b)/67108864)))/rad,z)
+ activeRoad=road
+ }catch{hint('Route unavailable. Try again in a moment.')}
+}
+function paintRoute(){
+ if(!activeRoad||eyeMode||level>18)return
+ const z=2**(level-18),pitch=renderedCity?Math.max(.62,1-(level-15)*.12):1
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
+ ctx.beginPath()
+ for(const [x,y] of activeRoad)ctx.lineTo(w/2+(x-mx*67108864)*z,h/2+(y-my*67108864)*z*pitch)
+ ctx.strokeStyle='#f8fffc';ctx.lineWidth=7;ctx.stroke()
+ ctx.strokeStyle='#0876ac';ctx.lineWidth=4;ctx.stroke()
+ for(const [x,y] of [activeRoad[0],activeRoad.at(-1)]){
+ ctx.beginPath();ctx.arc(w/2+(x-mx*67108864)*z,h/2+(y-my*67108864)*z*pitch,6,0,Math.PI*2)
+ ctx.fillStyle='#ffbd54';ctx.fill();ctx.lineWidth=2;ctx.stroke()
+ }
+ ctx.restore()
+}
 function visitMarket(place){
- choose(maseru,false);input.placeholder=place.name+' · Maseru'
+ choose(maseru,false);input.placeholder=place.name+(['morija','teyateyaneng','pasture','rondavels'].includes(place.id)?' · Lesotho':' · Maseru')
  enterMap(place.lon,place.lat,19);setEye(true)
 }
 input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)return
@@ -112,6 +143,17 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  b.onclick=()=>visitMarket(place);list.append(b);found++
  }
  if(q.length>=3&&q!=='maseru'){
+ for(const [id,name] of Object.entries(destinations)){
+ const label='Maseru to '+name
+ if(q!=='routes'&&!(q.startsWith('maseru to')&&(norm(label).includes(q)||q==='maseru to '+id)))continue
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>showRoute(id);list.append(b);found++
+ }
+ if(typeof LesothoAreas!=='undefined')for(const place of LesothoAreas){
+ if(!norm(place.name).includes(q))continue
+ const b=document.createElement('button');b.textContent=place.name+' · Lesotho'
+ b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(place.lon,place.lat,18)}
+ list.append(b);found++
+ }
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit){
  if(!norm(place.name).includes(q))continue
  const button=document.createElement('button')
@@ -206,6 +248,7 @@ const wrap=u=>u-Math.floor(u),limit=v=>Math.max(0,Math.min(1,v))
 const merc=degrees=>limit(.5-Math.asinh(Math.tan(Math.min(85.0511,Math.max(-85.0511,degrees))*rad))/(2*Math.PI))
 function hint(text){$('#hint').textContent=text;$('#hint').hidden=!text}
 function enterMap(lng,latitude,z){
+ activeRoad=null
  if(eyeMode)setEye(false)
  transition=null;renderedCity=false;flight++;detail=true;level=z;mx=wrap(lng/360+.5);my=merc(latitude)
  document.body.classList.add('detail');$('#credit').hidden=false
@@ -221,11 +264,11 @@ function leaveMap(){
 }
 function renderMap(){
  const terrainCredit=$('#terrainCredit')
- if(terrainCredit)terrainCredit.hidden=!(mx*16384>=9440&&mx*16384<9445&&my*16384>=9586&&my*16384<9591)
+ if(terrainCredit)terrainCredit.hidden=!(mx*16384>=9440&&mx*16384<9456&&my*16384>=9578&&my*16384<9606)
  const city=typeof LivingCity!=='undefined'&&LivingCity.render(ctx,w,h,mx,my,level)
 
  $('#angle').hidden=!(eyeMode||city&&level>=16)
- if(city){renderedCity=true;blend();hint(eyeMode&&performance.now()<eyeNotice?'Drag to look · Hold + to walk · − for overhead':'');return}
+ if(city){renderedCity=true;paintRoute();blend();hint(eyeMode&&performance.now()<eyeNotice?'Drag to look · Hold + to walk · − for overhead':'');return}
  renderedCity=false
  const flying=autoFlight===flight
  const z=flying?(level<10?4:level<15?10:16):Math.min(19,Math.floor(level))
@@ -253,6 +296,7 @@ function renderMap(){
  visible++;break
  }}
  }}
+ paintRoute()
  hint(failed?'Some map tiles are unavailable':!visible?'Loading streets…':'')
 }
 function scale(n,px=w/2,py=h/2){
@@ -374,6 +418,7 @@ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
+ for(const id of Object.keys(destinations))if(location.hash==='#route-'+id)showRoute(id)
  if(typeof LesothoAreas!=='undefined')for(const place of LesothoAreas)if(location.hash==='#'+place.id)visitMarket(place)
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit)if(location.hash==='#'+place.id)visitMarket(place)
  if(typeof StreetMarkets!=='undefined')for(const place of StreetMarkets.places)if(location.hash==='#'+place.id)visitMarket(place)

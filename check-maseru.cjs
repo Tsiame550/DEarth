@@ -43,6 +43,7 @@ for(const [query,id] of [['LUCT MP','limkokwing-mp'],['Limkokwing Matlama','limk
  const site=ParisSites.sites.find(s=>s.id===id)
  near(mx,site.lon/360+.5);near(my,merc(site.lat))
 }
+input.value="routes";input.oninput();assert.equal(options.length,4)
 for(const place of [...LesothoAreas,...MaseruTransit,...ParisSites.sites.filter(site=>GreaterMaseru[site.id])]){
  input.value=place.name||place.maseruName;input.oninput()
  assert(options.length,input.value)
@@ -64,15 +65,15 @@ for(let i=9440;i<=9444;i++)for(let j=9586;j<=9590;j++){
 }
 for(const layer of ['b','s','w','border'])assert(layers.has(layer))
 let yards=0
-for(let i=9440;i<=9444;i++)for(let j=9586;j<=9590;j++){
- for(const [type,,ring] of JSON.parse(read(i+'_'+j))[0])if(type==='yard'){
+for(const id of require('./lesotho-coverage.json')){
+ for(const [type,,ring] of JSON.parse(read(id))[0])if(type==='yard'){
  assert.equal(ring.length,8)
  assert(ring.every(Number.isFinite))
  assert(Math.abs(Math.hypot(ring[2]-ring[0],ring[3]-ring[1])-20)<.02)
  yards++
  }
 }
-assert.equal(yards,2827)
+assert.equal(yards,6139)
 for(const i of [2361,2363])for(const j of [2398,2399])assert.equal(read('dem'+i+'_'+j).length,256*256*2)
 const air=new Set()
 for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
@@ -82,4 +83,4 @@ for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
  for(const [k,v] of features)if(k==='air')air.add(v)
 }
 assert.deepEqual(air,new Set(['apron','runway','taxiway']))
-console.log('Lesotho navigation, search, terrain, 32 tiles and',yards,'frontages passed')
+console.log('Lesotho navigation, search, terrain, 172 tiles and',yards,'frontages passed')

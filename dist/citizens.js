@@ -115,6 +115,10 @@ export function mesh(id,action,t,speed,fine=true){
  loft([[0,-.062,0,.196*W,.157],[0,-.037,0,.196*W,.16,coatDark],[0,.077,0,.171*W,.124],[0,.173,.004,.16*W,.119],[0,.318,.006,.199*W,.14],[0,.393,0,.212*W,.112],[0,.443,0,.155*W,.094],[0,.463,0,.072,.072]],shirt,N,body)
  tube([sway,shoulder-.018,lean*.4],[sway,head-.036,lean*.56+.018],.068,.053,skin)
  loft([[0,.435,0,.105,.102],[0,.461,0,.086,.089],[0,.48,0,.078,.079]],hood?coatDark:shirt,N,body)
+ if(id%6===0&&!short){
+ // Woven shoulder wrap with two contrasting border stripes.
+ loft([[0,.094,-.012,.218,.165],[0,.12,-.01,.218,.163,0xe6c283],[0,.143,-.01,.214,.163,coatDark],[0,.162,-.01,.212,.16,0xe6c283],[0,.386,0,.232,.151,shirt],[0,.471,0,.102,.105,coatDark]],shirt,N,body)
+ }
  if(hood)oval(coatDark,0,.385,-.119,.151,.119,.101,body,9)
  if(fine){
  if(!short){
@@ -173,6 +177,13 @@ export function mesh(id,action,t,speed,fine=true){
  oval(shirt,0,.054,.115,.103,.01,.092,skull,10)
  }else if(curly&&fine)for(let j=0;j<10;j++)oval(locks,.075*sin(j*tau/10),.093,.084*cos(j*tau/10),.036,.044,.039,skull)
  if(fine){
+ if(!capStyle&&id%5===1){
+ for(let j=0;j<7;j++){
+ const x=(j-3)*.022
+ const length=.14+.025*(j%3)
+ tube(skull([x,.082,-.08]),skull([x*1.28,-length,-.12+.012*sin(t*3+j)]),.016,.009,locks,6)
+ }
+ }else if(!capStyle&&id%5===3)oval(locks,0,.145,-.065,.071,.071,.074,skull,9)
  const blink=(t+id*.7)%3.9<.12
  for(const side of [-1,1]){
  const x=side*.035
@@ -182,13 +193,15 @@ export function mesh(id,action,t,speed,fine=true){
  oval(0x634035,x,.004,.095,.021,.009,.006,skull)
  if(!blink){
  oval(0xc5b49b,x,.004,.099,.015,.006,.005,skull)
- oval(ink,x,.004,.104,.007,.007,.005,skull)
+ oval(ink,x+.002*sin(t*1.2+id),.004,.104,.007,.007,.005,skull)
+ oval(pale,x+.003,.007,.109,.002,.002,.002,skull)
+ tube(skull([x-.017,.013,.1]),skull([x+.017,.013,.1]),.0018,.0018,locks,4)
  }
  if(id%7===1)box(0x263442,x,.003,.108,.06,.037,.011,skull)
  }
  if(id%7===1)box(ink,0,.011,.112,.036,.005,.005,skull)
  loft([[0,-.038,.099,.016,.011],[0,-.027,.11,.017,.017],[0,.026,.09,.009,.009]],skin,6,skull)
- oval(0x853f35,0,-.064,.102,.023,.004+.004*chat,.005,skull)
+ oval(0x853f35,0,-.064,.102,.023,.004+.003*chat*(1+sin(t*14+id)),.005,skull)
  if(id%5===4)loft([[0,-.122,.045,.04,.052],[0,-.086,.02,.079,.084],[0,-.073,.017,.081,.082]],muted(locks,.85),10,skull)
  }
  return {points,faces,rig}

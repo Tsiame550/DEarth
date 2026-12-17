@@ -40,7 +40,7 @@ At street level, pedestrians within 13 metres with at least 23 pixels per metre 
 
 Use /#maseru for the city centre, /#kingsway for the road and /#basotho-hat for street level. The globe and city share geographic coordinates. The hosted local layer covers approximately 10.7 km on each side, including part of South Africa. See dist/sources.txt for mapping and elevation limits.
 
-Run node check-maseru.cjs from the repository root to check globe alignment, navigation, search and tile integrity. To rebuild the hosted data, install mapbox-vector-tile, Shapely and Pillow. Supply an input folder containing OpenFreeMap planet zoom 14 tiles named X_Y.pbf (X 9440–9444, Y 9586–9590) and Mapzen Terrarium zoom 12 tiles named X_Y.png (X 2360–2361, Y 2396–2397). Run python3 maseru.py INPUT_FOLDER.
+Run node check-maseru.cjs from the repository root to check globe alignment, navigation, search and tile integrity. To rebuild the hosted data, install mapbox-vector-tile, Shapely and Pillow. See the coverage manifest instructions below.
 
 Maseru landmark views are available via /#maseru-cathedral, /#setsoto and /#basotho-hat. Run node check-sites.cjs to verify the replacement of the corresponding map polygons and the projected geometry.
 
@@ -58,6 +58,12 @@ Use /#maseru-bridge, /#bus-station, /#sefika-rank, /#metretaxi or /#long-distanc
 
 ### Residential areas and southern landmarks
 
-Try /#hillsview, /#thetsane, /#maseru-east, /#qoaling, /#hoohlo, /#qmmh, /#lesotho-high, /#airport and /#nul. The airport and Roma have separate local coverage at their geographic positions. The space between these areas uses the existing world map.
+Try /#hillsview, /#thetsane, /#maseru-east, /#qoaling, /#hoohlo, /#qmmh, /#lesotho-high, /#airport and /#nul.
 
-For the expanded build use Shapely 2 and include OpenFreeMap z14 columns 9445, 9446, 9453 and 9454 for rows 9595 and 9596 except 9454_9596. Include Terrarium z12 columns 2361 and 2363 on rows 2398 and 2399. Run node check-maseru.cjs and node check-sites.cjs after regeneration.
+## Connected Lesotho
+
+Search for `routes` to explore four highlighted roads from Maseru. Direct links use /#route-roma, /#route-airport, /#route-morija and /#route-teyateyaneng. The paths follow mapped roads, favor wider roads and allow both directions. They ignore turn restrictions and access rules. Use them for exploration only.
+
+Street links include /#khubetsoana, /#lithabaneng, /#ha-matala, /#ha-abia, /#ha-foso, /#sea-point, /#morija, /#teyateyaneng, /#rondavels and /#pasture. Building details and street activity are illustrative.
+
+Use Shapely 2. Supply each OpenFreeMap z14 X_Y.pbf listed in lesotho-coverage.json and the corresponding Terrarium z12 X_Y.png using both tile indices divided by four and rounded down. Run python3 maseru.py INPUT_FOLDER followed by python3 lesotho-routes.py. Run node check-maseru.cjs and node check-sites.cjs after regeneration.

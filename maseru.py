@@ -23,11 +23,14 @@ widths=dict(motorway=13,trunk=12,primary=10,secondary=9,tertiary=8,minor=6,servi
 labels={};lengths={};counts=Counter()
 southern = [(i,j) for i in (9445,9446,9453,9454) for j in (9595,9596) if (i,j)!=(9454,9596)]
 tiles = [(i,j) for i in range(9440,9445) for j in range(9586,9591)]
-for X,Y in tiles+southern:
+# Keep the footprint reproducible even when the input folder holds extra tiles.
+coverage=json.loads(Path('lesotho-coverage.json').read_text())
+tiles=[tuple(map(int,k.split('_'))) for k in coverage]
+for X,Y in tiles:
     id=f'{X}_{Y}'
     data=mapbox_vector_tile.decode((src/(id+'.pbf')).read_bytes(),default_options={'y_coord_down':True})
     rows=[];pois=[]
-    for layer in ['building','aeroway','landcover','water','transportation','transportation_name','boundary','poi','place']:
+    for layer in ['building','aeroway','landcover','water','waterway','transportation','transportation_name','boundary','poi','place']:
         if layer not in data:continue
         assert data[layer]['extent']==4096
         for f in data[layer]['features']:
@@ -51,6 +54,9 @@ for X,Y in tiles+southern:
             elif layer=='building':k,h='b',round(p.get('render_height',5))
             elif layer=='landcover':k,h='l',c
             elif layer=='water':k,h='w',0
+            elif layer=='waterway':
+                if c not in ('stream','river') or p.get('brunnel')=='tunnel':continue
+                k,h='brook',5 if c=='river' else 1.35
             elif layer=='boundary':
                 if p.get('admin_level')!=2:continue
                 k,h='border',2
@@ -66,7 +72,7 @@ for X,Y in tiles+southern:
                     if q.geom_type=='Polygon':
                         if k in ['n','border'] or q.area<2:continue
                         coords=[flat(q.exterior)]+[flat(r) for r in q.interiors]
-                    elif k in ['s','j','r','n','border','air']:
+                    elif k in ['s','j','r','n','border','air','brook']:
                         if q.length<1:continue
                         coords=[flat(q)]
                         if (X,Y) in tiles and k=='n' and q.length>lengths.get(name,0):
@@ -92,8 +98,8 @@ for x in range(2360,2362):
                 struct.pack_into('<H',dem,2*((j+(y-2396)*256)*512+i+(x-2360)*256),z)
 (dest/'relief.gz').write_bytes(gzip.compress(dem,6,mtime=0))
 
-for x in (2361,2363):
-    for y in (2398,2399):
+for x,y in sorted({(x//4,y//4) for x,y in tiles}):
+        if x in (2360,2361) and y in (2396,2397):continue
         im=Image.open(src/f'{x}_{y}.png').convert('RGB')
         dem=b''.join(struct.pack('<H',round(r*256+g+b/256-32768)) for r,g,b in (im.get_flattened_data() if hasattr(im,'get_flattened_data') else im.getdata()))
         (dest/f'dem{x}_{y}.gz').write_bytes(gzip.compress(dem,mtime=0))
@@ -104,11 +110,13 @@ from shapely import STRtree,LineString,Polygon
 import glob
 
 areas=[(27.4777669,-29.3271522),(27.4736631,-29.3331758),(27.5075287,-29.3084616),(27.5063753,-29.3391524),(27.459619,-29.2997559),(27.4468625,-29.337843)]
+areas.extend([(27.5237292,-29.2829225),(27.5428963,-29.35261),(27.5363088,-29.3690486),
+              (27.531395,-29.3787721),(27.5740528,-29.2695914),(27.4940479,-29.3083259)])
 centers=[((x+180)/360*16384,(1-math.asinh(math.tan(math.radians(y)))/math.pi)*8192)for x,y in areas]
 counts=[0]*len(areas)
 for path in glob.glob('dist/maseru/94*.gz'):
  id=path.split('/')[-1][:-3];x,y=map(int,id.split('_'))
- if (x,y) not in tiles or not any(x-.45<u<x+1.45 and y-.45<v<y+1.45 for u,v in centers):continue
+ if (x,y) not in tiles:continue
  data,poi=json.load(gzip.open(path));data=[row for row in data if row[0]!='yard']
  roads=[(LineString(list(zip(a[::2],a[1::2]))),w)for k,w,a,*_ in data if k=='s' and 4<=w<=10]
  if not roads:continue
@@ -131,5 +139,19 @@ for path in glob.glob('dist/maseru/94*.gz'):
   if any(m!=j for m in obstacles.query(drive.buffer(2.9,cap_style=2),predicate='intersects')):continue
   data.append(['yard',int(c.x+c.y),pos(a,-10)+pos(a,10)+pos(0,0)+pos(L-w/1.042,0)])
   counts[k]+=1
- if any(row[0]=='yard'for row in data):(dest/(id+'.gz')).write_bytes(gzip.compress(encoded([data,poi]),6,mtime=0))
+ # Restrict thatch to small, round, mapped rural footprints.
+ if x>9446 or y<9585 or y>9592:
+  for i,p in houses:
+   if 50<p.area<200 and len(p.exterior.coords)>=8 and 4*math.pi*p.area/p.length**2>.89:
+    data[i][0]='hut'
+  for kind,use,r,*_ in list(data):
+   if kind!='l' or use not in ('farmland','grass'):continue
+   field=Polygon(list(zip(r[::2],r[1::2]))).buffer(0)
+   if field.area<4500:continue
+   pasture=field.buffer(-14)
+   if pasture.is_empty:continue
+   point=pasture.representative_point()
+   if len(obstacles.query(point.buffer(14),predicate='intersects')):continue
+   data.append(['herd',int(point.x+point.y),[round(point.x),round(point.y)]])
+ if any(row[0] in ('yard','herd','hut') for row in data):(dest/(id+'.gz')).write_bytes(gzip.compress(encoded([data,poi]),6,mtime=0))
 print(counts)
