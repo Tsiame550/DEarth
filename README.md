@@ -55,3 +55,9 @@ Search Limkokwing or LUCT for both Maseru locations. Use /#limkokwing for Matlam
 Direct street views include /#parliament, /#royal-palace, /#central-bank, /#library, /#justice, /#avani-lesotho, /#avani-maseru, /#lerotholi, /#lce, /#sefika, /#postbank, /#standard-bank and /#nedbank.
 
 Use /#maseru-bridge, /#bus-station, /#sefika-rank, /#metretaxi or /#long-distance for transport scenes. Searching by name opens the overhead view. These additions detail the existing map area. See dist/sources.txt for estimates and reference coverage.
+
+### Residential areas and southern landmarks
+
+Try /#hillsview, /#thetsane, /#maseru-east, /#qoaling, /#hoohlo, /#qmmh, /#lesotho-high, /#airport and /#nul. The airport and Roma have separate local coverage at their geographic positions. The space between these areas uses the existing world map.
+
+For the expanded build use Shapely 2 and include OpenFreeMap z14 columns 9445, 9446, 9453 and 9454 for rows 9595 and 9596 except 9454_9596. Include Terrarium z12 columns 2361 and 2363 on rows 2398 and 2399. Run node check-maseru.cjs and node check-sites.cjs after regeneration.

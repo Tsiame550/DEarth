@@ -642,6 +642,23 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  camera={x:U,y:V,a:Math.atan2(t.x-U+t.a*1.8/M,V-t.y-t.b*1.8/M),M}
  aim=-.018
  }
+ // Start neighborhood links looking across the street toward a mapped home.
+ if(groups.maseru&&groups.yard?.length&&typeof LesothoAreas!=='undefined'){
+ const nearArea=LesothoAreas.some(({lon,lat})=>{
+ const u=((lon+180)/360*16384-8295)*4096,v=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*4096
+ return Math.hypot(x-u,y-v)*M<5
+ })
+ if(nearArea){
+ let best=Infinity
+ for(const f of groups.yard){
+ const [a,b,c,d,u,v,U,V]=f.rings[0],L=Math.hypot(U-u,V-v)
+ const dx=(U-u)/L,dz=(V-v)/L
+ const X=U+(6*dx-3*dz)/M,Y=V+(6*dz+3*dx)/M
+ const score=Math.hypot(X-x,Y-y)*M+Math.abs(L*M-12)
+ if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(u-X,Y-v),M};aim=.018}
+ }
+ }
+ }
  for(const f of groups.poi)if(f.transit&&Math.hypot(x-f.l,y-f.t)*M<4){
  const bridge=f.transit==='maseru-bridge'
  camera={x:f.l+(bridge?31:2)/M,y:f.t+(bridge?26:9)/M,a:bridge?-.938:-.22,M}
@@ -749,6 +766,19 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.restore()
  }
  if(k==='w'){
+ if(groups.maseru){
+ for(let i=1;i<ring.length;i++){
+ const a=ring[i-1],b=ring[i],L=Math.hypot(b[0]-a[0],b[1]-a[1])
+ for(let j=0;j<L;j+=3){
+ const p=mix(a,b,j/L)
+ if(p[1]<2||p[1]>100||Math.abs(p[0])>p[1])continue
+ const q=F/p[1]*(.35+.2*Math.cos(j+i)),[x,y]=pt(p)
+ poly([[x-q,y],[x-q*.58,y-.75*q],[x+.2*q,y-q],[x+q,y]],'#796d5e')
+ poly([[x-q,y],[x+.2*q,y-q],[x+q,y]],'#a2947b')
+ }
+ }
+ g.beginPath();for(const [u,v] of water)g.lineTo(u,v);g.closePath()
+ }
  g.save();g.clip()
  for(let i=0;i<240;i++){
  const v=(i*47.7)%(h-H),u=(i*71.9+time*(3+v*.04))%(w+35)-35
@@ -789,6 +819,50 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
  }
+ // Keep the apron and runway separate from the road graph.
+ for(const f of groups.air||[]){
+ const a=f.rings[0],r=f.v==='runway'?21:8
+ if(f.v==='apron'){
+ const points=[]
+ for(let i=0;i<a.length;i+=2)points.push(view(a[i],a[i+1]))
+ poly(clip(points).map(p=>pt(p)),'#a4a49f')
+ continue
+ }
+ for(let i=2;i<a.length;i+=2){
+ const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1
+ const strip=(p,t)=>[p[0]+dy*t/L,p[1]-dx*t/L]
+ poly(clip([strip(A,r),strip(B,r),strip(B,-r),strip(A,-r)]).map(p=>pt(p)),'#656768')
+ }
+ }
+ for(const yard of groups.yard||[]){
+ if(!visible(yard,88,5))continue
+ const [a,b,d,e,x,y,u,v]=yard.rings[0]
+ const A=view(a,b),B=view(d,e),C=view(x,y),D=view(u,v)
+ const cross=(p,k)=>[p[0]+k*(B[0]-A[0]),p[1]+k*(B[1]-A[1])]
+ const bed=(l,r,col)=>poly(clip([cross(C,l),cross(D,l),cross(D,r),cross(C,r)]).map(p=>pt(p)),col)
+ bed(-.42,.42,night?'#2d3427':'#94975b')
+ bed(-.155,.155,night?'#3c4044':'#bdaa8d')
+ for(const t of [-.105,.105])bed(t-.018,t+.018,'#62544544')
+ for(const k of [.1,.9]){
+ const p=mix(mix(A,B,k),C,.21)
+ if(p[1]<1.8)continue
+ const [U,V]=pt(p),q=F/p[1]*(k===.1?2.8+yard.v%3:1.45)
+ add(p,()=>g.drawImage(ParisArt.crown(yard.v%6,false,night),U-q*.42,V-q,q*.84,q))
+ }
+ const wall=(l,r,h,col)=>{
+ const L=mix(A,B,l),R=mix(A,B,r)
+ if(Math.min(L[1],R[1])<.45)return
+ add(mix(L,R,.5),()=>{
+ poly([pt(L),pt(R),pt(R,h),pt(L,h)],col)
+ line(pt(L,h),pt(R,h),'#dfc6a4',Math.max(1,.08*F/L[1]))
+ })
+ }
+ const color=night?'#393e40':['#b48565','#977365','#cec1a6','#ae7956'][yard.v%4]
+ wall(0,.34,1.32,color);wall(.66,1,1.32,color)
+ for(const k of [0,.32,.66,.98])wall(k,k+.02,1.6,color)
+ if(A[1]>38)wall(.34,.66,1.43,'#414b48')
+ else for(let i=0;i<16;i++)wall(.34+i*.02,.351+i*.02,1.43,'#333f3d')
+ }
  for(const f of roads)if(f.left&&f.circle){
  const a=f.rings[0],island=[]
  for(let i=0;i<a.length;i+=2)island.push(view(a[i],a[i+1]))
@@ -809,6 +883,19 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const side=(p,r)=>[p[0]+r*dz/len,p[1]-r*dx/len],r=f.v/2+(edge?1.65:0)
  poly(clip([side(A,r),side(B,r),side(B,-r),side(A,-r)]).map(p=>pt(p)),edge?'#d5cbbb':f.v<4?'#e0ceac':rain?(night?'#1a2736':'#536374'):night?'#283040':'#777775')
  if(edge||Math.min(A[1],B[1])>100)continue
+ if(f.left&&f.k==='s'&&f.v>=4&&f.v<=8&&len>6){
+ for(let j=3+seed%8;j<len-1;j+=21){
+ const p=side(mix(A,B,j/len),((seed+j)%2?1:-1)*r*.56)
+ if(p[1]<1||p[1]>48)continue
+ for(let k of [1,.78]){
+ const pts=Array.from({length:10},(_,i)=>{
+ const a=i*Math.PI/5,t=(.24+.065*Math.cos(3*a+seed))*k
+ return pt([p[0]+Math.cos(a)*t,p[1]+Math.sin(a)*t*1.65])
+ })
+ poly(pts,k===1?'#a7a199':rain?'#97afbf':'#514f49')
+ }
+ }
+ }
  if(rain&&f.v>=6&&Math.min(A[1],B[1])<36){
  for(let j=(7-base%7)%7;j<len;j+=7){
  const p=side(mix(A,B,j/len),(r-.85)*(Math.floor((base+j)/7)%2?-1:1))
@@ -904,7 +991,14 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const phase=(time+seed*1.7)%12
  const approach=phase<3?3-phase:phase>9?phase-9:0
  const facing=phase>9?1:-1
- pedestrian(pos(.54,1.43+approach*.36),410+seed,nx*facing,nz*facing,approach?.36:0,approach?'walk':'chat')
+ pedestrian(pos(.54,1.43+approach*.36),410+seed,nx*facing,nz*facing,approach?.36:0,phase>=6?'shop':approach?'walk':'chat')
+ if(phase>=4&&phase<=6){
+ const t=(phase-4)/2,point=pos(-.22+.68*t,.12+t)
+ add(point,()=>{
+ const [u,v]=pt(point,1.12+.22*Math.sin(t*Math.PI)),r=F/point[1]
+ g.fillStyle='#d2a254';g.fillRect(u-.11*r,v-.08*r,.22*r,.23*r)
+ })
+ }
  }
  }
  const [u,v]=pt(p)
@@ -966,11 +1060,23 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(!metro&&!bus)continue
  const p=view(f.l,f.t)
  if(f.transit&&p[1]>4&&p[1]<65){
- for(let i=0;i<3;i++){
+ // Ease into a bay, hold while passengers walk up, then leave.
+ const clock=time%24
+ const ease=t=>t*t*(3-2*t)
+ const travel=clock<6?-11*(1-ease(clock/6)):clock>16?11*ease((clock-16)/8):0
+ const bus=view(f.l+(-5+.25*travel)/M,f.t+(-5+.968*travel)/M)
+ if(bus[1]>3)add(bus,()=>vehicle(g,pt,poly,bus,...normal({dx:.25,dz:.968}),0,travel,night,clock>=6&&clock<=16,'minibus'))
+ for(let j=0;j<3;j++){
+ const t=Math.max(0,(clock-6-j*1.9)/4.8)
+ if(t>=1)continue
+ const x=-3+j*.77,z=1.4,dx=-3.85-x,dz=-4.36-z,L=Math.hypot(dx,dz)
+ pedestrian(view(f.l+(x+t*dx)/M,f.t+(z+t*dz)/M),390+j,...normal({dx:dx/L,dz:dz/L}),t?L/4.8:0,t?'commute':'idle')
+ }
+ for(let i=1;i<3;i++){
  const q=view(f.l+(i*3.5-5)/M,f.t-5/M)
  if(q[1]>3)add(q,()=>vehicle(g,pt,poly,q,...normal({dx:.25,dz:.968}),i,0,night,false,'minibus'))
  }
- for(let i=0;i<5;i++)pedestrian(view(f.l+(i*.87-3)/M,f.t+.8/M),350+i,...normal({dx:0,dz:-1}),0,i===1?'call':'idle')
+ for(let i=3;i<5;i++)pedestrian(view(f.l+(i*.87-3)/M,f.t+.8/M),350+i,...normal({dx:0,dz:-1}),0,i===1?'call':'idle')
  }
  if(p[1]<1.8||p[1]>100)continue
  add(p,()=>{
@@ -1024,7 +1130,35 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  add(p,()=>g.drawImage(ParisArt.crown(i,false,night),u-q*.39,v-q,q*.78,q))
  }
  const seed=Math.abs(Math.round(site.x+site.y))
- const college=site.id==='lce'||site.id==='lerotholi'
+ if(site.id==='airport'||site.id==='qmmh'){
+ const airport=site.id==='airport',dist=airport?46:42
+ const p=place(dist,0),P=(u,h,d=0)=>pt(place(dist+d,u),h)
+ if(p[1]>5&&Math.abs(p[0])<p[1]+8)add(p,()=>{
+ for(const u of [-7,-4,4,7])line(P(u,0),P(u,3.7),'#878587',F*.39/p[1])
+ poly([P(-8,3.7),P(8,3.7),P(8,3.7,7),P(-8,3.7,7)],'#716d68')
+ poly([P(-8,3.65),P(8,3.65),P(8,4.8),P(-8,4.8)],airport?'#22465c':'#f6f5ea')
+ const [u,v]=P(0,4)
+ g.fillStyle=airport?'white':'#216257';g.textAlign='center';g.font='bold '+Math.max(5,.64*F/p[1])+'px sans-serif'
+ g.fillText(airport?'MOSHOESHOE I   •   MASERU':'QUEEN MAMOHATO MEMORIAL HOSPITAL',u,v,15*F/p[1])
+ })
+ }
+ const college=['lce','lerotholi','lesotho-high','nul'].includes(site.id)
+ if(college){
+ const G=(x,y)=>pt(place(29,x),y)
+ const post=place(29,0)
+ if(post[1]>4&&Math.abs(post[0])<post[1]+5)add(post,()=>{
+ for(const x of [-3.3,3.3])line(G(x,0),G(x,3.8),'#ab8158',F*.48/post[1])
+ poly([G(-3.9,3.5),G(3.9,3.5),G(3.9,4.3),G(-3.9,4.3)],'#ece0bc')
+ if(site.id==='nul')poly([G(-4.2,4.3),G(4.2,4.3),G(0,6.8)],'#b8754f')
+ const [u,v]=G(0,3.78)
+ g.fillStyle='#203741';g.textAlign='center';g.font='bold '+Math.max(5,.46*F/post[1])+'px sans-serif'
+ g.fillText(site.maseruName.split(' ·')[0].toUpperCase(),u,v,7*F/post[1])
+ })
+ if(!night)for(let j=0;j<4;j++){
+ const phase=(time*1.16+j*8)%32,dir=phase<16?1:-1
+ pedestrian(place(23+(dir>0?phase:32-phase),j-1.5),460+j,...normal({dx:-dir*ux,dz:-dir*uz}),1.16,'commute')
+ }
+ }
  if(!night)for(let j=0;j<(college?9:4+seed%3);j++){
  const speed=.88+(seed+j)%5*.12,phase=(time*speed+j*6.3+seed)%32,dir=phase<16?1:-1
  const p=place(22+j*2.35,(dir>0?phase:32-phase)-8)
@@ -1179,6 +1313,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(let tree of groups.tree){
+ if(groups.maseru&&groups.sites.some(site=>site.id==='lesotho-high'&&Math.hypot(tree.l-site.x,tree.t-site.y)*M<48))continue
  const p=view(tree.l,tree.t)
  if(p[1]<1.3||p[1]>155||Math.abs(p[0])*F>w*p[1]/2+F*9)continue
  const width=Math.min(tree.height*.85,Math.max(3,tree.height*.52+(tree.circ||60)/90))
@@ -1277,6 +1412,16 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  return
  }
+ if(groups.maseru&&height<=6&&f.r-f.l<60&&f.b-f.t<60){
+ const C=view((f.l+f.r)/2,(f.t+f.b)/2)
+ if(C[1]>.6){
+ const roof=['#944b36','#728189','#b8ada2','#555f69'][seed%4]
+ const peak=pt(C,height+1.35+seed%3*.32)
+ poly([pt(L,height-.42),pt(R,height-.42),peak],roof)
+ if(i%4)poly([pt(L,height-.42),pt(R,height-.42),peak],'#1b20273d')
+ if(p[1]<32)for(let k=0;k<7;k++)line(pt(mix(L,R,k/7),height-.42),peak,'#ffffff24',.6)
+ }
+ }
  panel(-.006,1.006,0,height,night?'#414854':face)
  panel(0,1,height-.7,height+.25,groups.maseru?['#984e3d','#718081','#a09c8e','#526678'][seed%4]:'#52606b')
  if(groups.maseru&&p[1]<50){
@@ -1313,7 +1458,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
  const front=site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
- const depth=front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
+ const depth=site.clearance&&['qmmh','airport','nul','lesotho-high'].includes(site.id)?center[1]-Math.max(1,Math.hypot(site.offset,site.d)-51):front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
  queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
  return p[1]>.5?[...pt(p,h),p[1]]:null

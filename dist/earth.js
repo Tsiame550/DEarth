@@ -118,14 +118,14 @@ input.oninput=()=>{let q=norm(input.value.trim());list.replaceChildren();if(!q)r
  button.textContent=place.name+' · Maseru'
  button.onclick=()=>{choose(maseru,false);input.placeholder=button.textContent;enterMap(place.lon,place.lat,18)};list.append(button);found++
  }
- const local=q.replace(/^maseru /,'').replace(/ road$/,'')
+ const local=q==='nul'?'national university':q==='maseru east'?q:q.replace(/^maseru /,'').replace(/ road$/,'')
  const modeledNames=new Set(typeof GreaterMaseru==='undefined'?[]:Object.values(GreaterMaseru).map(o=>o.site[7]))
  if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
  if(!name||maseruNames.some(a=>a[1]===name)&&!modeledNames.has(name))continue
  const campus=name.startsWith('Limkokwing')
  const match=campus?local.replace(/^luct/,'limkokwing').replace(/ campuses$/,'').replace(/ campus$/,'').replace('limkokwing university','limkokwing'):local
  if(local.length<3||!(campus?norm(name).replace(' university ·',''):norm(name)).includes(match)&&!norm(name).includes(local))continue
- const b=document.createElement('button');b.textContent=name+' · Maseru'
+ const b=document.createElement('button');b.textContent=name+(name.includes('Roma')?'':' · Maseru')
  b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18)}
  list.append(b);found++
  }
@@ -374,10 +374,11 @@ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e
 onresize=resize;resize();choose(paris,false)
 if(typeof location!=='undefined'){
  function openHash(){
+ if(typeof LesothoAreas!=='undefined')for(const place of LesothoAreas)if(location.hash==='#'+place.id)visitMarket(place)
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit)if(location.hash==='#'+place.id)visitMarket(place)
  if(typeof StreetMarkets!=='undefined')for(const place of StreetMarkets.places)if(location.hash==='#'+place.id)visitMarket(place)
  if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
- if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+' · Maseru':'Paris, France';enterMap(site.lon,site.lat,site.id==='maseru-mall'?16.6:site.id==='pioneer-mall'?17.35:18);setEye(true)}
+ if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+(site.id==='nul'?'':' · Maseru'):'Paris, France';enterMap(site.lon,site.lat,site.id==='maseru-mall'?16.6:site.id==='pioneer-mall'?17.35:18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris'){choose(paris,false);descend()}

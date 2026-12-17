@@ -6,7 +6,10 @@ let fixedSun=null,scheduled,night=false,rain=false,motion=true,tilt=true,active=
 const project=(lon,lat)=>[((lon+180)/360*16384-8295)*T,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*T]
 function key(i,j){return i>=0&&i<5&&j>=0&&j<3?''+i+j:(i+8295)+'_'+(j+5635)}
 // Mapzen Terrarium z12, 512 x 512 samples at pixel centres, metres above sea level.
-const inMaseru=(x,y)=>x>=9440&&x<9445&&y>=9586&&y<9591
+const inMaseru=(x,y)=>x>=9440&&x<9445&&y>=9586&&y<9591||
+ x>=9445&&x<9447&&y>=9595&&y<9597||
+ x>=9453&&x<9454&&y>=9595&&y<9597||
+ x>=9454&&x<9455&&y>=9595&&y<9596
 const reliefX=(9440-8295)*T,reliefY=(9584-5635)*T
 let dem,shading,terrainPending=false
 async function compressed(url){
@@ -32,7 +35,28 @@ async function loadHeights(){
  if(active)refresh()
  }catch{}finally{terrainPending=false}
 }
+const southernTerrain=new Map()
+async function loadSouth(i){
+ const x=Math.floor(i/4)
+ for(const y of [2398,2399]){
+ const id=x+'_'+y
+ if(southernTerrain.has(id))continue
+ southernTerrain.set(id,null)
+ try{
+ const data=new Uint16Array(await (await compressed('maseru/dem'+id+'.gz')).arrayBuffer())
+ if(data.length===65536)southernTerrain.set(id,data)
+ if(active)refresh()
+ }catch{southernTerrain.delete(id)}
+ }
+}
 function elevation(x,y){
+ if(y>=(9592-5635)*T){
+ const u=(x+8295*T)/64-.5,v=(y+5635*T)/64-.5
+ const a=Math.floor(u),b=Math.floor(v),dx=u-a,dy=v-b
+ const sample=(i,j)=>southernTerrain.get((i>>8)+'_'+(j>>8))?.[(j&255)*256+(i&255)]
+ const z=(1-dy)*((1-dx)*sample(a,b)+dx*sample(a+1,b))+dy*((1-dx)*sample(a,b+1)+dx*sample(a+1,b+1))
+ return Number.isFinite(z)?z:null
+ }
  if(!dem)return null
  const u=(x-reliefX)/64-.5,v=(y-reliefY)/64-.5
  if(u<0||v<0||u>=511||v>=511)return null
@@ -44,18 +68,30 @@ function ridges(g,camera,F,H,w,night){
  if(base===null)return
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
  for(const [from,to,color] of [[2800,14500,night?'#243342':'#98a5ac'],[1050,2800,night?'#1e303e':'#879592'],[250,1050,night?'#182733':'#798369']]){
+ const cliffs=[]
  g.beginPath();g.moveTo(0,H)
  for(let u=0;u<=w+4;u+=4){
  const k=(u-w/2)/F,dx=(s+c*k)/camera.M,dy=(-c+s*k)/camera.M
- let highest=0
+ let highest=0,last,steep=0
  for(let d=from;d<to;d+=Math.max(30,d*.024)){
  const z=elevation(camera.x+d*dx,camera.y+d*dy)
  if(z===null)break
- highest=Math.max(highest,(z-base-1.68)/d)
+ const slope=(z-base-1.68)/d
+ if(slope>highest){
+ highest=slope
+ if(last)steep=(z-last.z)/(d-last.d)
+ }
+ last={z,d}
  }
  g.lineTo(u,H-F*highest)
+ if(steep>.28&&highest>.014)cliffs.push([u,H-F*highest,Math.min(20,steep*F*.07)])
  }
  g.lineTo(w+4,H+1);g.closePath();g.fillStyle=color;g.fill()
+ if(!night)for(const [u,v,r] of cliffs){
+ const edge=Math.min(H,v+r)
+ g.fillStyle='#94795e65';g.fillRect(u,v+1,4,Math.max(0,edge-v-1))
+ g.fillStyle='#dbc6a272';g.fillRect(u,v+1,4,1)
+ }
  }
 }
 let corridors
@@ -99,7 +135,8 @@ async function load(id){
  let data,points=[]
  const local=inMaseru(i+8295,j+5635)&&typeof location!=='undefined'&&location.protocol!=='file:'
  if(local){
- loadHeights()
+ if(j+5635>=9595)loadSouth(i+8295)
+ else loadHeights()
  try{
  const payload=await (await compressed('maseru/'+id+'.gz')).json()
  data=payload[0];points=payload[1]
@@ -304,7 +341,7 @@ function render(ctx,w,h,mx,my,level){
  if(motion&&level>=16&&!document.hidden){clearTimeout(scheduled);scheduled=setTimeout(refresh,75)}
  const c=1,s=0
  const maseru=inMaseru(mx*16384,my*16384)
- const groups={maseru,elevation:maseru?elevation:null,ridges:maseru?ridges:null,border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
+ const groups={maseru,elevation:maseru?elevation:null,ridges:maseru?ridges:null,air:[],yard:[],border:[],x,y,rx,ry,poi:[],tree:[],l:[],w:[],s:[],r:[],j:[],b:[],n:[]}
  const angle=(fixedSun??(.15+time/480))*2*Math.PI
  const altitude=Math.sin(angle),sx=-Math.cos(angle),sy=.35+.4*altitude
  const dark=Math.min(1,Math.max(0,(.13-altitude)*2.7))
@@ -355,6 +392,19 @@ function render(ctx,w,h,mx,my,level){
  }
  boats(g,groups.ships);g.restore()}
  g.lineJoin='round';g.lineCap='round'
+ for(const f of groups.air){
+ path(f);if(f.v==='apron'){fill('#a4a49f');continue}
+ g.lineWidth=(f.v==='runway'?42:16)/M;g.strokeStyle='#616566';g.stroke()
+ if(f.v==='runway'){
+ g.save();g.setLineDash([25/M,18/M]);g.lineWidth=1/M;g.strokeStyle='#eee';g.stroke();g.restore()
+ }
+ }
+ if(z>.24)for(const f of groups.yard){
+ const [a,b,c,d,x,y,u,v]=f.rings[0]
+ g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=3/M;g.strokeStyle='#b7a488';g.stroke()
+ g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineWidth=.4/M;g.strokeStyle='#8c684f';g.stroke()
+ dot(g,a,b,2.4,'#6a843c');dot(g,c,d,2,'#778642')
+ }
  for(let k of ['s','r','j'])for(let edge of [true,false])for(let f of groups[k]){
  if(f.v===2&&z<.24)continue
  path(f);g.lineWidth=(f.v+(edge?1.6:0))/M;g.strokeStyle=edge?'#c2baaa':k==='r'?'#908c82':f.v<4?'#f9efd6':rain?'#707f88':f.v>8?'#a59f94':'#bdb8ad';g.stroke()
@@ -410,7 +460,7 @@ function render(ctx,w,h,mx,my,level){
  let occupied=[]
  g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fffdf6';g.fillStyle='#203a3b'
  const rank={district:0,landmark:1,station:1,hospital:2,park:3,area:4,school:5,library:6,metro:7,bus:8,cafe:9,shop:10,grocery:11,restaurant:12}
- const labels=groups.poi.filter(f=>rank[f.type]<=(level<16?4:level<17?6:level<18?8:12))
+ const labels=groups.poi.filter(f=>!(f.name==='Lesotho High School (Saole)'&&groups.sites.some(site=>site.id==='lesotho-high'))&&rank[f.type]<=(level<16?4:level<17?6:level<18?8:12))
  for(const site of groups.sites)if(site.maseruName&&!labels.some(f=>f.name===site.maseruName))labels.push({type:'landmark',name:site.maseruName,l:site.x,t:site.y})
  labels.sort((a,b)=>rank[a.type]-rank[b.type]||Math.abs(a.l-x)+Math.abs(a.t-y)-Math.abs(b.l-x)-Math.abs(b.t-y))
  for(const f of labels){
