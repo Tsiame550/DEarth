@@ -609,6 +609,88 @@ function flow(groups,M,time){
  return result
 }
 
+// Maletsunyane. Cross sections are estimates from the supplied overlook
+// photograph, in metres relative to the lip. The fall is 192 m high.
+let gorgeCache
+function canyonBed(y){
+ const t=Math.max(0,y-192)
+ return 4+Math.sin(t*.043)*12+Math.sin(t*.019)*12+t*t*.0012
+}
+function riverRadius(y){
+ const t=Math.max(0,y-192)
+ return 6+.046*t+33*Math.exp(-t*t/390)+17*Math.exp(-((t-267)**2)/640)
+}
+function gorge(g,w,h,F,H,p,time,dark,rain,observer,lookouts){
+ const origin=lookouts.find(([x,y])=>Math.hypot(x-observer.x,y-observer.y)*observer.M<14)
+ const dx=(observer.x-origin[0])*observer.M,dy=(observer.y-origin[1])*observer.M
+ const advance=dx*Math.sin(observer.a)-dy*Math.cos(observer.a)
+ const lateral=dx*Math.cos(observer.a)+dy*Math.sin(observer.a)
+ const X=w/2+F*p[0]/p[1],Y=H+F*1.68/p[1],q=F/p[1]
+ // Each river section approaches the observer as the gorge winds downstream.
+ // Its perspective scale relative to the plunge pool gives the parallax.
+ const shift=y=>Math.max(0,y/192-1)
+ const projected=y=>y*p[1]/(p[1]-shift(y)*advance)
+ const across=y=>shift(y)*lateral*projected(y)/(y||1)
+ if(!gorgeCache){
+ const img=new Image()
+ img.onload=()=>refresh()
+ img.src='maseru/gorge.webp'
+ gorgeCache=img
+ }
+ const cv=gorgeCache,scale=cv.naturalWidth/1440,span=720,bottom=750
+ g.save();g.translate(X,Y);g.scale(q,q)
+ if(cv.naturalWidth&&!advance&&!lateral){
+ g.drawImage(cv,-span,-150,span*2,bottom+150)
+ }else if(cv.naturalWidth){
+ for(let y=-150;y<bottom;){
+ const end=y<192?192:Math.min(bottom,y+8)
+ const factor=y<192?1:projected(y)/y
+ g.drawImage(cv,0,(y+150)*scale,cv.width,(end-y)*scale,-span*factor-across(y),projected(y),2*span*factor,projected(end)-projected(y)+.5/q)
+ y=end
+ }
+ }else{
+ // Keep the river moving while the detailed material is in transit.
+ const gradient=ParisArt.gradient(g,0,-65,0,240,'#686358','#26364b','#354f4c')
+ g.beginPath();g.moveTo(-720,-85);g.lineTo(-115,-70);g.lineTo(-9,0);g.lineTo(10,0)
+ g.lineTo(135,-82);g.lineTo(720,-80);g.lineTo(720,bottom);g.lineTo(-720,bottom)
+ g.fillStyle=gradient;g.fill()
+ for(let y=192;y<bottom;y+=2){
+ g.fillStyle='#597179';g.fillRect(canyonBed(y)-riverRadius(y),y,riverRadius(y)*2,3)
+ }
+ }
+ const rng=ParisArt.rng(302)
+ function streak(x,y,u,v,width,color){
+ g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ function cloud(x,y,r,ratio,opacity){
+ g.save();g.translate(x,y);g.scale(1,ratio)
+ const mist=g.createRadialGradient(0,0,0,0,0,r)
+ mist.addColorStop(0,'rgba(221,236,255,'+opacity+')');mist.addColorStop(1,'#cfe4ff00')
+ g.fillStyle=mist;g.fillRect(-r,-r,r*2,r*2);g.restore()
+ }
+ // Streamlines accelerate under gravity. Wind and breakup grow with distance.
+ for(let i=0;i<94;i++){
+ const start=rng(),x=i<78?start*13-8:9+start*3
+ const t=(time/6.26+rng())%1
+ const z=192*t*t,drift=(rng()-.5)*z*.085+Math.sin(time*1.7+i)*t
+ streak(x,0,x+drift,192,1.12,'#d7eaff27')
+ streak(x+drift*t,z,x+drift*t-.3*t,Math.min(193,z+1+t*12),.4+rng(),i<78?'#eef7ff60':'#a9d2ff44')
+ streak(x,-2-rng()*3,x-.8,1+rng()*4,.72,'#fffefa70')
+ }
+ for(let i=0;i<52;i++){
+ const t=(rng()+time*.29)%1
+ cloud((rng()-.5)*(31+t*68)+4*t,193-22*t*rng(),8+t*23,.46+rng()*.44,.24*(1-t))
+ }
+ cloud(0,195,71,.18,.32)
+ for(let i=0;i<240;i++){
+ const y=213+(time*10+rng()*395)%395
+ const x=canyonBed(y)+(rng()-.5)*riverRadius(y)*1.67
+ streak(x*projected(y)/y-across(y),projected(y),(x+canyonBed(y+1)-canyonBed(y))*projected(y)/y-across(y),projected(y+.4+rng()*1.6),1+rng()*2,'#ecf5ff9c')
+ }
+ g.restore()
+ if(dark||rain){g.fillStyle='rgba(12,24,48,'+Math.min(.74,dark*.68+(rain?.14:0))+')';g.fillRect(0,0,w,h)}
+}
+
 // Only a selection on the drop itself opens the east overlook. The
 // nearby road passes within 36 m of the drop and must retain its camera.
 function overlook(groups,x,y,M){
@@ -723,7 +805,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  camera.a+=Math.PI
  }
  const lookout=overlook(groups,x,y,M)
- if(lookout){camera=lookout;aim=-.16}
+ if(lookout){camera=lookout;aim=-.26;camera.a+=Math.atan(.18*w/Math.max(w*.68,Math.min(w*1.3,h*.74)))}
  if(Math.hypot(x-ex,y-ey)*M<70){
  camera={x:ex+154/M,y:ey+143/M,a:-.822,M};aim=.32
  }
@@ -791,6 +873,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.fillStyle=night?'#293031':'#a19b65';g.fillRect(0,H,w,h-H)
  }
  if(groups.ridges)groups.ridges(g,camera,F,H,w,night)
+ const drop=groups.falls&&view(...groups.falls)
+ const focal=Math.max(w*.68,Math.min(w*1.3,h*.74))
+ if(drop&&fallsVisible(groups,camera,drop,w,focal)){
+ gorge(g,w,h,focal,H,drop,time,dark,rain,camera,groups.lookouts)
+ return
+ }
  if(grade>0){g.fillStyle=night?'#26323b':rural?'#a19b65':'#c8bfac';g.fillRect(0,horizon,w,H-horizon+1)}
  if(paris)for(let f of groups.b){
  const p=view((f.l+f.r)/2,(f.t+f.b)/2)
@@ -897,93 +985,8 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
  }
- // The waterfall and pool are anchored to the mapped drop. Project the
- // surrounding ravine in metres from the overlook, with independent spray.
- const drop=groups.falls&&view(...groups.falls)
- const showingFalls=drop&&fallsVisible(groups,camera,drop,w,F)
- if(showingFalls){
- const p=drop
- // Surface paths on the opposite rim must stay behind the chasm.
- roads=roads.filter(f=>f.v>=4||!visible(f,240,5))
- const [X,Y]=pt(p,0),scale=F/p[1]
- g.save();g.translate(X,Y);g.scale(scale,scale)
- const rand=ParisArt.rng(762)
- const rimHeight=(H-Y)/scale
- if(rimHeight<6){
- g.fillStyle=night?'#2c332d':'#888961'
- g.fillRect(-390,rimHeight,780,9-rimHeight)
- for(let i=0;i<150;i++){
- const u=rand()*660-330,v=rand()*(7-rimHeight)+rimHeight
- line([u,v],[u+rand()*24,v],'#45472d4a',.95)
- }
- poly([[-4,rimHeight],[1,rimHeight],[8,0],[-6,0]],'#81979c')
- }
- const cliff=ParisArt.gradient(g,0,-8,0,200,'#756958','#443d3b','#282f31','#525955')
- const ledge=(u,k)=>Math.sin(u*.037+k)*6+Math.cos(u*.111+k)*2
- for(let layer=0;layer<3;layer++){
- for(let side of [-1,1]){
- g.save();g.scale(side,1)
- const edge=layer===0?0:layer===1?39:105
- for(let i=edge;i<390;i+=8){
- const y=ledge(i,layer)+layer*15+rand()*4
- const d=layer?Math.max(0,(i-edge)*.45):0
- const x=i-d
- const foot=layer?209+layer*17+ledge(i,layer):200
- const a=[x,y],b=[x+12,y+ledge(i+8,layer)-ledge(i,layer)]
- poly([a,b,[i+12,foot],[i,foot]],cliff)
- poly([a,b,[i+8,foot],[i,foot]],rand()<.48?'#171e2438':'#b8a07835')
- for(let j=0;j<15;j++){
- const t=j/15,r=rand()*6
- const u=x+d*t,v=y+(foot-y)*t
- poly([[u,v],[u+10,v-1],[u+9,v+r],[u+2,v+r+3]],j<2||rand()<.12?'#66743d99':rand()<.5?'#160f163b':'#d4a47a32')
- }
- poly([a,b,[x+9,y+4+rand()*6],[x,y+2]],layer?'#707b41':'#878e52')
- }
- g.restore()
- }
- if(layer===0){
- g.fillStyle='#344a49';g.fillRect(-390,198,780,125)
- for(let i=0;i<160;i++){
- const x=rand()*210-105,y=200+rand()*84
- line([x,y],[x+2+rand()*13,y],'#b4cccd66',.65)
- }
- }
- }
- for(const side of [-1,1])for(let i=0;i<350;i++){
- const y=rand()*222,x=side*(46+y*.21+rand()*150),k=rand()*10
- poly([[x,y],[x+side*k*2,y-2],[x+side*k,y+k],[x-side*3,y+k*.31]],rand()<.4?'#67824166':'#322b275c')
- }
- for(let i=0;i<76;i++){
- const u=rand()*13-6.5,t=(time*.49+rand())%1
- const z=192*t*t,x=u*(1+t*.72)+Math.sin(i+time*2)*t*2
- line([u,-1],[x,193],'#deedfa45',1.1)
- line([x,z],[x+t*.45,z+3+t*14],'#ffffffae',.45+rand())
- }
- for(let i=0;i<42;i++){
- const t=(time*.46+rand())%1
- const x=(rand()-.5)*(46+44*t),y=195-26*t*rand(),r=9+19*t
- const mist=g.createRadialGradient(x,y,0,x,y,r)
- mist.addColorStop(0,'rgba(235,245,255,'+(.58*(1-t))+')');mist.addColorStop(1,'#efffff00')
- disc(x,y,r,mist)
- }
- // The near rim hides the base of the projected pool.
- const rim=[]
- for(let i=-390;i<=390;i+=10){
- const y=295-85*Math.min(1,Math.abs(i)/240)+ledge(i*.53,2)+rand()*6
- rim.push([i,y])
- }
- poly([...rim,[390,345],[-390,345]],night?'#293031':'#a19b65')
- for(let i=1;i<rim.length;i++){
- const [x,y]=rim[i-1],[u,v]=rim[i],depth=rand()*22+6
- poly([[x,y],[u,v],[u+3,v+depth],[x-3,y+depth*.7]],night?'#263032':rand()<.5?'#655947':'#786a52')
- poly([[x,y],[u,v],[u+2,v+4],[x,y+5]],night?'#384235':'#788042')
- }
- if(night){g.fillStyle='#0e193c99';poly([[-390,-18],[390,-18],...rim.slice().reverse()],g.fillStyle)}
- g.restore()
- }
  // Stream centerlines carry moving highlights independent of the camera.
  for(const f of groups.brook||[]){
- if(showingFalls)continue
  const a=f.rings[0]
  for(let i=2;i<a.length;i+=2){
  const A=view(a[i-2],a[i-1]),B=view(a[i],a[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)

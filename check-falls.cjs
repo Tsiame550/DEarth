@@ -31,3 +31,29 @@ for(const [k,width,a] of features){
 }
 assert(nearest<40&&count>500)
 console.log(count,'nearby road samples including',nearest.toFixed(1),'m from the falls passed')
+// Use the actual frame code to check motion and lazy texture loading.
+const renderGorge=eval(source.replace('return {start,drag,move,render,flow,indexRoads}','return {gorge}')+';Eye.gorge')
+let loads=0
+global.Image=class{
+ set src(url){
+ const bytes=fs.readFileSync('dist/'+url)
+ assert.equal(bytes.toString('ascii',8,12),'WEBP')
+ this.naturalWidth=this.width=1440
+ loads++
+ }
+}
+global.ParisArt={rng(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}}
+const segments=[]
+const g=new Proxy({createRadialGradient(){return {addColorStop(){}}},lineTo(x,y){segments.push([x,y])},drawImage(img,...args){assert(args.every(Number.isFinite))}},{get:(o,k)=>o[k]||(()=>{})})
+const eye=overlook(groups,...falls,M)
+function frame(t){
+ segments.length=0
+ renderGorge(g,390,760,507,213,[-60,432],t,0,false,eye,lookouts)
+ return segments.slice()
+}
+const first=frame(1),next=frame(1.5)
+assert.notDeepEqual(first.slice(0,200),next.slice(0,200))
+assert.notDeepEqual(first.slice(-100),next.slice(-100))
+eye.x+=3;frame(2)
+assert.equal(loads,1)
+console.log('Moving waterfall and river, single terrain load and overlook motion passed')

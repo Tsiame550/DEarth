@@ -143,3 +143,6 @@ Google Maps satellite near Semonkong and place photos for Semonkong Lodge and Ma
 
 Sekhametsi Place on Kingsway, Maseru
 The two supplied street photographs informed the glazing, white portal, entrance lettering, side billboard, forecourt and poles. Google Maps satellite imagery at Kingsway and Parliament Road shows the stepped rear wing and flat roof. The front is aligned to the southwest-facing edge of the OpenStreetMap building in OpenFreeMap z14 tile 9442_9588, starting at 3812,1881. The building and company pins differ. Both searches use the centre of the Kingsway frontage. Heights, roof equipment, window dimensions, reflections and side and rear finishes are approximations. The photos are not embedded in the viewer.
+
+Maletsunyane Falls overlook
+The supplied photograph informed the narrow notch, basalt wall colours, downstream bends and grassy slopes. The drop uses a nominal height of 192 m. The gorge is an artistic approximation projected from two mapped lookouts. Its texture is generated from noise and cross sections using build-gorge.cjs (Node and @napi-rs/canvas). The viewer animates the water, foam and spray separately. The reference photograph is not served by the site.
