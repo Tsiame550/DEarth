@@ -43,6 +43,10 @@ for(const [query,id] of [['LUCT MP','limkokwing-mp'],['Limkokwing Matlama','limk
  const site=ParisSites.sites.find(s=>s.id===id)
  near(mx,site.lon/360+.5);near(my,merc(site.lat))
 }
+for(const q of ['Sekhametsi Place','Sekhametsi Investment Consortium']){
+ input.value=q;input.oninput();options[0].onclick()
+ assert(eyeMode);near(mx,27.486524284/360+.5);near(my,merc(-29.314659415))
+}
 input.value="routes";input.oninput();assert.equal(options.length,4)
 for(const place of [...LesothoAreas,...MaseruTransit,...ParisSites.sites.filter(site=>GreaterMaseru[site.id])]){
  input.value=place.name||place.maseruName;input.oninput()

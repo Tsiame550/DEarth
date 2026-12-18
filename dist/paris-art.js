@@ -571,6 +571,7 @@ function university(site){
 }
 // Local coordinates in metres. Positive z faces the main approach.
 const GreaterMaseru={
+'sekhametsi':{site:['sekhametsi',27.486524284,-29.314659415,.3526196055,21.5,61,0,'Sekhametsi Place on Kingsway'],keys:[[3812,1881,3883,1907]],rings:[[[-34.74,-22.75],[4.65,-22.81],[4.81,-38.97],[13.72,-38.91],[13.9,-48.97],[34.33,-49.27],[34.7,0],[-34.7,0]]],n:4,wall:'#1979a6',roof:'#b0adac'},
 "airport":{"site":["airport",27.5590397,-29.4554331,0,20,64,77,"Moshoeshoe I International Airport"],"keys":[[17378,32181,17327,32167]],"rings":[[[0.3,62.0],[0.9,58.9],[7.6,61.0],[31.6,-29.1],[26.4,-30.7],[26.9,-33.3],[11.8,-37.5],[17.0,-55.7],[-10.6,-63.0],[-14.8,-47.9],[-12.7,-47.4],[-27.3,4.2],[-13.2,7.9],[-17.4,23.5],[-23.1,21.9],[-24.7,28.7],[-20.0,30.3],[-26.2,54.7]]],"n":2,"wall":"#d7ccaf","roof":"#c6c9ca","clearance":48},
 "nul":{"site":["nul",27.7211431,-29.4502322,0,23,53,-60,"National University of Lesotho \u00b7 Roma"],"keys":[[47515,30932,47551,30919],[47612,30878,47610,30873],[47645,30751,47762,30708],[47724,30937,47772,30919],[47784,31101,47775,31104]],"rings":[[[-42.0,-8.6],[-30.0,24.7],[-36.3,27.4],[-32.1,37.8],[-25.3,35.2],[-22.2,43.5],[-6.6,38.3],[-9.7,28.9],[21.0,18.0],[20.0,15.4],[21.6,14.9],[17.9,6.0],[-14.4,16.9],[-18.6,6.0],[-13.9,4.4],[-11.8,11.2],[17.4,0.8],[13.2,-10.2],[21.6,-12.8],[27.3,3.9],[49.2,-3.9],[36.7,-38.3],[15.3,-30.5],[19.0,-20.6],[11.1,-17.5],[7.5,-28.4],[-22.2,-17.5],[-19.1,-8.6],[-20.6,-8.1],[-23.2,-15.4]],[[8.5,-36.7],[41.9,-48.7],[39.8,-53.9],[27.3,-49.8],[22.6,-62.3],[16.4,-60.2],[20.5,-47.1],[5.4,-41.9]],[[25.7,-102.9],[29.9,-91.4],[54.4,-100.8],[57.0,-93.0],[54.9,-92.5],[55.9,-88.8],[33.0,-80.0],[38.2,-65.9],[51.3,-70.6],[52.3,-66.9],[65.3,-71.6],[67.9,-63.8],[49.7,-57.0],[53.3,-59.7],[50.2,-68.0],[38.8,-63.8],[42.4,-55.0],[46.6,-55.0],[42.9,-53.9],[46.6,-44.0],[108.6,-67.5],[103.9,-80.0],[76.8,-71.1],[73.7,-79.5],[82.5,-80.5],[85.1,-93.0],[80.4,-94.6],[75.7,-100.8],[69.0,-93.5],[64.8,-105.0],[90.3,-115.9],[86.7,-125.3]],[[66.9,-6.0],[79.9,30.5],[91.4,38.3],[109.6,30.5],[105.4,20.6],[89.8,27.4],[85.6,17.5],[95.0,13.8],[91.9,6.0],[84.1,9.6],[79.9,0.8],[95.5,-6.0],[91.9,-15.4]],[[98.2,79.5],[94.0,69.0],[102.3,65.9],[91.4,38.3],[79.9,30.5],[74.7,32.6],[82.0,50.8],[77.8,52.4],[82.5,64.3],[86.7,62.8],[93.5,81.0]]],"n":2,"wall":"#cb9368","roof":"#b35840","clearance":48},
 "lesotho-high":{"site":["lesotho-high",27.501018,-29.3169771,0,49,18,18,"Lesotho High School"],"keys":[[6527,2439,6591,2424],[6536,2406,6531,2383],[6502,2334,6564,2324],[6494,2329,6504,2381],[6457,2336,6466,2389],[6451,2392,6508,2381],[6428,2389,6435,2423],[6408,2386,6406,2373],[6446,2454,6478,2448],[6485,2448,6521,2440],[6577,2372,6573,2350],[6572,2284,6576,2313],[6516,2280,6552,2275],[6435,2290,6486,2282]],"rings":[[[-17.9,-0.8],[-15.8,8.6],[18.1,0.8],[15.5,-8.6]],[[-13.2,-18.0],[9.7,-22.7],[7.1,-35.2],[-15.8,-30.0]],[[-30.9,-55.5],[-28.8,-44.5],[3.0,-49.8],[1.4,-60.7]],[[-35.1,-58.1],[-41.8,-57.1],[-35.6,-29.4],[-29.9,-31.0]],[[-54.4,-54.4],[-61.1,-53.4],[-55.9,-25.8],[-49.7,-26.8]],[[-57.5,-25.3],[-55.9,-16.4],[-26.2,-22.7],[-27.8,-31.0]],[[-69.5,-26.8],[-78.3,-25.3],[-74.7,-7.6],[-65.8,-9.1]],[[-79.9,-28.4],[-61.1,-31.5],[-62.2,-38.3],[-80.9,-35.2]],[[-60.1,7.0],[-58.0,17.5],[-41.3,14.3],[-43.4,3.9]],[[-39.8,3.9],[-37.7,13.3],[-18.9,9.1],[-21.0,-0.3]],[[8.2,-35.7],[18.6,-38.3],[16.0,-49.8],[6.1,-47.2]],[[5.6,-81.5],[-3.3,-80.0],[-1.2,-65.4],[7.6,-66.4]],[[-23.6,-83.6],[-22.0,-73.2],[-3.3,-75.8],[-4.9,-86.2]],[[-65.8,-78.4],[-61.1,-53.4],[-35.1,-58.1],[-39.2,-82.6]]],"n":2,"wall":"#e9dab9","roof":"#ad493b","clearance":48},
@@ -686,9 +687,147 @@ function maseruLandmark(site,spec){
  }
  }
  }
+ if(id==='sekhametsi'){
+ const slab=(x,z,w,d,c)=>tops.push([c,[[x,14.3,z],[x+w,14.3,z],[x+w,14.3,z+d],[x,14.3,z+d]]])
+ slab(-6,-1,12,3.5,'#6cacc5')
+ slab(-19,-19,17,5,'#edeae4');slab(20,-46,13,10,'#e8e7e4')
+ for(let i=-32;i<33;i+=5)slab(i,-21,.12,20,'#757b82')
+ for(let i=0;i<9;i++)slab(-32+i*7,-5,1.4,1.7,'#dedede')
+ }
  site.roofStart=faces.length
  return faces.concat(tops)
 }
+// Facade material in metres, measured down from the top of the portal.
+// Drawn once, then projected onto the individual planes of the building.
+function sekhametsiGlass(side,night){
+ const W=side?50:70
+ return ParisArt.texture('sek'+side+night,W*32,480,g=>{
+ const rnd=ParisArt.rng(340),grad=(y,h,...colors)=>ParisArt.gradient(g,0,y,0,y+h,...colors)
+ g.scale(32,32);g.translate(side?0:35,0)
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+ const label=(s,x,y,h,w,c)=>{g.font='bold '+h*32+'px sans-serif';g.textAlign='center';g.fillStyle=c;g.save();g.scale(1/32,1/32);g.fillText(s,x*32,y*32,w*32);g.restore()}
+ const x0=side?0:-35
+ rect(x0,0,W,15,'#131e31')
+ rect(x0,1.6,W,7.25,grad(1.6,7.25,...(night?['#142740','#375774','#11233b']:['#1476ae','#40a3d5','#067eb5','#55acd2','#263e55'])))
+ for(let i=0;i<165;i++){
+ const x=x0+rnd()*W,y=2.1+rnd()*5.7,r=.4+rnd()*2
+ const glow=g.createRadialGradient(x,y,0,x,y,r)
+ glow.addColorStop(0,night?'#739cc217':'#ebfaff58');glow.addColorStop(1,'#ebfaff00')
+ rect(x-r,y-r,r*2,r*2,glow)
+ }
+ for(let i=0;i<120;i++){
+ const x=x0+rnd()*W,h=rnd()*.92
+ rect(x,8.84-h,1.3,h,'#13263268')
+ }
+ for(let i=0;i<40;i++){
+ const x=x0+i*W/40
+ for(let j=0;j<4;j++)rect(x,1.6+j*1.8,W/40,1.8,night&&rnd()<.12?'#ffe3a87a':rnd()<.5?'#00365923':'#defaff14')
+ rect(x,1.6,.045,7.3,'#112e46c9');rect(x+.045,1.6,.025,7.3,'#e7ffff88')
+ }
+ for(let y of [1.6,3.4,5.2,7.02,8.82])rect(x0,y,W,.045,'#133353')
+ rect(x0,5.18,W,.43,grad(5.18,.43,'#768998','#0d2540','#071d37'))
+ rect(x0,8.78,W,2.43,grad(8.78,2.43,'#14213e','#252f49','#101628'))
+ rect(x0,11.21,W,3.79,grad(11.21,3.79,'#667387','#dadbe0','#a0a7b2'))
+ for(let i=x0;i<x0+W;i+=4.1)rect(i,11.21,.028,3.8,'#596071')
+ rect(x0,14.41,W,.59,'#172231')
+ function windows(l,r){
+ rect(l,11.23,r-l,3.6,grad(11.23,3.6,'#0c141b',night?'#d9a463':'#544945','#14212b','#607681'))
+ for(let x=l;x<r-.4;x+=.43)rect(x,12.15+rnd(),.4,rnd()*1.3,rnd()<.5?'#1a1d27b0':'#e5b7953b')
+ for(let x=l;x<r;x+=1.6)rect(x,11.2,.092,3.65,'#101720')
+ rect(l,11.81,r-l,.065,'#1a232d');rect(l,14.46,r-l,.06,'#c8ccd0')
+ }
+ if(side){
+ rect(.2,1.6,13,6.9,'#10243c');rect(.4,1.85,12.6,6.4,'#114785')
+ label('Lumelang',6.4,4.2,1.1,10,'#c9e8ff');label('Lehae la liphetoho',6.4,5.4,.79,11,'#bbdafa')
+ label('#Changeables',5.1,7.1,.55,8,'#9dbfe4')
+ }else{
+ windows(-33,10);windows(20,23)
+ // Reflected shop windows, skyline and sky in the sloping entrance glass.
+ const reflection=(y,h)=>{
+ for(let x=-6;x<6;x+=.18){
+ const r=.3+.14*Math.sin(x*3)+.24*rnd()+.24*Math.cos(x*1.6)
+ rect(x,y+h-h*r,.19,h*r,'#0d1928a3')
+ if(rnd()>.6)rect(x,y+h*.8,.14,h*.16,'#baddec77')
+ }
+ for(let i=0;i<180;i++){
+ const x=rnd()*11.9-6
+ rect(x,y+rnd()*h,.03+rnd()*.2,.016+rnd()*.05,'#e0f0ff2e')
+ }
+ }
+ rect(-8,.4,16,1.3,grad(.4,1.3,'#d1d1d1','#abaeb9'))
+ for(const x of [-7.8,5.6]){
+ rect(x,0,2.2,8.9,grad(0,9,'#bfc0cc','#969eb1','#dedde2'))
+ rect(x+.06,0,.09,8.9,'#e5efff99')
+ }
+ rect(-5.6,5,11.2,3.86,grad(5,3.86,'#061b33','#134d71','#5599b3'))
+ rect(-6.1,8.5,12.2,2.7,grad(8.5,2.7,'#61abc9','#215072','#132129','#39555b'))
+ reflection(8.5,2.7)
+ for(let i=-6;i<=6;i+=1.5){
+ rect(i,5,.036,6.2,'#172633')
+ rect(i+.036,5,.025,6.2,'#b6e9fd77')
+ }
+ rect(-6,6.78,12,.035,'#112334')
+ for(let i=0;i<2;i++){
+ g.beginPath();g.moveTo(-5.6+7*i,6.9);g.lineTo(-3.3+7*i,6.9);g.lineTo(-1.2+7*i,8.5);g.lineTo(-3.9+7*i,8.5)
+ g.closePath();g.fillStyle='#acdff745';g.fill()
+ }
+ for(const [s,y,h] of [['SEKHAMETSI PLACE',9.94,.64],['ON KINGSWAY',10.63,.54]]){
+ label(s,.04,y+.06,h,9.8,'#051523');label(s,0,y,h,9.8,'#f8dfaf')
+ }
+ rect(-6,11.2,12,3.8,'#101720')
+ rect(-4.8,11.45,9.6,3.27,grad(11.45,3.27,'#1a2631','#71818c','#c4d0c6','#475765'))
+ for(let x=-4.8;x<4.8;x+=.3){
+ rect(x,11.55,.3,3.18,'rgba(3,19,28,'+(.15+rnd()*.46)+')')
+ rect(x,12+rnd(),.3,rnd()*.9,'#15273044')
+ }
+ for(let x=-4.8;x<=4.81;x+=1.2)rect(x,11.45,.1,3.27,'#0e1621')
+ for(let y of [11.95,14.4])rect(-4.8,y,9.6,.09,'#121f28')
+ rect(-.42,11.24,.84,3.76,'#131b24')
+ for(let x of [-2.25,1.95])rect(x,12.9,.08,.76,'#e9dfc7')
+ rect(-6,14.62,12,.38,'#121822')
+ rect(-6,14.72,12,.04,'#ffffff70')
+ }
+ })
+}
+function sekhametsiView(g,site,M,project,night){
+ const P=(x,h,z)=>project(...ParisSites.local(site,x,z,M),h)
+ const planes=[]
+ // Rooftop sign and the exposed steel frame on the west end.
+ for(const x of [-26,13]){
+ const pts=[[x,13.2],[x+8,13.2],[x+8,16.9],[x,16.9]].map(([u,h])=>P(u,h,-2))
+ if(pts.some(p=>!p)||pts[1][0]<pts[0][0])continue
+ g.beginPath();for(const [u,v] of pts)g.lineTo(u,v)
+ if(x>0){g.closePath();g.fillStyle=night?'#192940':'#205f91';g.fill()}
+ g.strokeStyle='#252f43';g.lineWidth=1.3;g.stroke()
+ }
+ function plane(x,z,X,Z,u,v,lo,hi,side=false,dz=0){
+ const A=P(x,lo,z),B=P(X,lo,Z)
+ if(!A&&!B)return
+ const steps=A&&B&&Math.abs(A[2]-B[2])<.01&&!dz?1:Math.ceil(Math.hypot(X-x,Z-z)/.28)
+ for(let i=0;i<steps;i++){
+ const at=(j,h)=>P(x+(X-x)*j/steps,h,z+(Z-z)*j/steps+(h===hi?dz:0))
+ const a=at(i,lo),b=at(i+1,lo),c=at(i,hi),d=at(i+1,hi)
+ if(!a||!b||!c||!d||b[0]<=a[0]||b[0]<0||a[0]>g.canvas.width)continue
+ const left=(side?0:35)+u+(v-u)*i/steps
+ planes.push([a[2]+b[2],a,b,c,d,left,(v-u)/steps,lo,hi,side])
+ }
+ }
+ plane(-34.7,0,34.7,0,-34.7,34.7,0,13.4)
+ plane(34.7,0,34.33,-49.27,0,49.27,0,13.4,true)
+ plane(-34.74,-22.75,-34.7,0,15,38,0,13.4,true)
+ for(const x of [-7.8,5.6])plane(x,.35,x+2.2,.35,x,x+2.2,6.1,15)
+ plane(-5.6,.26,5.6,.26,-5.6,5.6,13,14.6)
+ plane(-6.1,2.5,6.1,2.5,-6.1,6.1,3.8,6.5)
+ plane(-6.1,2.5,6.1,2.5,-6.1,6.1,6.5,9.9,false,-2.25)
+ for(const [,a,b,c,d,left,width,lo,hi,side] of planes.sort((a,b)=>b[0]-a[0])){
+ const w=b[0]-a[0],h=(a[1]+b[1]-c[1]-d[1])*.5
+ if(h<=0)continue
+ g.save();g.transform(1,(d[1]-c[1])/w,(a[0]-c[0])/h,1,c[0],c[1])
+ g.drawImage(sekhametsiGlass(side,night),left*32,(15-hi)*32,width*32,(hi-lo)*32,0,0,Math.max(w,d[0]-c[0])+.65,h+.35)
+ g.restore()
+ }
+}
+
 const ParisSites=(()=>{
  const sites=[
  ...Object.values(GreaterMaseru).map(o=>o.site),
@@ -978,7 +1117,13 @@ const ParisSites=(()=>{
  }
  return faces
  }
- function draw(g,site,M,project,scale,depth){
+ function draw(g,site,M,project,scale,depth,night=false){
+ if(depth&&site.id==='sekhametsi'){
+ const a=project(...local(site,-30,0,M),1),b=project(...local(site,30,0,M),1)
+ const left=depth(...local(site,-1,0,M)),right=depth(...local(site,1,0,M))
+ const front=depth(...local(site,0,1,M))-depth(...local(site,0,0,M))
+ if((a&&b&&b[0]>a[0])||((!a||!b)&&(front<0||Math.abs(right-left)>1.5)))return sekhametsiView(g,site,M,project,night)
+ }
  const faces=site.mesh??=build(site.id),list=[]
  for(let i=0;i<faces.length;i++){
  let [color,points]=faces[i]

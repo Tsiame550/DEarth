@@ -673,12 +673,17 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(dx*sign,-dy*sign),M}}
  }
  }}
- for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='basotho-hat'?19:45)){
+ for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='sekhametsi'?5:site.id==='basotho-hat'?19:45)){
+ if(site.id==='sekhametsi'&&typeof location!=='undefined'&&location.hash==='#sekhametsi-corner'){
+ const [X,Y]=ParisSites.local(site,49,21,M)
+ const [u,v]=ParisSites.local(site,17,0,M)
+ camera={x:X,y:Y,a:Math.atan2(u-X,Y-v),M};aim=.11;continue
+ }
  const factor=site.clearance?1-(site.id==='standard-bank'?4:site.id==='parliament'?13:16)/Math.hypot(site.offset,site.d):1
  const [X,Y]=ParisSites.local(site,site.offset*factor,site.d*factor,M)
  const [tx,ty]=site.id==='limkokwing'?ParisSites.local(site,-15,-4,M):site.id==='limkokwing-mp'?ParisSites.local(site,13,24,M):site.id==='pioneer-mall'?ParisSites.local(site,30,-72,M):site.id==='maseru-mall'?ParisSites.local(site,-2.5,17,M):[site.x,site.y]
  camera={x:X,y:Y,a:Math.atan2(tx-X,Y-ty),M}
- aim=site.clearance?Math.min(.17,GreaterMaseru[site.id].n*.025+.018):site.id==='limkokwing'?.012:site.id==='limkokwing-mp'?.055:site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
+ aim=site.id==='sekhametsi'?.146:site.clearance?Math.min(.17,GreaterMaseru[site.id].n*.025+.018):site.id==='limkokwing'?.012:site.id==='limkokwing-mp'?.055:site.id==='maseru-mall'?.075:site.id==='louvre'?.04:site.id==='basotho-hat'?.12:site.id==='maseru-cathedral'?.14:site.id==='setsoto'?.015:.105
  }
  if(groups.stalls)for(const t of StreetMarkets.places){
  if(Math.hypot(x-t.x,y-t.y)*M>5)continue
@@ -1402,6 +1407,42 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
+ if(site.id==='sekhametsi'){
+ const place=(x,z)=>view(...ParisSites.local(site,x,z,M))
+  for(let z=0;z<15;z+=1.25){
+ const band=clip([place(-34,z),place(34,z),place(34,z+1.25),place(-34,z+1.25)])
+ poly(band.map(p=>pt(p)),night?'#3d414a':z<2?'#948f93':'#ddc6b5')
+ if(band.length>2){
+ g.strokeStyle='#806e6344';g.lineWidth=.7;g.stroke()
+ }
+ }
+ for(let i=-20;i<=20;i++){
+ const a=place(i*1.25,0),b=place(i*1.25,15)
+ if(Math.min(a[1],b[1])>.6)line(pt(a),pt(b),'#75554d33',.62)
+ }
+ for(let x=-30;x<=30;x+=3){
+ const p=place(x,12)
+ if(Math.abs(x)<2||p[1]<.6)continue
+ add(p,()=>{line(pt(p),pt(p,.92),'#b28938',Math.max(1,F*.1/p[1]));disc(...pt(p,.92),F*.055/p[1],'#fbe5a4')})
+ }
+ const totem=place(15,8)
+ if(totem[1]>1)add(totem,()=>{
+ const [x,y]=pt(totem),q=F/totem[1]
+ g.fillStyle='#444451';g.fillRect(x-q,y-.24*q,2*q,.24*q)
+ g.fillStyle=ParisArt.gradient(g,x,y,x,y-7*q,'#172544','#02679b')
+ g.fillRect(x-q,y-7*q,2*q,6.76*q)
+ disc(x,y-5.93*q,.58*q,'#153951');disc(x,y-5.93*q,.43*q,'#ad6242')
+ })
+ for(const x of [-2.4,2.4]){
+ const p=place(x,5.5)
+ add(p,()=>{line(pt(p),pt(p,10.4),'#8b939f',F*.09/p[1]);line(pt(p),pt(p,1.2),'#686976',F*.15/p[1]);disc(...pt(p,10.4),F*.065/p[1],'#d9dedb')})
+ }
+ if(!night)for(let i=0;i<7;i++){
+ const t=(time*1.16+i*9)%68,dir=t<34?1:-1
+ pedestrian(place((dir>0?t:68-t)-17,6.8+i%3),420+i,...normal({dx:dir*site.c,dz:dir*site.s}),1.16,i%2?'shop':'walk')
+ }
+ continue
+ }
  if(site.clearance){
  const R=Math.hypot(site.offset,site.d),ux=site.offset/R,uz=site.d/R
  const place=(along,across)=>view(...ParisSites.local(site,ux*(R-along)+uz*across,uz*(R-along)-ux*across,M))
@@ -1783,12 +1824,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
- const front=site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
+ const front=site.id==='sekhametsi'?[0,0]:site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
  const depth=site.clearance&&['qmmh','airport','nul','lesotho-high'].includes(site.id)?center[1]-Math.max(1,Math.hypot(site.offset,site.d)-51):front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
  queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
  return p[1]>.5?[...pt(p,h),p[1]]:null
- },1,(x,y)=>view(x,y)[1])])
+ },1,(x,y)=>view(x,y)[1],night)])
  }
  queue.sort((a,b)=>b[0]-a[0])
  // Walk front to back to exclude completely occluded wall spans.

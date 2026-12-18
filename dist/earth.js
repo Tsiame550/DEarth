@@ -173,10 +173,11 @@ input.oninput=()=>{if(input.value&&document.activeElement===input&&!searchPendin
  if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
  if(!name||maseruNames.some(a=>a[1]===name)&&!modeledNames.has(name))continue
  const campus=name.startsWith('Limkokwing')
- const match=campus?local.replace(/^luct/,'limkokwing').replace(/ campuses$/,'').replace(/ campus$/,'').replace('limkokwing university','limkokwing'):local
+ const company=name.startsWith('Sekhametsi')&&'sekhametsi investment consortium'.includes(local)
+ const match=company?'sekhametsi':campus?local.replace(/^luct/,'limkokwing').replace(/ campuses$/,'').replace(/ campus$/,'').replace('limkokwing university','limkokwing'):local
  if(local.length<3||!(campus?norm(name).replace(' university ·',''):norm(name)).includes(match)&&!norm(name).includes(local))continue
  const b=document.createElement('button');b.textContent=name+(name.includes('Roma')?'':' · Maseru')
- b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18)}
+ b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18);if(name.startsWith('Sekhametsi'))setEye(true)}
  list.append(b);found++
  }
  if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)&&!modeledNames.has(a[1])&&(typeof LesothoAreas==='undefined'||!LesothoAreas.some(p=>norm(p.name)===a[4]))).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){
@@ -432,7 +433,7 @@ if(typeof location!=='undefined'){
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit)if(location.hash==='#'+place.id)visitMarket(place)
  if(typeof StreetMarkets!=='undefined')for(const place of StreetMarkets.places)if(location.hash==='#'+place.id)visitMarket(place)
  if(/^#paris-\d+$/.test(location.hash)&&neighborhoods.length)openDistrict()
- if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+(site.id==='nul'?'':' · Maseru'):'Paris, France';enterMap(site.lon,site.lat,site.id==='maseru-mall'?16.6:site.id==='pioneer-mall'?17.35:18);setEye(true)}
+ if(typeof ParisSites!=='undefined')for(const site of ParisSites.sites)if(location.hash==='#'+site.id||site.id==='sekhametsi'&&location.hash==='#sekhametsi-corner'){choose(site.maseruName?maseru:paris,false);input.placeholder=site.maseruName?site.maseruName+(site.id==='nul'?'':' · Maseru'):'Paris, France';enterMap(site.lon,site.lat,site.id==='maseru-mall'?16.6:site.id==='pioneer-mall'?17.35:18);setEye(true)}
  if(location.hash==='#tower-walk'){enterMap(2.2945,48.85826,18);setEye(true)}
  if(location.hash==='#street'){enterMap(paris[2],paris[3],18.5);setEye(true)}
  if(location.hash==='#paris'){choose(paris,false);descend()}
