@@ -160,3 +160,21 @@ Plaza pennants use the Maseru Mall front photo listed above. Pioneer Mall, Centr
 Greater Maseru residential streets
 OpenStreetMap contributors via OpenFreeMap z14 supplied the building polygons, road lines, industrial land use, bus stop points and Puma points (9445/9591 at 1120,1227 and 9442/9589 at 3705,1641). The 3,176 additional driveways and fences are generated estimates, not property boundaries. Modelled fuel canopies and pumps, industrial façades on 92 large outlines inside industrial areas, gates, activities and minibus pickups are illustrative. No new street photographs were verified in this pass.
 Mapzen Terrarium elevation samples, approximately 33 m apart in Maseru, define the skyline. The viewer stops sampling a direction when coverage ends and requires adjacent positive slopes. Local streets still use a fitted plane. This does not reproduce individual embankments or guarantee a survey-accurate horizon.
+
+Lesotho roads and overlooks
+OpenStreetMap contributors via OpenFreeMap, zoom 14. The 784 detailed tiles cover selected corridors. The 16 drives from Maseru follow road geometry with joins of at most one grid unit along tile edges. They ignore restrictions, one-way rules and closures. Traffic, workers, animals and buildings are simulated. Use a navigation service for real journeys.
+Mapzen Terrarium zoom 12 terrain, sampled approximately every 33 metres and interpolated for five small interactive views. Land cover, water, roads and building outlines come from mapped features. Dam profiles, water levels, winter snow cover and the Ha Kome dwellings are artistic estimates. Terrain stops at the edge of available data.
+Satellite reference for locating and orienting landmarks was Esri World Imagery, https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
+Photographic references on Wikimedia Commons, used for visual study
+https://upload.wikimedia.org/wikipedia/commons/a/a0/AfriSki.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/47/Katse_Dam.jpg
+https://upload.wikimedia.org/wikipedia/commons/a/a1/Katse_Dam_satellite.jpg
+https://upload.wikimedia.org/wikipedia/commons/8/81/Kome_Cave_Dwellings_%28Ha_Kome%29_in_Lesotho_-_2382.jpg
+https://upload.wikimedia.org/wikipedia/commons/7/7f/Kome_Cave_Dwellings_%28Ha_Kome%29_in_Lesotho_-_2384-pano.jpg
+https://upload.wikimedia.org/wikipedia/commons/c/c0/Maputsoe_market%2C_2011.jpg
+https://upload.wikimedia.org/wikipedia/commons/c/c2/Mohaledam.jpg
+https://upload.wikimedia.org/wikipedia/commons/f/f2/Mohale_Dam_2008.jpg
+https://upload.wikimedia.org/wikipedia/commons/3/3e/Mokhotlong-Centre-and-Airport-2009.jpg
+https://upload.wikimedia.org/wikipedia/commons/0/09/Qacha%27s_Nek01.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/4e/Sani_Pass_heading_into_Lesotho.jpg
+https://upload.wikimedia.org/wikipedia/commons/6/67/685_Thaba_Bosiu.jpg

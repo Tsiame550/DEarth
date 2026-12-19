@@ -39,3 +39,18 @@ for name,point in [('roma',(27.72056,-29.45125)),('airport',(27.559,-29.455)),('
  assert math.dist(route[0],xy(*point))*.521<100, name
  routes[name]=route[::-1]
 json.dump(routes,open('dist/maseru/routes.json','w'))
+
+# Preserve the four legacy overviews. Fetch each drive independently.
+from pathlib import Path
+out=Path('dist/maseru/routes')
+out.mkdir(exist_ok=True)
+dest={'maputsoe': (27.897956, -28.88687), 'hlotse': (28.04322, -28.87099), 'butha-buthe': (28.25025, -28.76711), 'mafeteng': (27.23883, -29.82245), 'mohales-hoek': (27.47701, -30.15163), 'mokhotlong': (29.065568, -29.288495), 'qachas-nek': (28.683, -30.117), 'katse': (28.50611, -29.33694), 'thaba': (27.6713, -29.3503), 'kome': (27.86672, -29.24394), 'afriski': (28.72806, -28.82278), 'sani': (29.292722, -29.588139)}
+for name,point in dest.items():
+ v=nearest(point,dist)
+ assert math.dist(v,xy(*point))*.521<(500 if name=='thaba' else 100),name
+ path=[v]
+ while v!=start:v=prev[v];path.append(v)
+ routes[name]=path[::-1]
+for name,path in routes.items():
+ assert all(b in G[a] for a,b in zip(path,path[1:]))
+ (out/(name+'.json')).write_text(json.dumps(path,separators=(',',':')))

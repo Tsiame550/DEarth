@@ -65,7 +65,7 @@ function pose(lane,d,view){
 }
 // Vehicle coordinates are right, height, forward. Project every corner
 // using the road tangent and the position of the camera.
-function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",door=0,localTaxi=false){
+function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",door=0,localTaxi=false,signal=0){
  const body=kind==="taxi"?(localTaxi?"#e6e3d9":"#24232a"):['#e3e6e8','#45647b','#af4537','#b7b2aa','#394049'][seed%5]
  const glass='#263d4b',dark='#1d242b'
  const right=p[0]*dz-p[1]*dx,forward=p[0]*dx+p[1]*dz
@@ -145,6 +145,7 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",do
  face('#394048',[-.49,y,Z],[.49,y,Z],[.49,y+.054,Z],[-.49,y+.054,Z])
  }
  for(const a of [-.9,.52])face(Z>0?'#fff4c3':'#c23a29',[a,.51,Z],[a+.38,.51,Z],[a+.38,.8,Z],[a,.8,Z])
+ if(signal)face('#ffab14',[.68*signal,.7,Z],[.97*signal,.7,Z],[.97*signal,.84,Z],[.68*signal,.84,Z])
  return
  }
  if(kind==='bus'){
@@ -164,6 +165,7 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",do
  end(-1.19,1.19,.24,2.88,'#ecece6');end(-1.14,1.14,1,1.98,glass)
  end(-1.1,1.1,2.57,.37,dark);end(-.82,.56,2.7,.07,'#ffb045')
  for(let k of [-1,1])end(k*.75,k*1.09,.55,.19,Z>0?'#fffccd':'#d84e39')
+ if(signal)end(signal*.85,signal*1.12,.71,.13,'#ffaf12')
  return
  }
  face('#16172055',[-1,0,-2.1],[1,0,-2.1],[1.25,0,2.24],[-.9,0,2.24])
@@ -214,6 +216,7 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",do
  for(let s of [-1,1]){
  panel(s*.51,s*.85,.62,.79,front?(night&&kind!=='parked'?'#ffffa6':'#f6ffff'):braking?'#ff3025':'#bf171b')
  panel(s*.56,s*.84,.65,.69,front?'#e4e6e9':'#ff5942')
+ if(s===signal)panel(s*.71,s*.86,.64,.8,"#ffae14")
  panel(s*.59,s*.86,.02,.23,'#12151a')
  }
  panel(-.25,.25,.39,.52,'#f5f1de')
@@ -380,6 +383,10 @@ function position(route,car){
  const a=sample(car.d-.2).p,b=sample(car.d+.2).p
  const l=Math.hypot(b[0]-a[0],b[1]-a[1])
  if(l>0){t.dx=(b[0]-a[0])/l;t.dz=(b[1]-a[1])/l}
+ }
+ if(car.v>1&&car.d+10<length){
+ const next=sample(car.d+10),cross=t.dx*next.dz-t.dz*next.dx
+ if(Math.abs(cross)>.25)t.turn=Math.sign(cross)
  }
  return t
 }
@@ -740,10 +747,14 @@ function fallsVisible(groups,cam,p,w,F){
  if(!groups.lookouts||p[1]<=0||Math.abs(p[0])*F>p[1]*w/2+8*F)return false
  return groups.lookouts.some(([u,v])=>Math.hypot(cam.x-u,cam.y-v)*cam.M<14)
 }
-function start(){camera=null;aim=0}
+let lookOffset=0
+function follow(x,y,a,M){
+ camera={x:x-1.45*Math.cos(a)/M,y:y-1.45*Math.sin(a)/M,a:a+lookOffset,M}
+}
+function start(){camera=null;aim=0;lookOffset=0}
 function drag(dx,dy){
  if(!camera)return
- camera.a-=dx*.005
+ camera.a-=dx*.005;lookOffset-=dx*.005
  aim=Math.max(-.38,Math.min(.38,aim+dy*.002))
 }
 function move(meters){
@@ -850,6 +861,10 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  if(groups.highlandRoad){
  camera.a+=Math.PI
+ }
+ if(groups.kome){
+ const [u,v]=groups.kome
+ if(Math.hypot(x-u,y-v)*M<3){camera={x:u+2/M,y:v+14/M,a:-.14,M};aim=.08}
  }
  const lookout=overlook(groups,x,y,M)
  if(lookout){camera=lookout;aim=-.26;camera.a+=Math.atan(.18*w/Math.max(w*.68,Math.min(w*1.3,h*.74)))}
@@ -1039,6 +1054,51 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  walker(g,u,v,q,seed,time,(dx*p[1]-dz*p[0])/r,(dx*p[0]+dz*p[1])/r,r/p[1],speed,action)
  })
  }
+ if(groups.kome){
+ const [u,v]=groups.kome
+ const ground=(x,z)=>view(u+x/M,v+z/M)
+ const point=(x,y,z)=>pt(ground(x,z),y)
+ const face=(col,...verts)=>{
+ if(verts.every(([x,y,z])=>ground(x,z)[1]>.5))poly(verts.map(a=>point(...a)),col)
+ }
+ const rand=ParisArt.rng(2415)
+ add(ground(0,-2),()=>{
+ face('#392c26',[-14,0,-3],[14,0,-3],[14,8,-3],[-14,8,-3])
+ for(let i=-14;i<14;i++){
+ for(let j=0;j<6;j++){
+ const h=3.2+.35*Math.cos(i*.43)+j*.9+.17*Math.sin(i+j),z=3.2-j*.48
+ face(['#74553d','#765a43','#644933','#533e2e'][(j+(rand()*1.5|0))%4],[i,h,z],[i+1,h-.25*rand(),z],[i+1,h+1.4,z-.5],[i,h+1.3,z-.5])
+ if(!j)face(i%3?'#352820':'#43352c',[i,h,z],[i+1,h-.25,z],[i+1,3,-3],[i,3,-3])
+ }
+ }
+ })
+ for(let i=-2;i<=2;i++){
+ const x=i*3.55,z=-.22*i*i
+ add(ground(x,z),()=>{
+ for(let n=0;n<18;n++){
+ const shell=(j,y,r)=>[x+Math.cos(j*Math.PI/18)*r,y,z+Math.sin(j*Math.PI/18)*r]
+ const value=Math.round(126-29*Math.cos(n*.175)+5*Math.sin(n*2))
+ const clay='rgb('+value+','+(value-13)+','+(value-31)+')'
+ face(clay,shell(n,0,1.86),shell(n+1,0,1.86),shell(n+1,1.85,1.7),shell(n,1.85,1.7))
+ face(clay,shell(n,1.85,1.7),shell(n+1,1.85,1.7),shell(n+1,3.46,1.14),shell(n,3.46,1.14))
+ }
+ for(const r of [.76,.615]){
+ const points=[[x-r,0,z+1.88],[x+r,0,z+1.88]]
+ for(let j=0;j<=16;j++)points.push([x+r*Math.cos(j*Math.PI/16),.8+r*Math.sin(j*Math.PI/16),z+1.88])
+ face(r>.7?'#c7703e':'#211914',...points)
+ }
+ })
+ }
+ for(const side of [-1,1]){
+ add(ground(3*side,4),()=>{
+ for(let j=0;j<120;j++){
+ const x=(2.2+j*.057)*side
+ face(j%3?'#aa7547':'#815432',[x,0,4],[x+.07,0,4],[x+.07,.98+rand()*.14,4],[x,1,4])
+ }
+ for(const y of [.25,.77])face('#60422b',[2.2*side,y,4],[9*side,y,4],[9*side,y+.06,4],[2.2*side,y+.06,4])
+ })
+ }
+ }
  // Stream centerlines carry moving highlights independent of the camera.
  for(const f of groups.brook||[]){
  const a=f.rings[0]
@@ -1091,6 +1151,25 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const f of groups.herd||[]){
  const p=view(f.l,f.t)
  if(p[1]<2||p[1]>95)continue
+ if(f.farm){
+ if(!night){
+ // Shuttle a harvested crate along a short clear row.
+ const phase=(time+f.v)%20,dir=phase<10?1:-1
+ const offset=Math.max(-4,Math.min(4,(phase<10?phase:20-phase)-5))
+ const pos=view(f.l+offset/M,f.t),d=[dir*c,dir*s],walking=Math.abs(offset)<4
+ pedestrian(pos,401+f.v,...d,walking?1:0,walking?'walk':'shop')
+ const box=[pos[0]+d[0]*.34,pos[1]+d[1]*.34]
+ if(box[1]>1)add([box[0],box[1]-.06],()=>{
+ const [x,y]=pt(box,.89+(walking?.035*Math.sin(10*time):-.24)),r=F/box[1]
+ g.fillStyle='#694727';g.fillRect(x-r*.28,y-r*.14,r*.56,r*.28)
+ for(let i=0;i<5;i++)disc(x+r*(i*.1-.2),y-r*.14,.054*r,i%2?'#99a750':'#bbc75f')
+ g.fillStyle='#ae7541'
+ for(let i=-1;i<=1;i++)g.fillRect(x-r*.28,y+r*(i*.1-.034),r*.56,r*.07)
+ })
+ }
+ continue
+ }
+ if(!night)pedestrian(view(f.l-4/M,f.t-3/M),401+f.v,0,-1,0,'idle')
  for(let i=0;i<3;i++){
  const t=time*.53+f.v+i*5,dir=i===1?-1:1
  const pos=[p[0]+3*(i-1)+Math.sin(t*.23),p[1]+Math.sin(i*3+f.v)*2]
@@ -1107,6 +1186,17 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  oval(0,-.87,.77,.39,col)
  oval(-.08,-.69,.57,.15,'#23191127')
+ if(!wool&&i===0){
+ const head=1.32+.39*Math.sin(t*.42)
+ line([.44,-1],[.79,-head],col,.35)
+ line([.29,-1.13],[.69,-head-.09],'#35251c',.12)
+ line([.8,-head],[1.15,-head+.26],col,.23)
+ oval(1.15,-head+.26,.13,.1,'#34271e')
+ oval(.9,-head,.032,.03,'#171313')
+ oval(.76,-head-.16,.048,.12,col)
+ line([-.67,-1],[-.89+.1*Math.sin(t),-.13],'#32231b',.108)
+ g.restore();return
+ }
  const nod=.5+.5*Math.sin(t)
  line([.48,-.93],[.89,-.29-.65*nod],col,.31)
  oval(.96,-.26-.65*nod,.19,.24,wool?'#514335':col)
@@ -1864,7 +1954,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  for(const car of groups.life.cars){
  const p=view(...car.p)
- if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind,car.kind==='minibus'&&car.depart>time&&car.v<.15?Math.min(1,(car.depart-time)*2,(4+time-car.depart)*2):0,groups.maseru))
+ if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind,car.kind==='minibus'&&car.depart>time&&car.v<.15?Math.min(1,(car.depart-time)*2,(4+time-car.depart)*2):0,groups.maseru,car.turn&&Math.floor(time*2.4)%2?car.turn:0))
  }
  for(const light of groups.life.signals){
  const p=view(...light.p),[dx,dz]=normal(light),r=light.r
@@ -2192,5 +2282,5 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  if(rain){g.fillStyle='#1729423d';g.fillRect(0,0,w,h);g.strokeStyle='#fff8';for(let i=0;i<180;i++){const speed=.55+(i*7%23)/22,u=(i*i*13.75+time*50*speed)%w,v=(i*247.327+time*320*speed)%h;line([u,v],[u+2*speed,v+10*speed],'#eee7',.72)}}
 }
-return {start,drag,move,render,flow,indexRoads}
+return {start,drag,move,render,flow,indexRoads,follow}
 })()

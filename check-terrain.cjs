@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('node:zlib')
-const {ray,height,project}=eval(fs.readFileSync('dist/city.js','utf8').replace('return {render,inMaseru,prepare', 'return {ray:terrainRay,project,height:(grid,x,y)=>{dem=grid;return elevation(x,y)},render,inMaseru,prepare')+';LivingCity')
+const {ray,height,project}=eval(fs.readFileSync('dist/city.js','utf8').replace('return {render,inMaseru,prefetch', 'return {ray:terrainRay,project,height:(grid,x,y)=>{dem=grid;return elevation(x,y)},render,inMaseru,prefetch')+';LivingCity')
 const flat=[0,0,0]
 for(const sample of [()=>1500,d=>1500-d*.03,()=>null,d=>d<900?1500:d<1200?null:2500,d=>d===507?2500:1500]){
  assert.deepEqual(ray(sample,1500),flat)

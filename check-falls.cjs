@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),zlib=require('node:zlib')
 const source=fs.readFileSync('dist/eye.js','utf8')
-const {overlook,fallsVisible}=eval(source.replace('return {start,drag,move,render,flow,indexRoads}','return {overlook,fallsVisible}')+';Eye')
+const {overlook,fallsVisible}=eval(source.replace('return {start,drag,move,render,flow,indexRoads,follow}','return {overlook,fallsVisible}')+';Eye')
 const xy=(lon,lat)=>[((lon+180)/360*16384-9468)*4096,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-9617)*4096]
 const falls=xy(28.046566844,-29.876671503),lookouts=[xy(28.05107832,-29.87643428),xy(28.04925978,-29.87475042)]
 const groups={falls,lookouts},M=.518
@@ -32,7 +32,7 @@ for(const [k,width,a] of features){
 assert(nearest<40&&count>500)
 console.log(count,'nearby road samples including',nearest.toFixed(1),'m from the falls passed')
 // Use the actual frame code to check motion and lazy texture loading.
-const renderGorge=eval(source.replace('return {start,drag,move,render,flow,indexRoads}','return {gorge}')+';Eye.gorge')
+const renderGorge=eval(source.replace('return {start,drag,move,render,flow,indexRoads,follow}','return {gorge}')+';Eye.gorge')
 let loads=0
 global.Image=class{
  set src(url){

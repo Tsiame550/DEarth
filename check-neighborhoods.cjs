@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),zlib=require('node:zlib')
 const src=fs.readFileSync('dist/eye.js','utf8')
-const {through,indexRoads,plan,routine}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {through,indexRoads,plan,routine}')+';Eye')
+const {through,indexRoads,plan,routine}=eval(src.replace('return {start,drag,move,render,flow,indexRoads,follow}','return {through,indexRoads,plan,routine}')+';Eye')
 const points=require('./dist/neighborhoods.json'),lines=require('./dist/corridors.json')
 const districts=points.filter(p=>p[0]==='district')
 assert.deepEqual(districts.map(p=>parseInt(p[1])),Array.from({length:20},(_,i)=>i+1))
@@ -43,7 +43,7 @@ const activities=h=>Array.from({length:100},(_,i)=>routine(h,i,'street'))
 assert(activities(8).includes('commute')&&activities(12).includes('shop')&&activities(15).includes('work'))
 assert(activities(1).filter(a=>a==='home').length>75)
 console.log('20 districts, Arc loop, transit paths, bus dwell times and activity schedules passed')
-const {localVisits}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {localVisits}')+';Eye')
+const {localVisits}=eval(src.replace('return {start,drag,move,render,flow,indexRoads,follow}','return {localVisits}')+';Eye')
 const shop={type:'shop',l:52,t:8},road={v:6,l:0,t:0,b:0,r:100,rings:[[0,0,100,0]]}
 const visits=[]
 for(let time=0;time<96;time++)localVisits({poi:[shop],s:[road]},1,time,13,(p,x,y,id,v,action)=>visits.push({p,x,y,v,action}))

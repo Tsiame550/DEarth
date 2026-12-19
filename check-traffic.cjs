@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const src=fs.readFileSync('dist/eye.js','utf8')
-const {indexRoads,phase,plan,advance,flow,position}=eval(src.replace('return {start,drag,move,render,flow,indexRoads}','return {indexRoads,phase,plan,advance,flow,position}')+';Eye')
+const {indexRoads,phase,plan,advance,flow,position}=eval(src.replace('return {start,drag,move,render,flow,indexRoads,follow}','return {indexRoads,phase,plan,advance,flow,position}')+';Eye')
 const a={k:'s',v:8,rings:[[0,50,50,50,100,50]],l:0,t:50}
 const b={k:'s',v:8,rings:[[50,0,50,50,50,100]],l:50,t:0}
 indexRoads([a,b])

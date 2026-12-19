@@ -47,7 +47,7 @@ for(const q of ['Sekhametsi Place','Sekhametsi Investment Consortium']){
  input.value=q;input.oninput();options[0].onclick()
  assert(eyeMode);near(mx,27.486524284/360+.5);near(my,merc(-29.314659415))
 }
-input.value="routes";input.oninput();assert.equal(options.length,4)
+input.value="routes";input.oninput();assert.equal(options.length,16)
 for(const place of [...LesothoAreas,...MaseruTransit,...ParisSites.sites.filter(site=>GreaterMaseru[site.id])]){
  input.value=place.name||place.maseruName;input.oninput()
  assert(options.length,input.value)
@@ -83,7 +83,7 @@ for(const id of require('./lesotho-coverage.json')){
  yards++
  }
 }
-assert.equal(matched,437)
+assert.equal(matched,523)
 assert.equal(yards,11404)
 for(const i of [2361,2363])for(const j of [2398,2399])assert.equal(read('dem'+i+'_'+j).length,256*256*2)
 const air=new Set()
@@ -94,4 +94,4 @@ for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
  for(const [k,v] of features)if(k==='air')air.add(v)
 }
 assert.deepEqual(air,new Set(['apron','runway','taxiway']))
-console.log('Lesotho navigation, search, terrain, 232 tiles and',yards,'frontages passed')
+console.log('Lesotho navigation, search, terrain, 784 tiles and',yards,'frontages passed')
