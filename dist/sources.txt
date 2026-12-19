@@ -146,3 +146,9 @@ The two supplied street photographs informed the glazing, white portal, entrance
 
 Maletsunyane Falls overlook
 The supplied photograph informed the narrow notch, basalt wall colours, downstream bends and grassy slopes. The drop uses a nominal height of 192 m. The gorge is an artistic approximation projected from two mapped lookouts. Its texture is generated from noise and cross sections using build-gorge.cjs (Node and @napi-rs/canvas). The viewer animates the water, foam and spray separately. The reference photograph is not served by the site.
+
+Kingsway central blocks, Maseru
+See kingsway.html for model views and confidence by building. OpenStreetMap via OpenFreeMap, tile 14/9442/9588, provides footprints and place points. Google Maps satellite mode informed roof colours and parking. The Google Maps photo for Standard Lesotho Bank showed a low concrete frontage. The exact branch tenancy is uncertain.
+Street references on Wikimedia Commons (linked, no photograph textures)
+https://commons.wikimedia.org/wiki/File:Maseru_City_CBD.jpg
+https://commons.wikimedia.org/wiki/File:362_Kingsway.jpg

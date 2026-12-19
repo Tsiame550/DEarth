@@ -170,14 +170,14 @@ input.oninput=()=>{if(input.value&&document.activeElement===input&&!searchPendin
  }
  const local=q==='nul'?'national university':q==='maseru east'?q:q.replace(/^maseru /,'').replace(/ road$/,'')
  const modeledNames=new Set(typeof GreaterMaseru==='undefined'?[]:Object.values(GreaterMaseru).map(o=>o.site[7]))
- if(typeof ParisSites!=='undefined')for(const {maseruName:name,lon:lng,lat} of ParisSites.sites){
+ if(typeof ParisSites!=='undefined')for(const {id,maseruName:name,lon:lng,lat} of ParisSites.sites){
  if(!name||maseruNames.some(a=>a[1]===name)&&!modeledNames.has(name))continue
  const campus=name.startsWith('Limkokwing')
  const company=name.startsWith('Sekhametsi')&&'sekhametsi investment consortium'.includes(local)
  const match=company?'sekhametsi':campus?local.replace(/^luct/,'limkokwing').replace(/ campuses$/,'').replace(/ campus$/,'').replace('limkokwing university','limkokwing'):local
  if(local.length<3||!(campus?norm(name).replace(' university ·',''):norm(name)).includes(match)&&!norm(name).includes(local))continue
  const b=document.createElement('button');b.textContent=name+(name.includes('Roma')?'':' · Maseru')
- b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18);if(name.startsWith('Sekhametsi'))setEye(true)}
+ b.onclick=()=>{choose(maseru,false);input.placeholder=b.textContent;enterMap(lng,lat,18);if(name.startsWith('Sekhametsi')||typeof GreaterMaseru!=='undefined'&&GreaterMaseru[id]?.view)setEye(true)}
  list.append(b);found++
  }
  if(local.length>=3)for(const [type,name,x,y] of maseruNames.filter(a=>a[0]!=='district'&&a[4].includes(local)&&!modeledNames.has(a[1])&&(typeof LesothoAreas==='undefined'||!LesothoAreas.some(p=>norm(p.name)===a[4]))).sort((a,b)=>a[4].indexOf(local)-b[4].indexOf(local)||a[4].length-b[4].length).slice(0,3)){

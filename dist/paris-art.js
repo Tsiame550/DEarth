@@ -579,16 +579,19 @@ const GreaterMaseru={
 "parliament":{"site":["parliament",27.4925994,-29.3228377,0,-69,43,-15,"Parliament of Lesotho"],"keys":[[4943,3750],[4991,3801]],"rings":[[[-25.5,29.4],[37.0,16.4],[33.9,1.3],[18.2,4.4],[15.1,-10.2],[33.9,-14.3],[30.8,-28.9],[-40.1,-14.3],[-37.0,0.8],[-20.8,-2.9],[-17.7,12.8],[-28.6,14.8]],[[-0.5,56.0],[5.2,59.6],[12.0,60.7],[18.2,58.6],[24.0,54.4],[27.1,48.7],[28.1,41.9],[26.6,35.7],[22.4,30.0],[16.7,26.8],[9.9,25.8],[3.1,27.3],[-2.1,31.5],[-5.7,37.2],[-6.8,44.0],[-4.7,50.8]],[[-36.6,54.7],[-32.8,64.8],[-26.8,73.8],[-19.0,81.2],[-9.8,86.7],[0.5,90.0],[11.2,91.0],[21.9,89.5],[32.0,85.7],[40.9,79.7],[48.3,71.9],[33.2,60.5],[28.7,65.2],[23.3,68.8],[17.2,71.1],[10.7,72.0],[4.2,71.4],[-2.0,69.4],[-7.6,66.1],[-12.3,61.6],[-15.8,56.2],[-18.1,50.1]]],"n":4,"wall":"#e8e6da","roof":"#929897","clearance":48},
 "royal-palace":{"site":["royal-palace",27.4831674,-29.3110382,0,-60,51,-28,"Royal Palace of Lesotho"],"keys":[[3155,1113],[3276,1296],[3292,1396]],"rings":[[[-41.0,-30.1],[-22.3,11.6],[-7.2,18.3],[-8.2,25.6],[-1.4,26.1],[0.7,22.5],[5.9,23.5],[6.9,19.4],[28.3,23.5],[30.9,10.5],[40.8,-2.0],[33.5,-8.2],[-7.7,-16.1],[-13.4,-10.3],[-17.6,-10.3],[-29.6,-34.8]],[[22.0,65.2],[22.0,72.5],[17.3,72.0],[17.3,68.3],[9.0,68.3],[9.0,72.0],[-4.0,71.5],[-4.0,78.2],[-0.9,78.2],[-1.4,91.3],[-5.1,91.3],[-5.1,101.7],[17.9,102.2],[17.9,99.1],[21.5,99.1],[21.5,107.4],[30.9,107.4],[30.9,93.3],[18.4,92.8],[18.9,79.8],[31.4,80.3],[31.9,65.2]],[[30.4,117.3],[31.9,132.9],[15.2,134.0],[15.8,143.9],[47.0,141.8],[60.1,151.2],[54.8,157.4],[59.5,161.6],[65.3,155.9],[71.0,159.0],[66.3,165.2],[84.5,179.8],[102.3,157.4],[91.3,149.1],[96.5,142.3],[89.2,136.6],[82.5,143.9],[74.1,137.6],[70.5,141.8],[55.4,130.9],[56.9,127.7],[48.6,121.0],[42.3,128.8],[41.3,117.3]]],"n":2,"wall":"#e3c498","roof":"#a55040","clearance":48},
 "justice":{"site":["justice",27.4860108,-29.3207989,0,-81,41,-14,"Palace of Justice"],"keys":[[3827,3302]],"rings":[[[32.9,23.1],[31.9,-8.7],[27.7,-19.1],[21.5,-26.4],[13.7,-31.6],[4.3,-34.2],[-5.1,-34.2],[-14.5,-31.1],[-22.3,-25.3],[-28.0,-17.5],[-33.2,-1.4],[-32.7,24.7],[-18.6,24.2],[-18.6,28.9],[-8.7,28.3],[-8.7,32.0],[9.5,31.5],[9.5,28.9],[22.0,28.3],[23.6,23.6]]],"n":3,"wall":"#d7c2a5","roof":"#75665b","clearance":48},
-"library":{"site":["library",27.4850694,-29.3148336,0,62,29,-11,"Lesotho State Library"],"keys":[[3553,1940]],"rings":[[[-18.4,-22.0],[-26.7,8.2],[-12.1,12.4],[-12.7,15.5],[2.5,19.7],[3.0,16.5],[18.6,21.2],[26.9,-9.5]]],"n":2,"wall":"#c29069","roof":"#785149","clearance":45},
+"standard-bank":{"site":["standard-bank",27.4828389,-29.314484,0,-36,24,10,"Standard Lesotho Bank"],"keys":[[3135,1924]],"rings":[[[-19.54,8.6],[-16.41,-13.29],[19.54,-8.6],[16.93,13.29]]],"n":2,"wall":"#af9f86","roof":"#e2ded6","view":[10,-36,0,-10,0.1]},
+"kingsway-tower":{"site":["kingsway-tower",27.4831393,-29.3147974,0,-66,22,29,"Kingsway office tower"],"keys":[[3206,1944]],"rings":[[[-11.72,-15.89],[14.85,-12.76],[11.72,15.89],[-14.85,12.76]]],"n":10,"wall":"#d5b88e","roof":"#9c9485","view":[29,-66,0,0,0.21]},
+"book-centre":{"site":["book-centre",27.4839467,-29.3145425,0,-34,25,9,"Maseru Book Centre"],"keys":[[3342,1898]],"rings":[[[-19.28,-11.46],[-1.04,-8.86],[-1.56,-6.77],[21.88,-3.65],[19.8,12.5],[-21.88,6.77]]],"n":3,"wall":"#ca997a","roof":"#a49b8e","view":[9,-34,-10,-9,0.13]},
+"ministry-kingsway":{"site":["ministry-kingsway",27.4854702,-29.3142057,0,37,37,-9,"Ministry of Defence and National Security"],"keys":[[3636,1815]],"rings":[[[-14.07,-17.19],[-5.21,-14.07],[-6.77,-9.9],[4.69,-5.73],[6.25,-9.38],[16.67,-5.73],[15.11,-2.08],[33.87,5.21],[28.13,20.32],[10.42,13.55],[7.29,21.36],[-2.6,17.71],[0.0,9.9],[-13.03,5.21],[-13.55,7.82],[-26.05,3.13],[-20.84,-10.42],[-17.19,-8.86]]],"n":2,"wall":"#d8c6ac","roof":"#507360","view":[-9,37,3,8,0.105]},
+"library":{"site":["library",27.4850694,-29.3148336,0,-52,29,22,"Lesotho State Library"],"keys":[[3553,1940]],"rings":[[[-18.4,-22.0],[-26.7,8.2],[-12.1,12.4],[-12.7,15.5],[2.5,19.7],[3.0,16.5],[18.6,21.2],[26.9,-9.5]]],"n":4,"wall":"#d69983","roof":"#84bfa6","view":[22,-52,0,-8,0.155]},
 "central-bank":{"site":["central-bank",27.4891859,-29.3130187,0,-58,42,58,"Central Bank of Lesotho"],"keys":[[4323,1521]],"rings":[[[-17.0,-38.2],[-21.2,-36.6],[-38.4,16.0],[-34.7,20.7],[16.8,37.9],[21.5,36.4],[38.2,-16.3],[36.6,-19.9]]],"n":7,"wall":"#39717a","roof":"#b9b8af","clearance":48},
 "avani-lesotho":{"site":["avani-lesotho",27.4885061,-29.3184422,0,-87,70,0,"Avani Lesotho Hotel"],"keys":[[4332,2667]],"rings":[[[53.7,-45.2],[31.3,-44.7],[23.0,-38.9],[9.9,-41.0],[-5.7,-37.4],[-23.9,-16.0],[-47.9,-16.0],[-48.4,-7.2],[-50.0,-7.7],[-50.5,9.5],[-45.3,9.0],[-44.8,15.8],[-37.0,15.2],[-37.0,21.5],[-40.6,21.5],[-40.6,27.8],[-37.5,27.2],[-37.5,35.0],[-40.1,36.1],[-40.1,55.4],[-33.3,54.3],[-32.8,36.6],[-20.3,35.6],[-20.3,41.3],[-10.9,40.3],[-11.4,35.0],[-7.3,36.1],[12.5,55.9],[28.2,39.7],[7.3,18.4],[7.3,2.2],[10.5,1.2],[11.0,-3.5],[5.2,-4.0],[5.2,-7.2],[17.2,-18.1],[21.9,-13.4],[29.7,-19.7],[27.6,-15.0],[39.1,-0.9],[44.3,-6.1],[50.6,-4.0],[64.1,-16.0],[57.9,-24.3],[52.1,-19.1],[47.4,-23.8],[42.2,-23.8],[41.2,-29.0],[53.7,-29.0]]],"n":5,"wall":"#a68a70","roof":"#746158","clearance":48},
 "avani-maseru":{"site":["avani-maseru",27.4733789,-29.3168346,0,80,84,0,"Avani Maseru Hotel"],"keys":[[1310,2412]],"rings":[[[-51.6,1.0],[-28.1,26.6],[-25.0,24.5],[-13.6,38.5],[-2.6,29.7],[-0.0,31.8],[5.2,28.6],[78.1,29.7],[79.2,3.1],[13.5,1.5],[14.1,-7.3],[18.2,-11.5],[13.0,-16.7],[-0.5,-5.7],[-15.6,-27.1],[-18.3,-34.4],[-47.9,-63.6],[-59.9,-52.1],[-56.8,-43.3],[-47.4,-32.3],[-52.1,-28.2],[-37.5,-10.4]]],"n":4,"wall":"#e2d9cf","roof":"#7d847d","clearance":48},
 "lerotholi":{"site":["lerotholi",27.4842927,-29.3052152,0,50,25,18,"Lerotholi Polytechnic"],"keys":[[3396,-74],[3385,-238],[3506,-107],[3336,-171],[3417,-249]],"rings":[[[-24.7,0.0],[-23.2,9.9],[24.7,0.0],[23.2,-9.9]],[[-30.5,-85.4],[-41.9,-77.1],[-18.0,-36.5],[-3.9,-45.3],[10.2,-22.4],[14.8,-25.5],[10.7,-32.3],[11.7,-33.3],[-6.5,-63.0],[-11.7,-59.9],[-14.3,-64.1],[-16.4,-62.5]],[[32.6,-17.2],[33.1,-14.1],[27.9,-13.0],[28.9,-5.2],[72.2,-13.0],[70.6,-21.4],[40.4,-15.6],[39.9,-18.8]],[[-56.0,-50.5],[-49.2,-38.0],[-45.6,-40.1],[-38.8,-28.1],[-36.2,-30.2],[-28.9,-18.8],[-19.5,-24.5],[-26.3,-35.4],[-28.4,-34.4],[-35.7,-46.4],[-37.8,-45.3],[-44.5,-56.8]],[[-13.8,-91.2],[-4.4,-72.9],[1.3,-75.5],[3.4,-71.4],[7.0,-73.5],[-1.8,-90.1],[3.4,-92.7],[9.6,-80.8],[24.7,-88.6],[23.2,-93.8],[16.4,-92.2],[9.6,-104.2]]],"n":2,"wall":"#b97b5e","roof":"#727f83","clearance":48},
 "lce":{"site":["lce",27.5045251,-29.3235708,0,26,29,56,"Lesotho College of Education"],"keys":[[7162,3839],[7071,3806],[7161,3887],[7203,3573],[7163,3926]],"rings":[[[-27.7,-5.9],[-27.7,6.1],[28.1,5.6],[28.1,-5.9]],[[-75.1,-23.1],[-74.6,-3.3],[-49.0,-3.3],[-49.0,-1.2],[-33.9,-1.2],[-33.9,-26.2],[-49.5,-25.7],[-49.5,-23.6]],[[-28.2,19.1],[-28.7,31.1],[14.0,31.6],[14.0,19.7]],[[-6.3,-144.4],[-5.8,-113.2],[-2.7,-113.2],[-2.7,-117.4],[2.6,-117.4],[2.6,-127.3],[11.4,-127.8],[11.4,-145.0]],[[-27.1,39.5],[-26.6,48.8],[20.3,48.3],[20.3,38.9]]],"n":2,"wall":"#d3ab87","roof":"#8c5045","clearance":48},
 "sefika":{"site":["sefika",27.493737,-29.3137748,0,0,112,-54,"Sefika Shopping Centre"],"keys":[[5204,1946]],"rings":[[[-0.0,99.1],[28.1,105.3],[30.7,92.8],[38.5,94.4],[49.5,44.3],[43.2,42.8],[49.5,14.1],[34.9,11.0],[37.0,-0.5],[45.3,1.1],[46.9,-6.2],[59.9,-3.1],[64.1,-21.8],[59.4,-22.9],[62.0,-33.8],[-89.6,-66.6],[-96.9,-32.2],[-37.0,-19.2],[-37.5,-16.1],[-6.8,-9.3],[-8.4,-3.1],[-3.1,4.8],[-6.3,6.8],[-2.1,13.6],[1.0,11.5],[4.7,16.7],[17.7,19.9]]],"n":1,"wall":"#e2d7ba","roof":"#928f83","clearance":48},
-"postbank":{"site":["postbank",27.4841157,-29.3141168,0,56,26,15,"Lesotho PostBank"],"keys":[[3365,1808]],"rings":[[[-23.7,-10.9],[-25.3,7.3],[23.7,10.9],[25.3,-7.3]]],"n":3,"wall":"#daccac","roof":"#91624a","clearance":48},
-"standard-bank":{"site":["standard-bank",27.4831393,-29.3147974,0,59,20,-21,"Standard Lesotho Bank"],"keys":[[3206,1944]],"rings":[[[-11.7,-15.9],[-14.8,12.8],[11.7,15.9],[14.8,-12.8]]],"n":10,"wall":"#bfb9ac","roof":"#69717a","clearance":48},
-"nedbank":{"site":["nedbank",27.4844952,-29.3145721,0,-12,22,68,"Nedbank"],"keys":[[3445,1942,3451,1901]],"rings":[[[-18.9,8.2],[15.0,13.4],[17.6,-3.3],[20.2,-2.8],[21.2,-7.5],[-15.8,-13.2]]],"n":3,"wall":"#d3d5c9","roof":"#708276","clearance":48}
+"postbank":{"site":["postbank",27.4841157,-29.3141168,0,36,26,-7,"Lesotho PostBank"],"keys":[[3365,1808]],"rings":[[[-23.7,-10.9],[-25.3,7.3],[23.7,10.9],[25.3,-7.3]]],"n":2,"wall":"#d8cfbd","roof":"#e9e6dc","view":[-7,36,0,8,0.111]},
+"nedbank":{"site":["nedbank",27.4844952,-29.3145721,0,-31,22,12,"Nedbank"],"keys":[[3445,1942,3451,1901]],"rings":[[[-18.9,8.2],[15.0,13.4],[17.6,-3.3],[20.2,-2.8],[21.2,-7.5],[-15.8,-13.2]]],"n":3,"wall":"#d3d5c9","roof":"#9a8882","view":[12,-31,0,-8,0.14]},
 }
 // Coordinates in metres east and south of each mapped centre. Tile keys
 // suppress only the footprints replaced by the detailed models.
@@ -597,8 +600,9 @@ function maseruLandmark(site,spec){
  const palace=id==='royal-palace',parliament=id==='parliament'
  const pitch=palace||id==='lce'||id==='lerotholi'
  for(const [part,ring] of spec.rings.entries()){
+ const bank=id==='standard-bank',library=id==='library',tower=id==='kingsway-tower',book=id==='book-centre',ministry=id==='ministry-kingsway'
  const floors=part?(parliament&&part===1?3:Math.min(2,spec.n)):spec.n
- const level=id==='qmmh'?4.8:shop?5:parliament?4.2:3.55,h=floors*level
+ const level=bank?4.7:id==='qmmh'?4.8:shop?5:parliament?4.2:3.55,h=floors*level
  const roof=parliament&&part===2?'#a4483c':spec.roof
  const bounds=ring.reduce(([l,r,t,b],[x,z])=>[Math.min(l,x),Math.max(r,x),Math.min(t,z),Math.max(b,z)],[Infinity,-Infinity,Infinity,-Infinity])
  const [l,r,t,b]=bounds
@@ -606,12 +610,69 @@ function maseruLandmark(site,spec){
  for(let i=0;i<ring.length;i++){
  const [x,z]=ring[i],[u,v]=ring[(i+1)%ring.length],L=Math.hypot(u-x,v-z),dx=(u-x)/L,dz=(v-z)/L
  const P=(a,y,d=0)=>[x+dx*a+sign*dz*d,y,z+dz*a-sign*dx*d]
- const count=Math.max(1,Math.round(L/(id==='qmmh'?5.5:shop?7:hotel?4.5:3.6))),w=L/count
+ const count=Math.max(1,Math.round(L/(bank?6:tower?4.6:id==='qmmh'?5.5:shop?7:hotel?4.5:3.6))),w=L/count
  const front=parliament&&!part&&L>68
  for(let j=0;j<count;j++){
  const a=j*w,e=a+w,mid=(j+.5)/count
  const wall=(col,A,B,y,Y,d=0)=>faces.push([col,[P(A,y,d),P(B,y,d),P(B,Y,d),P(A,Y,d)]])
  const material=glass&&(j===0||j===count-1)?'#a59d90':spec.wall
+ if(spec.view){
+ // Local wall coordinates keep the glazing and fascia parallel to each mapped edge.
+ const north=sign*dx>.8,street=(id==='postbank'||ministry)?sign*dx<-.8:north
+ const entrance=street&&L>14&&j===Math.floor(count/2)
+ wall(material,a,e,0,h)
+ wall('#605a53',a,e,0,.34,.02)
+ if(w<1)continue
+ for(let k=0;k<floors;k++){
+ const y=k*level,retail=!k&&street&&!library&&!ministry
+ const gap=bank?.62:tower?.12:library?((j%4===1||j%4===2)?.43:w*.42):ministry?.56:.19
+ const lo=y+((!k&&entrance)||retail?.12:bank?.77:1.05),hi=y+level-(bank?.95:.69)
+ const A=a+gap,B=e-gap
+ wall('#212730',A,B,lo,hi,.05)
+ wall(bank?'#30353b':tower?'#333641':retail?'#31434a':'#526572',A+.1,B-.1,lo+.15,hi-.14,.09)
+ wall('#121c2866',A,B,hi-.4,hi,.11)
+ wall('#d6ece32b',A,B,lo+.21,lo+.58,.12)
+ for(let m=1;m<(bank||tower?4:2);m++){
+ const x=A+(B-A)*m/(bank||tower?4:2)
+ wall('#978e81',x-.035,x+.035,lo,hi,.15)
+ }
+ if(library){
+ for(const dy of [.12,.5,.87,2.94])wall('#f3e6ce',a,e,y+dy,y+dy+.19,.17)
+ if(j%4===0)wall('#ecdfc8',a,a+.45,y,y+level,.21)
+ }
+ if(tower)wall('#b7936a',a,a+.18,y,y+level,.19)
+ }
+ if(bank){
+ for(const x of [a+.06,a+w-.56]){
+ wall('#746958',x,x+.5,0,h-1,.52)
+ wall('#cfbd9f',x,x+.36,0,h-1,.6)
+ }
+ wall('#655848',a,e,h-1.32,h-1,.55)
+ wall('#c1b294',a,e,h-1,h,.65)
+ wall('#605952',a,e,h-.16,h+.1,.68)
+ }
+ if(entrance){
+ wall('#151e28',a+.46,e-.46,0,3.1,.2)
+ for(let m of [-1,1]){
+ const x=a+w/2+m*.49
+ wall('#536772',x-.44,x+.44,.12,2.65,.22)
+ wall('#dbdbca',x-.035,x+.035,.94,1.57,.26)
+ }
+ }
+ if(street&&!bank&&!tower&&!library&&!ministry){
+ wall(book?(i===0?'#9d4d38':'#376b78'):id==='postbank'?'#233d67':'#126044',a,e,3,3.95,.49)
+ faces.push(['#514f49',[P(a,3),P(e,3),P(e,3,1.64),P(a,3,1.64)]])
+ wall('#ede1cc',a,e,2.88,3.08,1.64)
+ }
+ if(street&&!j&&L>14&&!ministry&&!tower&&(!book||!i)){
+ const y=bank?h-1.04:library?3.4:3.07
+ const A=L*(sign>0?.76:.24),B=L-A
+ wall(bank?'#184888':library?'#61473e':book?'#924534':id==='postbank'?'#243e65':'#136041',A,B,y,y+.88,.79)
+ ;(site.labels??=[]).push([P(A,y+.12,.83),P(B,y+.12,.83),P(A,y+.75,.83),site.maseruName])
+ }
+ wall(library?'#f4ebd7':'#928e85',a,e,h-.25,h+.07,.24)
+ continue
+ }
  if(front&&mid>.18&&mid<.82){
  const H=h+6
  wall('#deddd3',a,e,h,H)
@@ -661,6 +722,22 @@ function maseruLandmark(site,spec){
  const apex=parliament&&part===1?[10,h+7,43]:[(l+r)/2,h+3,(t+b)/2]
  const tri=[i%2?roof:'#00000016',[P(0,h),P(L,h),apex]]
  if(part!==2||!parliament){faces.push([roof,tri[1]],tri);tops.push([roof,tri[1]],tri)}
+ }
+ }
+ if(library||ministry){
+ // Split the roof into hips along the long axis of the block.
+ const angle=library?.27:.36,c=Math.cos(angle),s=Math.sin(angle)
+ const V=(x,z,y=h)=>[c*x-s*z,y,s*x+c*z]
+ const sections=library?[[-23.6,-2,-16,15,8],[-2,23.6,-16,15,9.5]]:[[-23,27,-8,7,3.5],[-21,-10,4,13,3],[3,14,4,16,3.4]]
+ for(const [a,b,t,u,rise] of sections){
+ const corners=[V(a,t),V(b,t),V(b,u),V(a,u)],mid=(a+b)/2,d=Math.max(0,(b-a-u+t)/2)
+ for(let i=0;i<4;i++){
+ const peak=x=>V(mid+x,library?-5:(t+u)/2,h+rise)
+ const pts=[corners[i],corners[(i+1)%4],peak(i<2?d:-d)]
+ if(d&&i%2===0)pts.push(peak(i?d:-d))
+ const face=[i===0?roof:i===1?library?'#558b7b':'#365646':i===2?library?'#739d85':'#49624e':library?'#9ccdb1':'#67816b',pts]
+ faces.push(face);tops.push(face)
+ }
  }
  }
  tops.unshift([roof,ring.map(([x,z])=>[x,h,z])])
@@ -1152,6 +1229,16 @@ const ParisSites=(()=>{
  g.beginPath();for(let [u,v] of pts)g.lineTo(u,v)
  g.closePath();g.fillStyle=color;g.fill()
  g.strokeStyle=site.id==='louvre'?'#2e505c':'#64564235';g.lineWidth=scale*(site.id==='louvre'?.72:.48);g.stroke()
+ }
+ if(depth&&site.labels)for(const [a,b,c,text] of site.labels){
+ const [A,B,C]=[a,b,c].map(([x,y,z])=>project(...local(site,x,z,M),y))
+ if(!A||!B||!C||B[0]-A[0]<24)continue
+ g.save()
+ g.transform((B[0]-A[0])/240,(B[1]-A[1])/240,0,(A[1]-C[1])/16,A[0],A[1])
+ g.fillStyle=({'standard-bank':'#174588',library:'#61473e','book-centre':'#924534',postbank:'#243e65',nedbank:'#136041'})[site.id]
+ g.fillRect(0,-21,240,24)
+ g.font='bold 18px sans-serif';g.textAlign='center';g.fillStyle='#fffefa'
+ g.fillText(text,120,-2,230);g.restore()
  }
  if(depth&&site.lettering)for(const [l,r,b,t,z,text,color] of site.lettering){
  const A=project(...local(site,l,z,M),b),B=project(...local(site,r,z,M),b),C=project(...local(site,l,z,M),t)

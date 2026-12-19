@@ -755,7 +755,16 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(dx*sign,-dy*sign),M}}
  }
  }}
- for(let site of groups.sites)if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='sekhametsi'?5:site.id==='basotho-hat'?19:45)){
+ for(let site of [...groups.sites].sort((a,b)=>Math.hypot(x-b.x,y-b.y)-Math.hypot(x-a.x,y-a.y)))if(Math.hypot(x-site.x,y-site.y)*M<(site.id==='sekhametsi'?5:site.id==='basotho-hat'?19:45)){
+ const focus=GreaterMaseru[site.id]?.view
+ if(focus){
+ const [cx,cy,tx,ty,pitch]=focus
+ const [X,Y]=ParisSites.local(site,cx,cy,M)
+ const [u,v]=ParisSites.local(site,tx,ty,M)
+ camera={x:X,y:Y,a:Math.atan2(u-X,Y-v),M}
+ aim=pitch
+ continue
+ }
  if(site.id==='sekhametsi'&&typeof location!=='undefined'&&location.hash==='#sekhametsi-corner'){
  const [X,Y]=ParisSites.local(site,49,21,M)
  const [u,v]=ParisSites.local(site,17,0,M)
@@ -954,7 +963,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  g.restore()
  }
  }
- if(!night&&!rain)for(const site of groups.sites)if(site.clearance){
+ if(!night&&!rain)for(const site of groups.sites)if(site.clearance||GreaterMaseru[site.id]?.view){
  const spec=GreaterMaseru[site.id]
  for(const [i,ring] of spec.rings.entries()){
  const h=(i?2:spec.n)*3.55
@@ -1141,7 +1150,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  }
  }
- if(f.left&&f.k==='s'&&f.v>=6&&!f.circle){
+ const east=a[i]-(9442-8295)*4096,south=a[i+1]-(9588-5635)*4096
+ const kingsway=f.left&&east>=3098&&east<=4096&&Math.abs(south-1835-(east-3191)*.19)<65&&Math.abs(a[i]-a[i-2])>Math.abs(a[i+1]-a[i-1])
+ if(f.left&&f.k==='s'&&f.v>=6&&!f.circle&&!kingsway){
  let previous
  for(let j=(38-base%38)%38;j<len;j+=38){
  const p=side(mix(A,B,j/len),r+1.5)
@@ -1225,6 +1236,23 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const glow=g.createRadialGradient(0,-4.9,0,0,-4.9,1.8)
  glow.addColorStop(0,'#ffd887cb');glow.addColorStop(1,'#ffd88700')
  g.fillStyle=glow;g.fillRect(-1.8,-6.7,3.6,3.6)
+ }
+ if(kingsway){
+ g.restore()
+ const p=post,tip=pt(p,7.4)
+ const R=(d,h)=>pt(side(p,-sign*d),h)
+ line(pt(p),tip,'#555c60',Math.max(1,.135*q))
+ line(pt(p),R(0,.7),'#393e41',.23*q)
+ let prev=tip
+ for(let n=1;n<=8;n++){
+ const theta=n*Math.PI/16,next=R(1.72*(1-Math.cos(theta)),7.4+1.52*Math.sin(theta))
+ line(prev,next,'#65686a',Math.max(1,.11*q))
+ prev=next
+ }
+ line(prev,R(3,9.06),'#676a70',Math.max(1,.105*q))
+ line(R(2.56,9),R(3.42,9.08),'#414850',Math.max(1,.24*q))
+ line(R(2.64,8.94),R(3.4,9.02),night?'#fff1ac':'#c5c8c4',Math.max(1,.12*q))
+ return
  }
  if(groups.maseru){
  g.fillStyle='#52585b';g.fillRect(-.06,-6.9,.12,6.9)
@@ -1410,6 +1438,54 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }])
  }
  for(const site of groups.sites){
+ // Forecourts follow each street wall. Distances are estimates in metres.
+ const apron={
+ 'standard-bank':[.13,-11.1,-1,17,12],
+ 'library':[.27,-16,-1,21,17],
+ 'book-centre':[.14,-10,-1,19,5],
+ 'postbank':[.074,9.3,1,23,4.8],
+ 'ministry-kingsway':[.36,15,1,19,3.5],
+ 'nedbank':[.15,-10,-1,16,4]
+ }[site.id]
+ if(apron&&Math.hypot(site.x-camera.x,site.y-camera.y)*M<119){
+ const [angle,start,dir,width,D]=apron,C=Math.cos(angle),S=Math.sin(angle)
+ const place=(x,d)=>view(...ParisSites.local(site,C*x-S*(start+dir*d),S*x+C*(start+dir*d),M))
+ const patch=(x,u,d,v,color)=>{
+ const pts=clip([place(x,d),place(u,d),place(u,v),place(x,v)])
+ if(pts.length>2)poly(pts.map(p=>pt(p)),color)
+ }
+ const lawn=site.id==='library',parking=site.id==='standard-bank'||site.id==='postbank'
+ patch(-width,width,0,D,night?'#494544':'#c6b8a5')
+ for(let x=-width;x<width;x+=2)patch(x,x+.035,0,D,'#64595666')
+ if(lawn)for(const side of [-1,1]){
+ patch(side*2,side*20,2,15,night?'#303a28':'#838c4c')
+ patch(side*2,side*20,14.6,15,'#465629')
+ }
+ if(parking){
+ const d=site.id==='postbank'?D+1:D-3
+ patch(-width,width,d-2.7,d+2.7,night?'#36393c':'#88847e')
+ for(let i=-4;i<=4;i++){
+ const x=i*3.55
+ const pts=clip([place(x-1,d-2.45),place(x+1,d+2.45),place(x+1.1,d+2.45),place(x-.9,d-2.45)])
+ if(pts.length>2)poly(pts.map(p=>pt(p)),'#ede6d6')
+ if(i===0||i===-1||i===2||i===4)continue
+ const p=place(x+1.8,d)
+ if(p[1]<3)continue
+ const [dx,dz]=normal({dx:dir*S-.38*C,dz:-dir*C-.38*S})
+ add(p,()=>vehicle(g,pt,poly,p,dx/1.07,dz/1.07,61+i,0,night,false,'parked'))
+ }
+ }
+ if(!night)for(let j=0;j<5;j++){
+ const t=(time*1.15+j*9)%(width*4),sign=t<2*width?1:-1
+ pedestrian(place(sign>0?t-width:3*width-t,1.2+j%2*.66),230+j,...normal({dx:C*sign,dz:S*sign}),1.15,'walk')
+ }
+ if(lawn||parking||site.id==='ministry-kingsway')for(const x of [-width+1,width-1,...(lawn?[9,-8]:[])]){
+ const p=place(x,lawn?10:3)
+ if(p[1]<1)continue
+ const [u,v]=pt(p),q=(lawn?5.6:7.4)*F/p[1]
+ add(p,()=>{g.drawImage(ParisArt.crown(Math.abs(x)%6,false,night),u-q*.39,v-q,q*.78,q)})
+ }
+ }
  if(site.id==='sekhametsi'){
  const place=(x,z)=>view(...ParisSites.local(site,x,z,M))
   for(let z=0;z<15;z+=1.25){
@@ -1827,7 +1903,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
- const front=site.id==='sekhametsi'?[0,0]:site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null
+ const front=GreaterMaseru[site.id]?.view?.slice(2,4)??(site.id==='sekhametsi'?[0,0]:site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null)
  const depth=site.clearance&&['qmmh','airport','nul','lesotho-high'].includes(site.id)?center[1]-Math.max(1,Math.hypot(site.offset,site.d)-51):front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
  queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
