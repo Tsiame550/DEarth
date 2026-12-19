@@ -65,8 +65,8 @@ function pose(lane,d,view){
 }
 // Vehicle coordinates are right, height, forward. Project every corner
 // using the road tangent and the position of the camera.
-function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car"){
- const body=kind==="taxi"?"#24232a":['#e3e6e8','#45647b','#af4537','#b7b2aa','#394049'][seed%5]
+function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car",door=0,localTaxi=false){
+ const body=kind==="taxi"?(localTaxi?"#e6e3d9":"#24232a"):['#e3e6e8','#45647b','#af4537','#b7b2aa','#394049'][seed%5]
  const glass='#263d4b',dark='#1d242b'
  const right=p[0]*dz-p[1]*dx,forward=p[0]*dx+p[1]*dz
  const P=(x,y,z)=>pt([p[0]+x*dz+z*dx,p[1]-x*dx+z*dz],y)
@@ -124,12 +124,26 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car"){
  strip(-2.5,2.5,.28,2.29,'#edece4')
  strip(-2.5,2.5,.86,1.02,'#e5ad22')
  for(let i=0;i<4;i++)strip(-2.4+i*1.22,-1.28+i*1.22,1.13,2.1,glass)
+ if(X<0&&door>0){
+ strip(.91-1.22*door,.91,.32,2.16,'#141c23')
+ strip(.91-1.22*door,.91,.32,.41,'#af9c73')
+ strip(-.31-1.22*door,.91-1.22*door,.32,2.17,'#eeeae1')
+ strip(-.31-1.22*door,.91-1.22*door,.86,1.02,'#e5ad22')
+ strip(-.25-1.22*door,.85-1.22*door,1.13,2.09,glass)
+ strip(.56-1.22*door,.76-1.22*door,1.04,1.1,dark)
+ }
  for(const z of [-1.57,1.6])for(const r of [.39,.21]){
  const wheel=Array.from({length:16},(_,i)=>P(X,.4+r*Math.sin(i*Math.PI/8),z+r*Math.cos(i*Math.PI/8)))
  poly(wheel,r>.3?dark:'#939b9a')
  }
  face('#e3e3df',[-1,.27,Z],[1,.27,Z],[1,2.29,Z],[-1,2.29,Z])
  face(glass,[-.93,1.08,Z],[.93,1.08,Z],[.93,2.1,Z],[-.93,2.1,Z])
+ face('#31363a',[-1,.26,Z],[1,.26,Z],[1,.43,Z],[-1,.43,Z])
+ face('#c4a14e',[-.29,.48,Z],[.29,.48,Z],[.29,.61,Z],[-.29,.61,Z])
+ if(Z>0)for(let i=0;i<4;i++){
+ const y=.69+i*.077
+ face('#394048',[-.49,y,Z],[.49,y,Z],[.49,y+.054,Z],[-.49,y+.054,Z])
+ }
  for(const a of [-.9,.52])face(Z>0?'#fff4c3':'#c23a29',[a,.51,Z],[a+.38,.51,Z],[a+.38,.8,Z],[a,.8,Z])
  return
  }
@@ -185,6 +199,10 @@ function vehicle(g,pt,poly,p,dx,dz,seed,travel,night,braking=false,kind="car"){
  face('#ffffff40',[-.9,1.41,-.99],[.9,1.41,-.99],[.9,1.41,.31],[-.9,1.41,.31])
  face(body,[-.9,1.413,-.99],[.9,1.413,-.99],[.9,1.413,.31],[-.9,1.413,.31])
  if(kind==='taxi'){
+ if(localTaxi){
+ const x=right<0?.91:-.91
+ face('#e5b22b',[x,.68,-1.78],[x,.68,1.72],[x,.82,1.72],[x,.82,-1.78])
+ }
  face('#edfff4',[-.35,1.41,0],[.35,1.41,0],[.31,1.62,0],[-.31,1.62,0])
  face('#35b687',[-.29,1.45,0],[.29,1.45,0],[.29,1.55,0],[-.29,1.55,0])
  }
@@ -807,7 +825,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  for(const f of groups.poi)if(f.transit&&Math.hypot(x-f.l,y-f.t)*M<4){
  const bridge=f.transit==='maseru-bridge'
- camera={x:f.l+(bridge?31:2)/M,y:f.t+(bridge?26:9)/M,a:bridge?-.938:-.22,M}
+ camera=bridge?{x:f.l+31/M,y:f.t+26/M,a:-.938,M}:{x:f.l+4.8/M,y:f.t+.55/M,a:-1.03,M}
  aim=.015
  }
  if(groups.highlandRoad){
@@ -881,7 +899,14 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(rural){
  g.fillStyle=night?'#293031':'#a19b65';g.fillRect(0,H,w,h-H)
  }
- if(groups.ridges)groups.ridges(g,camera,F,H,w,night)
+ if(groups.ridges)groups.ridges(g,camera,F,H,w,night,warm,rain)
+ if(groups.maseru&&dark>.18&&!rain){
+ const skySeed=ParisArt.rng(145)
+ for(let n=0;n<95;n++){
+ const u=((skySeed()*w-camera.a*F)%w+w)%w,v=skySeed()*H*.63
+ disc(u,v,.38+skySeed()*.64,'rgba(255,250,234,'+(dark*.69)+')')
+ }
+ }
  const drop=groups.falls&&view(...groups.falls)
  const focal=Math.max(w*.68,Math.min(w*1.3,h*.74))
  if(drop&&fallsVisible(groups,camera,drop,w,focal)){
@@ -1291,6 +1316,15 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const phase=(time+seed*1.7)%12
  const approach=phase<3?3-phase:phase>9?phase-9:0
  const facing=phase>9?1:-1
+ if(phase>6&&phase<11.9){
+ const bag=pos(.81,1.43+approach*.36)
+ add(bag,()=>{
+ const [u,v]=pt(bag,.77+.045*Math.sin(phase*8)),r=F/bag[1]
+ line([u-r*.08,v],[u,v-.13*r],'#835827',.024*r)
+ line([u+r*.08,v],[u,v-.13*r],'#835827',.024*r)
+ g.fillStyle='#d2a254';g.fillRect(u-r*.12,v,.24*r,.25*r)
+ })
+ }
  pedestrian(pos(.54,1.43+approach*.36),410+seed,nx*facing,nz*facing,approach?.36:0,phase>=6?'shop':approach?'walk':'chat')
  if(phase>=4&&phase<=6){
  const t=(phase-4)/2,point=pos(-.22+.68*t,.12+t)
@@ -1372,13 +1406,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const metro=f.type==='metro',bus=f.type==='bus'
  if(!metro&&!bus)continue
  const p=view(f.l,f.t)
- if(f.transit&&p[1]>4&&p[1]<65){
+ if(f.transit&&f.transit!=='maseru-bridge'&&p[1]>4&&p[1]<65){
  // Ease into a bay, hold while passengers walk up, then leave.
  const clock=time%28
  const ease=t=>t*t*(3-2*t)
  const travel=clock<6?-11*(1-ease(clock/6)):clock>20?11*ease((clock-20)/8):0
  const bus=view(f.l+(-5+.25*travel)/M,f.t+(-5+.968*travel)/M)
- if(bus[1]>3)add(bus,()=>vehicle(g,pt,poly,bus,...normal({dx:.25,dz:.968}),0,travel,night,clock>=6&&clock<=20,'minibus'))
+ if(bus[1]>3)add(bus,()=>vehicle(g,pt,poly,bus,...normal({dx:.25,dz:.968}),0,travel,night,clock>=6&&clock<=20,'minibus',ease(Math.max(0,Math.min(1,(clock-6)*1.6,(20-clock)*1.6)))))
  for(let j=0;j<3;j++){
  const t=Math.max(0,(clock-10-j*1.7)/4.8)
  if(t>=1)continue
@@ -1386,16 +1420,16 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  pedestrian(view(f.l+(x+t*dx)/M,f.t+(z+t*dz)/M),390+j,...normal({dx:dx/L,dz:dz/L}),t?L/4.8:0,t?'commute':'idle')
  }
  for(let j=0;j<2;j++){
- const t=(clock-6-j*1.5)/7
+ const t=(clock-6.65-j*1.5)/7
  if(t<0||t>1)continue
- const dx=-7+j*2,dz=3.8,L=Math.hypot(dx,dz)
+ const dx=2.6+j*1.4,dz=-5.8,L=Math.hypot(dx,dz)
  pedestrian(view(f.l+(-3.85+t*dx)/M,f.t+(-4.36+t*dz)/M),415+j,...normal({dx:dx/L,dz:dz/L}),L/7,'shop')
  }
  for(let i=1;i<3;i++){
- const q=view(f.l+(i*3.5-5)/M,f.t-5/M)
+ const q=view(f.l+(-i*3.5-5)/M,f.t-5/M)
  if(q[1]>3)add(q,()=>vehicle(g,pt,poly,q,...normal({dx:.25,dz:.968}),i,0,night,false,'minibus'))
  }
- for(let i=3;i<5;i++)pedestrian(view(f.l+(i*.87-3)/M,f.t+.8/M),350+i,...normal({dx:0,dz:-1}),0,i===1?'call':'idle')
+ for(let i=3;i<5;i++)pedestrian(view(f.l+(i*.87-3)/M,f.t+.8/M),350+i,...normal({dx:0,dz:-1}),0,i===3?'call':'idle')
  }
  if(p[1]<1.8||p[1]>100)continue
  add(p,()=>{
@@ -1522,10 +1556,70 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  continue
  }
+ if(site.id==='maseru-cathedral'){
+ // Low masonry fence flanking the gate, as seen across the street.
+ for(const side of [-1,1])for(let j=0;j<6;j++){
+ const at=(x,y)=>pt(view(...ParisSites.local(site,side*(3+j*2.15+x),34,M)),y)
+ const p=view(...ParisSites.local(site,side*(3+j*2.15),34,M))
+ if(p[1]<3||p[1]>100)continue
+ add(p,()=>{
+ line(at(0,.2),at(2.15,.2),'#aa8c62',F*.4/p[1])
+ for(let k=1;k<10;k++)line(at(k*.215,.38),at(k*.215,1.44),'#4d483e',Math.max(.6,F*.04/p[1]))
+ for(const y of [.51,1.27])line(at(0,y),at(2.15,y),'#433f35',F*.066/p[1])
+ line(at(0,0),at(0,1.68),'#c6aa78',F*.34/p[1])
+ line(at(-.22,1.67),at(.22,1.67),'#ecdbb8',F*.14/p[1])
+ })
+ }
+ }
  if(site.clearance){
  const R=Math.hypot(site.offset,site.d),ux=site.offset/R,uz=site.d/R
  const place=(along,across)=>view(...ParisSites.local(site,ux*(R-along)+uz*across,uz*(R-along)-ux*across,M))
- for(let i=0;i<6;i++){
+ if(['sefika','central-bank','parliament','avani-lesotho','avani-maseru'].includes(site.id)){
+ const slab=(a,b,x,X,col)=>{
+ const outline=clip([place(a,x),place(a,X),place(b,X),place(b,x)])
+ if(outline.length>2)poly(outline.map(p=>pt(p)),col)
+ }
+ const retail=site.id==='sefika'
+ if(retail){
+ slab(18,42,-15,17,night?'#35363b':'#83817c')
+ for(let i=-4;i<=4;i++){
+ const x=i*3.3
+ slab(23,28,x,x+.12,'#f2eada')
+ if(i<-1||i>0&&i<4){
+ const p=place(25.5,x+1.65)
+ if(p[1]>3)add(p,()=>vehicle(g,pt,poly,p,...normal({dx:1,dz:0}),31+i,0,night,false,'parked'))
+ }
+ }
+ for(let i=0;i<10;i++)slab(19+1.45*i,19.73+1.45*i,-2,2,'#f2e9d9')
+ }
+ const begin=retail?34:18,end=retail?46:site.id==='central-bank'?48:39
+ slab(begin,end,-3,3,night?'#65514d':'#cba389')
+ for(let n=begin;n<end;n+=1.1)slab(n,n+.033,-3,3,'#79564388')
+ for(const sign of [-1,1]){
+ if(!retail){
+ slab(begin+1,end-1,sign*3.2,sign*10,night?'#263225':'#7c884b')
+ for(let i=begin+2;i<end-1;i+=1.25){
+ const p=place(i,sign*(5+.3*Math.sin(i*7)))
+ if(p[1]<1||p[1]>55)continue
+ const [u,v]=pt(p),q=F/p[1]
+ add(p,()=>{
+ const leaf=ParisArt.crown(Math.floor(i)%6,false,night)
+ const size=q*(1.38+.18*Math.sin(i*13))
+ g.drawImage(leaf,0,0,leaf.width,leaf.height*.74,u-size*.5,v-size*.68,size,size*.71)
+ })
+ }
+ }
+ slab(begin,end,sign*3,sign*3.2,'#e2d2ad')
+ for(let j=begin+1;j<end;j+=3){
+ const p=place(j,sign*3.1)
+ if(p[1]>1)add(p,()=>{
+ line(pt(p),pt(p,.76),'#3d4141',.14*F/p[1])
+ line(pt(p,.57),pt(p,.68),night?'#fff1ab':'#beba9e',.15*F/p[1])
+ })
+ }
+ }
+ }
+ for(let i=site.id==='sefika'?4:0;i<6;i++){
  const p=place(23+Math.floor(i/2)*7,(i%2?1:-1)*(9+i*.8))
  if(p[1]<1||p[1]>105)continue
  const [u,v]=pt(p),q=(5+i%3)*F/p[1]
@@ -1564,13 +1658,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  if(!night)for(let j=0;j<(college?9:4+seed%3);j++){
  const speed=.88+(seed+j)%5*.12,phase=(time*speed+j*6.3+seed)%32,dir=phase<16?1:-1
- const p=place(22+j*2.35,(dir>0?phase:32-phase)-8)
+ const p=place(site.id==='sefika'?32+j*1.45:22+j*2.35,(dir>0?phase:32-phase)-8)
  pedestrian(p,seed%250+j,...normal({dx:dir*uz,dz:-dir*ux}),speed,'walk')
  }
  if(!night){
  const side=seed%2?1:-1
  for(let i=0;i<2;i++){
- const p=place(27,side*(3+i*1.24)),dir=side*(i?-1:1)
+ const p=place(site.id==='sefika'?37:27,side*(3+i*1.24)),dir=side*(i?-1:1)
  pedestrian(p,seed%180+i+50,...normal({dx:dir*uz,dz:-dir*ux}),0,i?'idle':college?'call':'shop')
  }
  }
@@ -1606,6 +1700,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  if(mall){
  const pioneer=site.id==='pioneer-mall'
+ // Walk to an entrance, spend time inside, then leave along the opposite side.
+ if(!night)for(let k=0;k<4;k++){
+ const t=(time+k*8)%32
+ if(t>=12&&t<20)continue
+ const entering=t<12,d=entering?12-t:t-20
+ visitor((pioneer?30:-2.5)+(entering?-.68:.68),pioneer?-75.3-d:11.6+d,528+k,1,entering?'commute':'shop',0,(pioneer?1:-1)*(entering?1:-1))
+ }
  // Parking bays and covered walkway on the entrance side of each footprint.
  const slab=(u,v,U,V,color)=>{
  const corners=[[u,v],[U,v],[U,V],[u,V]].map(([a,b])=>view(...ParisSites.local(site,(pioneer?30:-2.5)+a,pioneer?-72-b:10+b,M)))
@@ -1668,7 +1769,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  for(const car of groups.life.cars){
  const p=view(...car.p)
- if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind))
+ if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind,0,groups.maseru))
  }
  for(const light of groups.life.signals){
  const p=view(...light.p),[dx,dz]=normal(light),r=light.r
@@ -1678,12 +1779,26 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const stripe=clip([at(-1.35,v),at(1.35,v),at(1.35,v+.46),at(-1.35,v+.46)])
  poly(stripe.map(a=>pt(a)),night?'#959da4':'#eee8d8')
  }
+ if(groups.maseru){
+ for(const sign of [-1,1]){
+ const x=sign*2.45
+ const stripe=clip([at(x,.15*sign),at(x,sign*(r-.2)),at(x+sign*.35,sign*(r-.2)),at(x+sign*.35,.15*sign)])
+ poly(stripe.map(p=>pt(p)),night?'#878885':'#f3eddb')
+ const kerb=sign*(r+.26)
+ const pad=clip([at(-1,kerb),at(1,kerb),at(1,kerb+sign*.78),at(-1,kerb+sign*.78)])
+ poly(pad.map(p=>pt(p)),night?'#81715a':'#d6a454')
+ }
+ }
  const pole=at(-1.65,(groups.maseru?-1:1)*(r+.45))
  if(pole[1]<1)continue
  add(pole,()=>{
  const [u,v]=pt(pole),q=F/pole[1]
  g.save();g.translate(u,v);g.scale(q,q);g.fillStyle='#262a2c'
  g.fillRect(-.042,-2.9,.084,2.9);g.fillRect(-.18,-3.25,.36,.92)
+ if(groups.maseru){
+ g.fillStyle='#dfac26';g.fillRect(-.05,-2.3,.1,2.3)
+ g.fillStyle='#383836';for(let i=0;i<3;i++)g.fillRect(-.054,-.24-i*.34,.108,.16)
+ }
  const {go,amber,walk}=light.state
  for(let i=0;i<3;i++)disc(0,-3.07+i*.28,.106,[(go||amber)?'#501d24':'#ff3425',amber?'#ffa613':'#524329',go?'#2cff91':'#143e32'][i])
  g.fillRect(-.32,-1.7,.32,.4);disc(-.16,-1.5,.1,walk?'#74ffab':'#ed4d38')
@@ -1903,12 +2018,13 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  for(const site of groups.sites){
  const center=view(site.x,site.y)
  if(center[1]<-site.r||center[1]>490)continue
+ if(site.maseruName&&Math.abs(center[0])>site.r*1.5+(center[1]+site.r*1.5)*w/(2*F))continue
  const front=GreaterMaseru[site.id]?.view?.slice(2,4)??(site.id==='sekhametsi'?[0,0]:site.id==='limkokwing'?[-15,-.7]:site.id==='limkokwing-mp'?[13,24]:site.id==='pioneer-mall'?[30,-75]:site.id==='maseru-mall'?[-2,10]:null)
- const depth=site.clearance&&['qmmh','airport','nul','lesotho-high'].includes(site.id)?center[1]-Math.max(1,Math.hypot(site.offset,site.d)-51):front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
+ const depth=site.id==='maseru-cathedral'?view(...ParisSites.local(site,0,20,M))[1]:site.id==='sefika'?view(...ParisSites.local(site,-7,0,M))[1]:site.clearance&&['qmmh','airport','nul','lesotho-high'].includes(site.id)?center[1]-Math.max(1,Math.hypot(site.offset,site.d)-51):front?view(...ParisSites.local(site,...front,M))[1]:center[1]-site.r*.6
  queue.push([depth,()=>ParisSites.draw(g,site,M,(x,y,h)=>{
  const p=view(x,y)
  return p[1]>.5?[...pt(p,h),p[1]]:null
- },1,(x,y)=>view(x,y)[1],night)])
+ },1,(x,y)=>view(x,y)[1],night,site.maseruName?{key:[camera.x,camera.y,camera.a,F,horizon,w,h,M].join(),w,h}:null)])
  }
  queue.sort((a,b)=>b[0]-a[0])
  // Walk front to back to exclude completely occluded wall spans.
@@ -1944,6 +2060,18 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  g.fillStyle='rgba(251,124,49,'+warm*.14+')';g.fillRect(0,0,w,h)
  g.fillStyle='rgba(5,17,46,'+dark*.38+')';g.fillRect(0,H,w,h-H)
+ if(rain&&groups.maseru){
+ // Close splashes spread out on the ground plane before fading.
+ for(let i=0;i<42;i++){
+ const t=(time*2.3+i*.613)%1
+ const y=h*.85+h*.15*(.23+.76*((i*79)%43)/43)
+ const x=(i*213.7+Math.floor(time*2.3+i*.613)*61)%w
+ const r=(y-horizon)/eye*.038*t
+ if(r<.6||y<0)continue
+ g.beginPath();g.ellipse(x,y,r,r*.24,0,0,Math.PI*2)
+ g.strokeStyle='rgba(218,235,246,'+(.44*(1-t))+')';g.lineWidth=.82;g.stroke()
+ }
+ }
  if(rain){g.fillStyle='#1729423d';g.fillRect(0,0,w,h);g.strokeStyle='#fff8';for(let i=0;i<180;i++){const speed=.55+(i*7%23)/22,u=(i*i*13.75+time*50*speed)%w,v=(i*247.327+time*320*speed)%h;line([u,v],[u+2*speed,v+10*speed],'#eee7',.72)}}
 }
 return {start,drag,move,render,flow,indexRoads}

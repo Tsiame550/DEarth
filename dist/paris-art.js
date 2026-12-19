@@ -394,6 +394,12 @@ function mallModel(site,ring,M){
  panel(-3.8,3.8,0,5.1,3.12,'#332929')
  panel(-3.35,3.35,0,4.44,3.17,'#223137')
  for(let i=-2;i<=2;i++)panel(i*1.55-.08,i*1.55+.08,0,4.44,3.23,'#736e64')
+ for(let i=-3;i<3;i++){
+ panel(i*1.05,i*1.05+1,1.2,1.31,3.27,'#d8dfda')
+ panel(i*1.05,i*1.05+.045,.1,4.3,3.26,'#aab0ad')
+ }
+ for(const u of [-.3,.3])panel(u-.055,u+.055,.76,1.65,3.3,'#d7c9a3')
+ panel(-3.6,3.6,4.35,4.63,3.28,'#706b5b')
  panel(-.08,.1,5.46,6.21,3.22,'#27272a')
  site.signs.push([at(-4.5,10.1,3.28),at(4.5,10.1,3.28),at(-4.5,12.6,3.28)])
  }else{
@@ -425,6 +431,11 @@ function mallModel(site,ring,M){
  for(let d=0;d<=12;d+=2){
  const h=7.6+d*.12
  panel(-7.2,7.2,h-.22,h,d,steel)
+ }
+ // Small suspended pennants below the leading truss in the plaza photo.
+ for(let i=-5;i<=5;i++){
+ const u=i*1.23,y=8.9+.008*u*u
+ face(['#a04646','#ead7b9','#436f76'][(i+6)%3],at(u-.23,y,11.96),at(u+.23,y,11.96),at(u,y-.41,11.96))
  }
  panel(-7.25,7.25,8.98,9.22,12.05,'#c1b4a5')
  panel(-5.6,5.6,9.05,9.19,13.3,steel)
@@ -694,11 +705,39 @@ function maseruLandmark(site,spec){
  wall(glass?(j%4===0?'#336774':'#26545e'):front?'#263e51':hotel?'#839b9c':'#586e7a',a+pad+.08,e-pad-.08,bottom+.15,top-.18,.1)
  wall('#0d223853',a+pad,e-pad,top-.5,top,.13)
  if(!curtain)wall('#dbd7cb',a+w*.49,a+w*.51,bottom,top,.16)
+ if(glass){
+ wall('#8fa5a6',a,a+.105,y,y+level,.23)
+ wall('#283f49',a,e,y+.06,y+.29,.26)
+ wall('#a9dae228',a+.11,e-.08,y+1.5,y+1.82,.25)
+ if(!k&&L>35){
+ wall('#dfd5c2',a,a+.42,0,3.25,1.45)
+ wall('#243c45',a,e,3.04,3.42,1.72)
+ faces.push(['#576065',[P(a,3.08),P(e,3.08),P(e,3.08,1.72),P(a,3.08,1.72)]])
+ }
+ }
+ if(front&&k){
+ wall('#a59b85',a+.02,a+.3,y,y+level,.56)
+ wall('#f1e6ca',a+.05,a+.19,y,y+level,.59)
+ }
  if(hotel&&k){
+ wall('#32393a',a+.4,e-.4,y+.14,y+1,.36)
+ wall('#d8c9ac',a+.3,a+.45,y+.16,y+2.95,.32)
+ wall('#354346',a+w*.46,a+w*.52,y+.15,y+2.92,.42)
+
  wall('#463f3a',a,e,y-.3,y,.72)
  wall('#bdb7a7',a,e,y,y+.13,.78)
  wall('#293539',a,e,y+.94,y+1,.78)
  for(let m=0;m<4;m++)wall('#303838',a+m*w/4,a+m*w/4+.055,y,y+.94,.78)
+ }
+ if(shop&&L>15){
+ // Continuous arcade, edge beam, recessed shop doors and bollards.
+ faces.push(['#544c43',[P(a,3.18),P(e,3.18),P(e,3.18,2.8),P(a,3.18,2.8)]])
+ wall('#e2d4b8',a,e,3.14,3.43,2.8)
+ wall('#a78c6a',a,a+.25,0,3.19,2.64)
+ wall('#423f39',a,a+.28,0,.54,2.66)
+ wall('#d9d4bc',a+w*.31,a+w*.32,0,2.86,.19)
+ wall('#d9d4bc',a+w*.66,a+w*.67,0,2.86,.19)
+ wall('#d4ddd983',a+.24,e-.24,1.04,1.18,.22)
  }
  if(shop)wall(['#1a6b67','#af503b','#30517c'][j%3],a,e,3.3,4.35,.35)
  }
@@ -934,7 +973,7 @@ const ParisSites=(()=>{
  const X=(9442-8295)*4096,Y=(9588-5635)*4096
  groups.b=groups.b.filter(f=>!spec.keys.some(key=>key.every((v,i)=>f.rings[0][i]===v+(i%2?Y:X))))
  site.clearance=spec.clearance
- site.mesh??=maseruLandmark(site,spec)
+ // Detailed meshes are created on first draw, after visibility checks.
  groups.sites.push(site)
  continue
  }
@@ -1021,6 +1060,7 @@ const ParisSites=(()=>{
  }
  }
  face(sand,[-5.3,14.9,20.55],[5.3,14.9,20.55],[0,18,20.55])
+ for(let i=0;i<5;i++)box(0,21.2+i*.38,0,6+i*.44,.39,.67-i*.13,i%2?'#b69979':'#c5ab8b')
  for(let i=0;i<26;i++)front(0,19.91,i*.57,10.5,.038,'#a78a66')
  arch(0,20,0,2.05,3.5,dark);arch(0,20.1,0,1.65,3.35,'#53372b')
  front(0,20.2,0,.08,4.9,cap)
@@ -1194,14 +1234,33 @@ const ParisSites=(()=>{
  }
  return faces
  }
- function draw(g,site,M,project,scale,depth,night=false){
+ // Cache only visible projected faces for a stationary street camera.
+ const projections=new Map(),recentBuildings=new Set()
+ function detail(site,spec){
+ recentBuildings.delete(site)
+ recentBuildings.add(site)
+ if(recentBuildings.size>10){
+ const oldest=recentBuildings.values().next().value
+ recentBuildings.delete(oldest)
+ projections.delete(oldest)
+ delete oldest.mesh
+ delete oldest.labels
+ }
+ return site.mesh??=maseruLandmark(site,spec)
+ }
+ function draw(g,site,M,project,scale,depth,night=false,frame=null){
  if(depth&&site.id==='sekhametsi'){
  const a=project(...local(site,-30,0,M),1),b=project(...local(site,30,0,M),1)
  const left=depth(...local(site,-1,0,M)),right=depth(...local(site,1,0,M))
  const front=depth(...local(site,0,1,M))-depth(...local(site,0,0,M))
  if((a&&b&&b[0]>a[0])||((!a||!b)&&(front<0||Math.abs(right-left)>1.5)))return sekhametsiView(g,site,M,project,night)
  }
- const faces=site.mesh??=build(site.id),list=[]
+ const spec=GreaterMaseru[site.id]
+ const faces=spec?detail(site,spec):(site.mesh??=build(site.id))
+ const cached=frame&&projections.get(site)
+ const reuse=cached&&cached.key===frame.key
+ const list=reuse?cached.list:[]
+ if(!reuse){
  for(let i=0;i<faces.length;i++){
  let [color,points]=faces[i]
  const roof=site.roofStart!==undefined&&i>=site.roofStart
@@ -1222,9 +1281,15 @@ const ParisSites=(()=>{
  }
  const verts=points.map(([x,h,z])=>project(...local(site,x,z,M),h))
  if(verts.some(v=>!v))continue
+ if(frame&&(verts.every(v=>v[0]<-1)||verts.every(v=>v[0]>frame.w+1)||verts.every(v=>v[1]<-1)||verts.every(v=>v[1]>frame.h+1)))continue
  list.push([roof?-1e9-i:ground?10000-points[0][1]:verts.reduce((s,v)=>s+v[2],0)/verts.length,verts,color])
  }
  list.sort((a,b)=>b[0]-a[0])
+ if(frame&&list.length>80){
+ projections.set(site,{key:frame.key,list})
+ if(projections.size>3)projections.delete(projections.keys().next().value)
+ }
+ }
  for(let [,pts,color] of list){
  g.beginPath();for(let [u,v] of pts)g.lineTo(u,v)
  g.closePath();g.fillStyle=color;g.fill()

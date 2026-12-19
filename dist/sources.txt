@@ -152,3 +152,7 @@ See kingsway.html for model views and confidence by building. OpenStreetMap via 
 Street references on Wikimedia Commons (linked, no photograph textures)
 https://commons.wikimedia.org/wiki/File:Maseru_City_CBD.jpg
 https://commons.wikimedia.org/wiki/File:362_Kingsway.jpg
+
+Maseru city centre, field notes and street views in centre.html
+The cathedral fence and palms use the Wikimedia Commons street reference https://commons.wikimedia.org/wiki/File:Roman_Catholic_Archdiocese_of_Maseru.jpg
+Plaza pennants use the Maseru Mall front photo listed above. Pioneer Mall, Central Bank and Parliament retain earlier references. Avani balcony details, Sefika shopfronts and parking, tactile paving, landscaping, taxi liveries and stop layouts are illustrative. Existing mapped road geometry is retained. The street horizon samples Mapzen Terrarium heights. Trees, weather and passenger movements are simulated.

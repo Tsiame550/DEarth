@@ -71,7 +71,7 @@ function elevation(x,y){
  const z=(1-dy)*((1-dx)*sample(a,b)+dx*sample(a+1,b))+dy*((1-dx)*sample(a,b+1)+dx*sample(a+1,b+1))
  return Number.isFinite(z)?z:null
 }
-function ridges(g,camera,F,H,w,night){
+function ridges(g,camera,F,H,w,night,warm=0,rain=false){
  const base=elevation(camera.x,camera.y)
  if(base===null)return
  const key=[terrainVersion,camera.x,camera.y,camera.a,F,w,camera.M].join('/')
@@ -100,10 +100,11 @@ function ridges(g,camera,F,H,w,night){
  }
  // In the highlands render near slopes as a depth-sorted elevation mesh.
  // Cache projected vertices and shading while the observer is stationary.
- if(camera.x>(9465-8295)*T&&camera.y>(9612-5635)*T){
+ const cityHills=camera.x>(9440-8295)*T&&camera.x<(9446-8295)*T&&camera.y>(9585-5635)*T&&camera.y<(9592-5635)*T
+ if(cityHills||camera.x>(9465-8295)*T&&camera.y>(9612-5635)*T){
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
  let prior
- for(let d=1500;d>145;d*=.895){
+ for(let d=cityHills?2600:1500;d>(cityHills?420:145);d*=cityHills?.84:.895){
  const row=[]
  for(let u=0;u<=w+16;u+=16){
  const k=(u-w/2)/F
@@ -123,9 +124,12 @@ function ridges(g,camera,F,H,w,night){
  }
  for(const {profile,day,dark} of ridgeLayers){
  const color=night?dark:day
+ const fade=g.createLinearGradient(0,H-F*.17,0,H+1)
+ fade.addColorStop(0,color)
+ fade.addColorStop(1,night?'#324059':rain?'#919eab':warm>.35?'#caa38a':'#bbc0af')
  g.beginPath();g.moveTo(0,H)
  for(const [u,y] of profile)g.lineTo(u,H-y)
- g.lineTo(w+4,H+1);g.closePath();g.fillStyle=color;g.fill()
+ g.lineTo(w+4,H+1);g.closePath();g.fillStyle=fade;g.fill()
  if(!night)for(const [u,y,r] of profile){
  if(!r)continue
  const v=H-y
