@@ -156,3 +156,7 @@ https://commons.wikimedia.org/wiki/File:362_Kingsway.jpg
 Maseru city centre, field notes and street views in centre.html
 The cathedral fence and palms use the Wikimedia Commons street reference https://commons.wikimedia.org/wiki/File:Roman_Catholic_Archdiocese_of_Maseru.jpg
 Plaza pennants use the Maseru Mall front photo listed above. Pioneer Mall, Central Bank and Parliament retain earlier references. Avani balcony details, Sefika shopfronts and parking, tactile paving, landscaping, taxi liveries and stop layouts are illustrative. Existing mapped road geometry is retained. The street horizon samples Mapzen Terrarium heights. Trees, weather and passenger movements are simulated.
+
+Greater Maseru residential streets
+OpenStreetMap contributors via OpenFreeMap z14 supplied the building polygons, road lines, industrial land use, bus stop points and Puma points (9445/9591 at 1120,1227 and 9442/9589 at 3705,1641). The 3,176 additional driveways and fences are generated estimates, not property boundaries. Modelled fuel canopies and pumps, industrial façades on 92 large outlines inside industrial areas, gates, activities and minibus pickups are illustrative. No new street photographs were verified in this pass.
+Mapzen Terrarium elevation samples, approximately 33 m apart in Maseru, define the skyline. The viewer stops sampling a direction when coverage ends and requires adjacent positive slopes. Local streets still use a fitted plane. This does not reproduce individual embankments or guarantee a survey-accurate horizon.

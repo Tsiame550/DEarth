@@ -68,8 +68,27 @@ function elevation(x,y){
  return dem?.[(j-2396*256)*512+i-2360*256]
  return terrain.get((i>>8)+'_'+(j>>8))?.[(j&255)*256+(i&255)]
  }
- const z=(1-dy)*((1-dx)*sample(a,b)+dx*sample(a+1,b))+dy*((1-dx)*sample(a,b+1)+dx*sample(a+1,b+1))
- return Number.isFinite(z)?z:null
+ const l=sample(a,b),r=sample(a+1,b),L=sample(a,b+1),R=sample(a+1,b+1)
+ if(!(Math.min(l,r,L,R)>0&&Math.max(l,r,L,R)<9000))return null
+ const z=(1-dy)*((1-dx)*l+dx*r)+dy*((1-dx)*L+dx*R)
+ return Number.isFinite(z)&&z>0&&z<9000?z:null
+}
+// Keep a single continuous line of sight. Never restart a ray beyond missing data.
+// Distances are camera depths in metres, with no vertical exaggeration.
+function terrainRay(sample,base){
+ const bands=[0,0,0]
+ if(!Number.isFinite(base))return bands
+ let previous=0
+ for(let d=32;d<14500;d+=Math.max(25,d*.019)){
+ const z=sample(d)
+ if(!Number.isFinite(z))break
+ const slope=(z-base-1.68)/d
+ // Require adjacent positive samples. A lone high cell cannot form a peak.
+ const band=d<1050?0:d<2800?1:2
+ if(d>=250)bands[band]=Math.max(bands[band],Math.min(previous,slope))
+ previous=slope
+ }
+ return bands
 }
 function ridges(g,camera,F,H,w,night,warm=0,rain=false){
  const base=elevation(camera.x,camera.y)
@@ -78,33 +97,19 @@ function ridges(g,camera,F,H,w,night,warm=0,rain=false){
  if(key!==ridgeKey){
  ridgeKey=key;ridgeLayers=[];slopes=[]
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
- for(const [from,to,day,dark] of [[2800,14500,'#98a5ac','#243342'],[1050,2800,'#879592','#1e303e'],[250,1050,'#798369','#182733']]){
- const profile=[]
+ ridgeLayers=[['#798369','#182733'],['#879592','#1e303e'],['#98a5ac','#243342']].map(([day,dark])=>({profile:[],day,dark}))
  for(let u=0;u<=w+4;u+=4){
  const k=(u-w/2)/F,dx=(s+c*k)/camera.M,dy=(-c+s*k)/camera.M
- let highest=0,last,steep=0
- for(let d=from;d<to;d+=Math.max(30,d*.024)){
- const z=elevation(camera.x+d*dx,camera.y+d*dy)
- if(z===null)break
- const slope=(z-base-1.68)/d
- if(slope>highest){
- highest=slope
- if(last)steep=(z-last.z)/(d-last.d)
+ const bands=terrainRay(d=>elevation(camera.x+d*dx,camera.y+d*dy),base)
+ for(let i=0;i<3;i++)ridgeLayers[i].profile.push([u,F*bands[i]])
  }
- last={z,d}
- }
- profile.push([u,F*highest,steep>.28&&highest>.014?Math.min(20,steep*F*.07):0])
- }
- ridgeLayers.push({profile,day,dark})
- }
- }
+ ridgeLayers.reverse()
  // In the highlands render near slopes as a depth-sorted elevation mesh.
  // Cache projected vertices and shading while the observer is stationary.
- const cityHills=camera.x>(9440-8295)*T&&camera.x<(9446-8295)*T&&camera.y>(9585-5635)*T&&camera.y<(9592-5635)*T
- if(cityHills||camera.x>(9465-8295)*T&&camera.y>(9612-5635)*T){
+ if(camera.x>(9465-8295)*T&&camera.y>(9612-5635)*T){
  const s=Math.sin(camera.a),c=Math.cos(camera.a)
  let prior
- for(let d=cityHills?2600:1500;d>(cityHills?420:145);d*=cityHills?.84:.895){
+ for(let d=1500;d>145;d*=.895){
  const row=[]
  for(let u=0;u<=w+16;u+=16){
  const k=(u-w/2)/F
@@ -122,7 +127,9 @@ function ridges(g,camera,F,H,w,night,warm=0,rain=false){
  prior=row
  }
  }
+ }
  for(const {profile,day,dark} of ridgeLayers){
+ if(!profile.some(p=>p[1]>.5))continue
  const color=night?dark:day
  const fade=g.createLinearGradient(0,H-F*.17,0,H+1)
  fade.addColorStop(0,color)
@@ -130,13 +137,6 @@ function ridges(g,camera,F,H,w,night,warm=0,rain=false){
  g.beginPath();g.moveTo(0,H)
  for(const [u,y] of profile)g.lineTo(u,H-y)
  g.lineTo(w+4,H+1);g.closePath();g.fillStyle=fade;g.fill()
- if(!night)for(const [u,y,r] of profile){
- if(!r)continue
- const v=H-y
- const edge=Math.min(H,v+r)
- g.fillStyle='#94795e65';g.fillRect(u,v+1,4,Math.max(0,edge-v-1))
- g.fillStyle='#dbc6a272';g.fillRect(u,v+1,4,1)
- }
  }
  if(slopes.length){
  g.save();g.beginPath();g.rect(0,0,w,H+1);g.clip()
@@ -168,10 +168,17 @@ function collect(tile,g,x,y,rx,ry){
  }
  tile.grid={cells,large}
  }
- const seen=new Set()
+ // Reuse only immutable feature references, never a mutable scene or camera.
+ const prior=tile.grid.query
+ if(prior&&prior.x===x&&prior.y===y&&prior.rx===rx&&prior.ry===ry){
+ for(const f of prior.hits)g[f.k].push(f)
+ return
+ }
+ const hits=[],seen=new Set()
+ tile.grid.query={x,y,rx,ry,hits}
  function add(f){
  if(!seen.has(f)&&f.l<=x+rx&&f.r>=x-rx&&f.t<=y+ry&&f.b>=y-ry){
- seen.add(f);g[f.k].push(f)
+ seen.add(f);hits.push(f);g[f.k].push(f)
  }
  }
  for(const f of tile.grid.large)add(f)
@@ -207,7 +214,7 @@ async function load(id){
  tile.push({k,v,rings,l,r,t,b,left:local,use:tags?.[tile.length]})}
  if(local){
  for(const [I,J,a,b] of [[9441,9587,1270,2485],[9441,9587,3431,3297],[9441,9587,3551,3315],[9441,9587,3544,3308],[9441,9587,3459,3311],[9441,9587,4064,3698],[9441,9589,3269,3451],[9442,9587,292,4006],[9442,9587,424,3420],[9442,9589,850,3043],[9442,9589,885,3000],[9442,9589,1481,330],[9442,9589,1249,27],[9443,9587,3282,2199],[9443,9588,897,2526],[9443,9588,156,2400],[9443,9588,150,2440],[9443,9588,1348,1151],[9443,9589,2226,3010],]){
- if(i+8295===I&&j+5635===J)points.push(['bus','Bus stop',a,b])
+ if(i+8295===I&&j+5635===J)if(!points.some(([kind,,x,y])=>kind==='bus'&&Math.hypot(x-a,y-b)<12))points.push(['bus','Bus stop',a,b])
  }
  // Scatter crowns only inside mapped woods. Cache positions with the tile.
  for(const f of tile)if(f.k==='l'&&f.v==='wood'){
@@ -415,6 +422,10 @@ function render(ctx,w,h,mx,my,level){
  groups.lookouts=[project(28.05107832,-29.87643428),project(28.04925978,-29.87475042)]
  groups.poi.push({l:u,t:v,r:u,b:v,type:'landmark',name:'Maletsunyane Falls'})
  }
+ }
+ if(maseru&&typeof LesothoAreas!=='undefined')for(const place of LesothoAreas)if(place.id.startsWith('fuel-')){
+ const [l,t]=project(place.lon,place.lat)
+ if(Math.abs(l-x)*M<110&&Math.abs(t-y)*M<110)groups.poi.push({l,t,r:l,b:t,type:'fuel',name:place.name})
  }
  if(maseru&&typeof MaseruTransit!=='undefined')for(const stop of MaseruTransit){
  const [l,t]=project(stop.lon,stop.lat)

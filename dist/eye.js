@@ -227,6 +227,10 @@ const panels=new Map()
 function indexRoads(tile){
  // The Arc's one-way ring is split at its radial streets. Follow exact
  // endpoints and only replace segments when the chain closes.
+ const stops=tile.filter(f=>f.type==='bus')
+ if(stops.length)for(const f of tile)if(f.left&&f.k==='s'&&f.v>=6){
+ f.pickups=stops.filter(p=>p.l>=f.l-26&&p.l<=f.r+26&&p.t>=f.t-26&&p.t<=f.b+26)
+ }
  const ring=tile.filter(f=>{
  if(f.k!=='s'||f.v!==10||f.rings.length!==1)return false
  const a=f.rings[0]
@@ -335,7 +339,20 @@ function plan(f,M){
  const cosine=((b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y))/((b.d-a.d)*(c.d-b.d))
  if(cosine<.999)merge.push(b.d*M)
  }
- return {cars,stops,lane,length,seed,merge,left:f.left,last:null,mid:laneFor(a,0,M),wide:!f.circle&&f.v>=10&&(!connected||f.next.v>=10)}
+ // Snap to the left kerb on this direction of travel, away from junctions.
+ let pickup=null,best=13
+ for(const stop of [...(f.pickups||[]),...(f.next?.pickups||[])]){
+ for(let j=1;j<lane.samples.length;j++){
+ const a=lane.samples[j-1],b=lane.samples[j],L=b.d-a.d
+ const X=(b.x-a.x)/L,Y=(b.y-a.y)/L,u=stop.l-a.x,v=stop.t-a.y
+ const t=Math.max(0,Math.min(L,u*X+v*Y)),d=(a.d+t)*M
+ const gap=Math.hypot(u-t*X,v-t*Y)*M
+ if(gap>=best||u*Y-v*X<0||d<15||length-d<15||merge.some(x=>Math.abs(x-d)<15))continue
+ pickup=d;best=gap
+ }
+ }
+ if(pickup!==null&&f.left&&!f.circle&&cars.length&& !cars.some(car=>car.kind==='minibus'))cars[0].kind='minibus'
+ return {cars,stops,lane,length,seed,merge,pickup,left:f.left,last:null,mid:laneFor(a,0,M),wide:!f.circle&&f.v>=10&&(!connected||f.next.v>=10)}
 }
 function vehicleType(id,width,length){
  if(width>=8&&length>70&&id%9===2)return 'bus'
@@ -386,9 +403,9 @@ function advance(route,time,obstacles){
  room=gap-2-half(car)-half(lead);break
  }
  // Pull over briefly at a clear curb section, away from stop lines and bends.
- if(route.wide&&route.left&&car.kind==='minibus'&&length>120){
- const bay=length*.5
- if(!route.merge.some(d=>Math.abs(bay-d)<42)){
+ if(route.left&&car.kind==='minibus'&&(route.pickup!=null||route.wide&&length>120)){
+ const bay=route.pickup??length*.5
+ if(route.pickup!=null||!route.merge.some(d=>Math.abs(bay-d)<42)){
  if(car.d<bay-1)car.depart=null
  if(car.d>=bay-.05&&car.d<=bay+.05&&car.depart==null)car.depart=time+4
  if(car.d<=bay&&(!car.depart||time<car.depart))room=Math.min(room,bay-car.d)
@@ -807,7 +824,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(Math.hypot(x-u,y-v)*M<.3){camera={x:u,y:v+(features===groups.herd?10:14)/M,a:0,M};aim=.02}
  }
  const nearArea=LesothoAreas.some(({lon,lat,id})=>{
- if(['rondavels','pasture','highland-road','stone-house','maputsoe','hlotse','semonkong','mafeteng','mohales-hoek','butha-buthe','maletsunyane-falls'].includes(id))return false
+ if(id.startsWith('fuel-')||id==='matala-circle'||['rondavels','pasture','highland-road','stone-house','maputsoe','hlotse','semonkong','mafeteng','mohales-hoek','butha-buthe','maletsunyane-falls'].includes(id))return false
  const u=((lon+180)/360*16384-8295)*4096,v=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*8192-5635)*4096
  return Math.hypot(x-u,y-v)*M<5
  })
@@ -822,6 +839,9 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  if(score<best){best=score;camera={x:X,y:Y,a:Math.atan2(u-X,Y-v),M};aim=.018}
  }
  }
+ }
+ for(const f of groups.poi)if(f.type==='fuel'&&Math.hypot(x-f.l,y-f.t)*M<4){
+ camera={x:f.l+4/M,y:f.t+17/M,a:-.23,M};aim=.095
  }
  for(const f of groups.poi)if(f.transit&&Math.hypot(x-f.l,y-f.t)*M<4){
  const bridge=f.transit==='maseru-bridge'
@@ -1139,8 +1159,55 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  const color=night?'#393e40':['#b48565','#977365','#cec1a6','#ae7956'][yard.v%4]
  wall(0,.34,1.32,color);wall(.66,1,1.32,color)
  for(const k of [0,.32,.66,.98])wall(k,k+.02,1.6,color)
- if(A[1]>38)wall(.34,.66,1.43,'#414b48')
- else for(let i=0;i<16;i++)wall(.34+i*.02,.351+i*.02,1.43,'#333f3d')
+ const gate=mix(A,B,.5),distance=Math.hypot(C[0]-gate[0],C[1]-gate[1])
+ if(gate[1]>38||distance<5){wall(.34,.66,1.43,'#414b48');continue}
+ if(!night&&yard.v%7===2&&distance>9&&gate[1]<28){
+ // Short passes in the open strip on the house side of the fence.
+ const t=(time+yard.v)%4,progress=t<2?t/2:2-t/2
+ const left=mix(mix(A,B,.2),C,.24),right=mix(mix(A,B,.8),C,.24)
+ const ball=mix(left,right,.1+.8*progress)
+ const dy=right[1]-left[1],dx=right[0]-left[0],len=Math.hypot(dx,dy)
+ if(ball[1]>1)add(ball,()=>disc(...pt(ball,.14+.27*Math.abs(Math.sin(t*Math.PI))),.13*F/ball[1],'#efe5be'))
+ for(const [i,p] of [left,right].entries())if(p[1]>1){
+ const sign=i?-1:1
+ add(p,()=>{
+ const [u,v]=pt(p)
+ walker(g,u,v,.73*F/p[1],yard.v%200+i,time,sign*dx/len,sign*dy/len,1,.8,'walk')
+ })
+ }
+ }
+ const active=!night&&yard.v%3===0
+ const clock=(time+yard.v)%26
+ const open=active?Math.max(0,Math.min(1,(clock-3)/1.5,(18-clock)/1.5)):0
+ const start=.34-.31*open
+ // Slide the grille alongside the inside of the boundary wall.
+ for(let i=0;i<14;i++)wall(start+i*.022,start+i*.022+.009,1.43,'#333f3d')
+ for(const h of [.19,1.22]){
+ const p=mix(A,B,start),q=mix(A,B,start+.31)
+ if(Math.min(p[1],q[1])>1)add(gate,()=>line(pt(p,h),pt(q,h),'#424b49',Math.max(1,F*.06/gate[1])))
+ }
+ if(active){
+ const u=(C[0]-gate[0])/distance,v=(C[1]-gate[1])/distance
+ const length=Math.max(.8,Math.min(5,distance-4))
+ const t=Math.max(0,Math.min(1,(clock-4)/6,(17-clock)/6))
+ const out=clock>=11?-1:1
+ const pos=[gate[0]+u*(t*(length+1.1)-1.1),gate[1]+v*(t*(length+1.1)-1.1)]
+ pedestrian(pos,yard.v%175+60,u*out,v*out,t>0&&t<1?(length+1.1)/6:0,t===0?'call':'shop')
+ }
+ if(!night&&yard.v%5===1&&gate[1]<26){
+ // A small dog stays inside the yard.
+ const t=(time*.73+yard.v)%6,x=t<3?t:6-t
+ const p=mix(mix(A,B,.25+x/6),C,.28)
+ if(p[1]>1.2)add(p,()=>{
+ const [u,v]=pt(p),q=F/p[1],dir=(t<3?1:-1)*Math.sign(B[0]-A[0])
+ const point=(x,y)=>[u+q*x*dir,v-q*y]
+ for(const k of [-1,1])for(const m of [-1,1])line(point(k*.21,.32),point(k*.21+m*.085*Math.sin(time*7),.01),'#573c2a',q*.073)
+ line(point(-.24,.38),point(.22,.4),'#895532',q*.26)
+ line(point(-.23,.39),point(-.42,.58+.05*Math.cos(time*9)),'#895532',q*.058)
+ disc(...point(.28,.55),q*.145,'#97603a');disc(...point(.41,.54),q*.058,'#302b28')
+ disc(...point(.21,.54),q*.079,'#483326')
+ })
+ }
  }
  for(const f of roads)if(f.left&&f.circle){
  const a=f.rings[0],island=[]
@@ -1403,6 +1470,34 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  })
  }
  for(const f of groups.poi){
+ if(f.type==='fuel'){
+ const p=view(f.l,f.t)
+ if(p[1]<3||p[1]>105)continue
+ const P=(x,z,h)=>pt(view(f.l+x/M,f.t+z/M),h)
+ const rect=(x,X,z,h,H,col)=>poly([P(x,z,h),P(X,z,h),P(X,z,H),P(x,z,H)],col)
+ const forecourt=clip([[-7,-3],[7,-3],[7,6],[-7,6]].map(([x,y])=>view(f.l+x/M,f.t+y/M)))
+ poly(forecourt.map(a=>pt(a)),night?'#444440':'#a49f95')
+ add(p,()=>{
+ for(const x of [-3.1,3.1]){
+ rect(x-.18,x+.18,0,0,4.3,'#d4d4cc')
+ rect(x-.6,x+.6,.48,0,1.65,'#e5e4d8')
+ rect(x-.52,x+.52,.51,.14,.86,'#28704b')
+ rect(x-.4,x+.4,.52,1.03,1.46,'#27363b')
+ for(const k of [-1,1]){
+ line(P(x+k*.56,.6,1.44),P(x+k*.78,.6,.45),'#252d2b',F*.048/p[1])
+ line(P(x+k*.78,.6,.45),P(x+k*.52,.6,.3),'#252d2b',F*.048/p[1])
+ }
+ }
+ if(p[1]<7)return
+ poly([P(-5,-2,4.2),P(5,-2,4.2),P(5,2,4.2),P(-5,2,4.2)],night?'#fff5ce':'#aaa898')
+ rect(-5,5,2,4.18,5,'#e0dfd8')
+ rect(-5,5,2,4.12,4.28,'#13724e')
+ rect(-5,5,2,4.87,5.05,'#bf3a32')
+ const [x,y]=P(0,2,4.39)
+ g.fillStyle='#ae3028';g.textAlign='center';g.font='bold '+(.55*F/p[1])+'px sans-serif';g.fillText('PUMA',x,y)
+ })
+ continue
+ }
  const metro=f.type==='metro',bus=f.type==='bus'
  if(!metro&&!bus)continue
  const p=view(f.l,f.t)
@@ -1769,7 +1864,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  for(const car of groups.life.cars){
  const p=view(...car.p)
- if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind,0,groups.maseru))
+ if(p[1]>half(car)+.6&&Math.abs(p[0])<p[1]*w/(2*F)+half(car)+1)add(p,()=>vehicle(g,pt,poly,p,...normal(car),car.id,car.d,night,car.v<.2&&car.kind!=="parked",car.kind,car.kind==='minibus'&&car.depart>time&&car.v<.15?Math.min(1,(car.depart-time)*2,(4+time-car.depart)*2):0,groups.maseru))
  }
  for(const light of groups.life.signals){
  const p=view(...light.p),[dx,dz]=normal(light),r=light.r
@@ -1876,7 +1971,7 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  wall.bottom=Math.max(pt(L)[1],pt(R)[1]);wall.roof=Math.min(pt(L,height+1.6)[1],pt(R,height+1.6)[1])
  // Coordinate the door opening and a short approach from the pavement.
  let door=0
- if((paris&&variant%4===3||groups.maseru&&j===0&&i===2)&&height>=5&&p[1]>3&&p[1]<42&&Math.abs(p[0])<p[1]*w/F){
+ if(f.use?.[0]!=='industrial'&&(paris&&variant%4===3||groups.maseru&&j===0&&i===2)&&height>=5&&p[1]>3&&p[1]<42&&Math.abs(p[0])<p[1]*w/F){
  const dx=R[0]-L[0],dz=R[1]-L[1],len=Math.hypot(dx,dz)
  if(len>2.2){
  const k=night?23:(time+(seed+i*3+j*7)%24)%24
@@ -1930,6 +2025,23 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  }
  return
  }
+ if(f.use?.[0]==='industrial'){
+ panel(0,1,0,height,night?'#38424c':'#aaa9a2')
+ panel(0,1,0,.85,night?'#29313b':'#8d6854')
+ panel(0,1,height-.4,height+.08,'#456474')
+ panel(.02,.06,0,height,'#6a7275')
+ if(p[1]<80){
+ if(j%6===2){
+ const top=Math.min(height-.48,3.8)
+ panel(.09,.92,0,top,'#374855')
+ for(let y=.2;y<top;y+=.25)panel(.1,.91,y-.06,y,'#7d8a90')
+ }else{
+ panel(.14,.91,height-1.55,height-.68,night?'#ecca92':'#394d54')
+ for(const k of [.33,.52,.71])panel(k,k+.028,height-1.55,height-.68,'#bac3bf')
+ }
+ }
+ return
+ }
  if(groups.maseru&&height<=6&&f.r-f.l<60&&f.b-f.t<60){
  const C=view((f.l+f.r)/2,(f.t+f.b)/2)
  if(C[1]>.6){
@@ -1943,6 +2055,12 @@ function render(g,w,h,x,y,M,groups,time,night,rain,ex,ey){
  panel(-.006,1.006,0,height,night?'#414854':face)
  panel(0,1,height-.7,height+.25,groups.maseru?['#984e3d','#718081','#a09c8e','#526678'][seed%4]:'#52606b')
  if(groups.maseru&&p[1]<50){
+ if(height<=6){
+ panel(0,1,height-.83,height-.71,'#493c3288')
+ panel(.035,.06,.32,height-.69,'#b3b3a9')
+ panel(.025,.074,.29,.48,'#757c78')
+ panel(.02,.08,height-.98,height-.84,'#747872')
+ }
  for(let h=.6;h<height-.7;h+=.22)panel(0,1,h,h+.012,'#69362142')
  }
  panel(0,1,0,.55,'#928a7f')

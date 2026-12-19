@@ -77,3 +77,12 @@ for(let i=0;i<=100;i++){
 }
 assert(stopped>=37&&taxi.d>152&&passed)
 console.log('Minibus stop, passing clearance and departure passed')
+// Left-hand minibus pickup along the correct side of a mapped road.
+{
+ const road={k:'s',v:8,left:true,rings:[[0,0,200,0]],l:0,r:200,t:0,b:0}
+ indexRoads([road,{k:'poi',type:'bus',l:74,t:-5}])
+ const local=plan(road,1)
+ assert.equal(local.pickup,74)
+ assert(local.cars.some(c=>c.kind==='minibus'))
+ assert.equal(plan({...road,pickups:[{l:74,t:5}]},1).pickup,null)
+}

@@ -156,10 +156,10 @@ input.oninput=()=>{if(input.value&&document.activeElement===input&&!searchPendin
  if(q!=='routes'&&!(q.startsWith('maseru to')&&(norm(label).includes(q)||q==='maseru to '+id)))continue
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>showRoute(id);list.append(b);found++
  }
- if(typeof LesothoAreas!=='undefined')for(const place of LesothoAreas){
+ if(typeof LesothoAreas!=='undefined')for(const place of [...LesothoAreas].sort((a,b)=>Number(norm(b.name)===q)-Number(norm(a.name)===q))){
  if(!norm(place.name).includes(q))continue
  const b=document.createElement('button');b.textContent=place.name+' · Lesotho'
- b.onclick=()=>{if(['maletsunyane-falls','highland-road','stone-house'].includes(place.id))return visitMarket(place);choose(maseru,false);input.placeholder=b.textContent;enterMap(place.lon,place.lat,18)}
+ b.onclick=()=>{if(place.id.startsWith('fuel-')||['thetsane-west','matala-circle','maletsunyane-falls','highland-road','stone-house'].includes(place.id))return visitMarket(place);choose(maseru,false);input.placeholder=b.textContent;enterMap(place.lon,place.lat,18)}
  list.append(b);found++
  }
  if(typeof MaseruTransit!=='undefined')for(const place of MaseruTransit){

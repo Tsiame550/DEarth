@@ -73,7 +73,7 @@ for(const id of require('./lesotho-coverage.json')){
  const [features,,tags={}]=JSON.parse(read(id))
  for(const [index,[kind]] of Object.entries(tags)){
  assert.equal(features[index][0],'b')
- assert(['school','church','shop','grocery'].includes(kind))
+ assert(['school','church','shop','grocery','industrial'].includes(kind))
  matched++
  }
  for(const [type,,ring] of features)if(type==='yard'){
@@ -83,8 +83,8 @@ for(const id of require('./lesotho-coverage.json')){
  yards++
  }
 }
-assert.equal(matched,345)
-assert.equal(yards,8228)
+assert.equal(matched,437)
+assert.equal(yards,11404)
 for(const i of [2361,2363])for(const j of [2398,2399])assert.equal(read('dem'+i+'_'+j).length,256*256*2)
 const air=new Set()
 for(const i of [9445,9446,9453,9454])for(const j of [9595,9596]){
